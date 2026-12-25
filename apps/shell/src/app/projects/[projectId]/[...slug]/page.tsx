@@ -151,7 +151,7 @@ export default function ProjectDeepLinkPage() {
       // from (dashboard), not to the bobbin-only alias.
       const targetUrl = `/projects/${projectId}/${bobbinId}/${navDetail.entityType}/${navDetail.entityId}`
       window.history.replaceState(navDetail, '', targetUrl)
-      window.dispatchEvent(new CustomEvent('bobbinry:navigate', { detail: navDetail }))
+      window.dispatchEvent(new CustomEvent('bobbinry:navigate', { detail: { ...navDetail, automatic: true } }))
       return
     }
 
@@ -178,7 +178,8 @@ export default function ProjectDeepLinkPage() {
             entityType,
             entityId,
             bobbinId,
-            metadata: view ? { view } : undefined
+            metadata: view ? { view } : undefined,
+            automatic: true
           }
         })
       )

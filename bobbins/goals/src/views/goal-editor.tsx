@@ -1,3 +1,4 @@
+import { ChevronLeftIcon } from '@bobbinry/ui-components'
 import { useState, useEffect, useCallback } from 'react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
 
@@ -154,13 +155,13 @@ export default function GoalEditorView({
     <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <div className="border-b border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-gray-800">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               onClick={goBack}
-              className="text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
+              className="text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 inline-flex min-h-10 lg:min-h-0 items-center gap-0.5"
             >
-              ← Dashboard
+              <ChevronLeftIcon /> Dashboard
             </button>
             <span className="text-xs text-gray-500 dark:text-gray-400">
               {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'unsaved' ? 'Unsaved' : 'Saved'}
@@ -170,13 +171,13 @@ export default function GoalEditorView({
             onClick={() => saveGoal()}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm"
           >
-            {isNew ? 'Create Goal' : 'Save'}
+            {isNew ? 'Create goal' : 'Save'}
           </button>
         </div>
       </div>
 
       {/* Form */}
-      <div className="flex-1 overflow-auto p-6 max-w-2xl mx-auto w-full space-y-6">
+      <div className="flex-1 overflow-auto p-4 sm:p-6 max-w-2xl mx-auto w-full space-y-6">
         {/* Progress Preview */}
         {!isNew && (
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
@@ -200,7 +201,7 @@ export default function GoalEditorView({
 
         {/* Name */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Goal Name</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Goal name</label>
           <input
             type="text"
             value={goal.name || ''}
@@ -212,7 +213,7 @@ export default function GoalEditorView({
         </div>
 
         {/* Type & Status */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type</label>
             <select
@@ -246,7 +247,7 @@ export default function GoalEditorView({
         </div>
 
         {/* Target & Current Count */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Target (words)</label>
             <input
@@ -258,7 +259,7 @@ export default function GoalEditorView({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Current Count</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Current count</label>
             <input
               type="number"
               value={goal.current_count || 0}
@@ -270,9 +271,9 @@ export default function GoalEditorView({
         </div>
 
         {/* Date Range */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start Date</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start date</label>
             <input
               type="date"
               value={goal.start_date?.split('T')[0] || ''}
@@ -284,7 +285,7 @@ export default function GoalEditorView({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End Date</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End date</label>
             <input
               type="date"
               value={goal.end_date?.split('T')[0] || ''}

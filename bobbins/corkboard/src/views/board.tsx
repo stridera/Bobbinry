@@ -1,5 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
+import {
+  Menu,
+  MenuItem,
+  FolderIcon,
+  DocumentIcon,
+  MoreIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+} from '@bobbinry/ui-components'
+
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500'
 
 interface BoardViewProps {
   projectId: string
@@ -31,7 +42,7 @@ interface CardItem {
 const STATUS_COLORS: Record<string, string> = {
   draft: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
   'in-progress': 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  review: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  review: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
   done: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
 }
 
@@ -49,6 +60,11 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [dropTargetId, setDropTargetId] = useState<string | null>(null)
   const dragCounter = useRef(0)
+
+  // The card menu (Move up / Move down), and what it last did for screen readers.
+  const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+  const gridRef = useRef<HTMLDivElement>(null)
 
   // Inline synopsis editing
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -275,27 +291,13 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
     }
   }, [])
 
-  const handleDrop = useCallback(async (e: React.DragEvent, targetId: string) => {
-    e.preventDefault()
-    dragCounter.current = 0
-
-    if (!draggedId || draggedId === targetId) {
-      setDraggedId(null)
-      setDropTargetId(null)
-      return
-    }
-
-    const srcIdx = cards.findIndex(c => c.id === draggedId)
-    const tgtIdx = cards.findIndex(c => c.id === targetId)
-    if (srcIdx === -1 || tgtIdx === -1) return
-
+  // One save path for a drag and for Move up / Move down.
+  const reorder = useCallback(async (srcIdx: number, tgtIdx: number) => {
     // Optimistic reorder
     const updated = [...cards]
     const moved = updated.splice(srcIdx, 1)[0]!
     updated.splice(tgtIdx, 0, moved)
     setCards(updated)
-    setDraggedId(null)
-    setDropTargetId(null)
 
     // Persist new order
     try {
@@ -312,7 +314,36 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
       console.error('[BoardView] Failed to persist reorder:', error)
       isRoot ? loadRootData() : loadData()
     }
-  }, [draggedId, cards, sdk])
+  }, [cards, sdk])
+
+  function moveByStep(id: string, step: -1 | 1) {
+    const index = cards.findIndex(c => c.id === id)
+    if (index < 0 || !cards[index + step]) return
+    void reorder(index, index + step)
+    setAnnouncement(`Moved ${cards[index]!.title} ${step < 0 ? 'up' : 'down'}`)
+    requestAnimationFrame(() => {
+      gridRef.current?.querySelector<HTMLElement>(`[data-open="${id}"]`)?.focus()
+    })
+  }
+
+  const handleDrop = useCallback(async (e: React.DragEvent, targetId: string) => {
+    e.preventDefault()
+    dragCounter.current = 0
+
+    if (!draggedId || draggedId === targetId) {
+      setDraggedId(null)
+      setDropTargetId(null)
+      return
+    }
+
+    const srcIdx = cards.findIndex(c => c.id === draggedId)
+    const tgtIdx = cards.findIndex(c => c.id === targetId)
+    if (srcIdx === -1 || tgtIdx === -1) return
+
+    setDraggedId(null)
+    setDropTargetId(null)
+    await reorder(srcIdx, tgtIdx)
+  }, [draggedId, cards, reorder])
 
   const handleDragEnd = useCallback((e: React.DragEvent) => {
     dragCounter.current = 0
@@ -346,30 +377,33 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
   return (
     <div className="h-full flex flex-col bg-white dark:bg-gray-900">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center gap-3">
-          <span className="text-2xl">{container.icon || '📋'}</span>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+          <span className="text-2xl text-gray-500 dark:text-gray-400">
+            {isRoot ? <DocumentIcon className="h-6 w-6" /> : container.icon && container.icon !== '📁' ? container.icon : <FolderIcon className="h-6 w-6" />}
+          </span>
+          <div className="min-w-0">
+            <h1 className="font-story text-2xl font-semibold break-words text-gray-900 dark:text-gray-100">
               {container.title}
             </h1>
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {cards.length} {cards.length === 1 ? 'card' : 'cards'}
-              {cards.length > 1 && ' · drag cards to reorder'}
+              {cards.length > 1 && <span className="max-lg:hidden"> · drag cards to reorder</span>}
             </p>
           </div>
         </div>
       </div>
 
       {/* Card Grid */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-6">
+        <div role="status" className="sr-only">{announcement}</div>
         {cards.length === 0 ? (
           <div className="text-center py-12 text-gray-500 dark:text-gray-400">
             <p>No items to display.</p>
             <p className="text-sm mt-2">Use the navigation panel to add items.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div ref={gridRef} className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
             {cards.map((card) => {
               const wordCount = getWordCount(card)
               const isDragged = draggedId === card.id
@@ -406,39 +440,51 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
                 >
                   {/* Card header - the "label" portion */}
                   <div className="flex items-start gap-2 px-3 pt-3 pb-2">
-                    <span className="text-base shrink-0 mt-0.5">
-                      {card._type === 'container' ? (card.icon || '📁') : '📝'}
+                    <span className="shrink-0 mt-0.5 text-gray-500 dark:text-gray-400">
+                      {card._type === 'content'
+                        ? <DocumentIcon />
+                        : card.icon && card.icon !== '📁' ? card.icon : <FolderIcon />}
                     </span>
-                    <h3 className="font-medium text-gray-900 dark:text-gray-100 text-sm leading-snug line-clamp-2 flex-1">
-                      {card.title}
+                    <h3 className="min-w-0 flex-1">
+                      {/* Clicks bubble to the card, which opens the item. */}
+                      <button
+                        type="button"
+                        data-open={card.id}
+                        className={`min-h-10 w-full rounded text-left cursor-pointer lg:min-h-0 ${focusRing}`}
+                      >
+                        <span className="font-story font-medium text-gray-900 dark:text-gray-100 text-sm leading-snug line-clamp-2">{card.title}</span>
+                      </button>
                     </h3>
-                    <span className="text-[10px] text-gray-300 dark:text-gray-400 tabular-nums shrink-0 mt-0.5">
+                    <span aria-hidden className="text-xs text-gray-500 dark:text-gray-400 tabular-nums shrink-0 mt-0.5">
                       {cards.indexOf(card) + 1}
                     </span>
+                    <button
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={menu?.id === card.id}
+                      aria-label={`Actions for ${card.title}`}
+                      title="Actions"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        const box = e.currentTarget.getBoundingClientRect()
+                        setMenu(open => open?.id === card.id ? null : { x: box.left, y: box.bottom + 2, id: card.id })
+                      }}
+                      className={`-mr-1 -mt-1 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100 lg:h-7 lg:w-7 ${focusRing}`}
+                    >
+                      <MoreIcon />
+                    </button>
                   </div>
 
-                  {/* Synopsis area - the "index card lined" portion */}
+                  {/* Synopsis area */}
                   <div
                     onClick={(e) => { if (!isEditing) startEditing(card, e) }}
                     className={`
-                      flex-1 mx-2 mb-2 rounded cursor-text relative
-                      transition-colors
+                      flex-1 min-h-20 mx-2 mb-2 rounded cursor-text relative transition-colors
                       ${isEditing
                         ? 'bg-white dark:bg-gray-900'
-                        : 'bg-amber-50/60 dark:bg-gray-700/40 hover:bg-amber-50 dark:hover:bg-gray-700/60'
+                        : 'bg-gray-50 dark:bg-gray-700/40 hover:bg-gray-100 dark:hover:bg-gray-700/60'
                       }
                     `}
-                    style={!isEditing ? {
-                      backgroundImage: `repeating-linear-gradient(
-                        to bottom,
-                        transparent,
-                        transparent 19px,
-                        rgba(180, 160, 130, 0.15) 19px,
-                        rgba(180, 160, 130, 0.15) 20px
-                      )`,
-                      backgroundPosition: '0 8px',
-                      minHeight: '80px',
-                    } : { minHeight: '80px' }}
                   >
                     {isEditing ? (
                       <div onClick={(e) => e.stopPropagation()} className="h-full flex flex-col">
@@ -448,59 +494,61 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
                           onChange={(e) => setEditText(e.target.value)}
                           onBlur={() => saveSynopsis(card.id)}
                           onKeyDown={(e) => handleSynopsisKeyDown(e, card.id)}
+                          aria-label={`Synopsis of ${card.title}`}
                           placeholder="Write a short synopsis..."
                           maxLength={300}
-                          className="w-full flex-1 text-xs leading-[20px] text-gray-700 dark:text-gray-200 bg-transparent p-2 resize-none focus:outline-none placeholder:text-gray-500 dark:placeholder:text-gray-400"
+                          className="w-full flex-1 font-story text-xs max-lg:text-base leading-[20px] text-gray-700 dark:text-gray-200 bg-transparent p-2 resize-none rounded focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-500 dark:placeholder:text-gray-400"
                           style={{ minHeight: '60px' }}
                         />
                         <div className="flex items-center justify-between px-2 pb-1.5">
-                          <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                          <span className="text-xs text-gray-500 dark:text-gray-400">
                             {editText.length}/300
                           </span>
                           {isSaving ? (
-                            <span className="text-[10px] text-blue-600">Saving...</span>
+                            <span className="text-xs text-blue-700 dark:text-blue-300">Saving...</span>
                           ) : (
-                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
                               Enter to save
                             </span>
                           )}
                         </div>
                       </div>
                     ) : (
-                      <div className="p-2 h-full relative">
+                      // Its click bubbles to the area, which starts editing.
+                      <button
+                        type="button"
+                        className={`block h-full min-h-20 w-full rounded p-2 text-left cursor-text ${focusRing}`}
+                      >
                         {card.synopsis ? (
-                          <p className="text-xs leading-[20px] text-gray-600 dark:text-gray-400 line-clamp-4">
-                            {card.synopsis}
-                          </p>
+                          <>
+                            <span className="font-story text-xs leading-[20px] text-gray-600 dark:text-gray-300 line-clamp-4">
+                              {card.synopsis}
+                            </span>
+                            <span className="sr-only">Edit synopsis</span>
+                          </>
                         ) : (
-                          <span className="text-xs text-gray-500/70 dark:text-gray-400/70 italic">
-                            Synopsis...
+                          <span className="text-xs text-gray-600 dark:text-gray-300 italic">
+                            Add synopsis
                           </span>
                         )}
-                        {/* Pencil icon hover cue */}
-                        <span className="absolute top-1.5 right-1.5 text-amber-400/0 group-hover:text-amber-400/60 dark:group-hover:text-amber-500/50 transition-colors">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M8.5 1.5L10.5 3.5L4 10H2V8L8.5 1.5Z" />
-                          </svg>
-                        </span>
-                      </div>
+                      </button>
                     )}
                   </div>
 
                   {/* Card footer */}
                   <div className="flex items-center gap-2 px-3 pb-2.5">
                     {card._type === 'content' && (
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${statusClass}`}>
-                        {status}
+                      <span className={`text-xs px-1.5 py-0.5 rounded font-medium capitalize ${statusClass}`}>
+                        {status.replace('-', ' ')}
                       </span>
                     )}
                     {card._type === 'container' && (
-                      <span className="text-[10px] text-gray-500 dark:text-gray-400 capitalize">
+                      <span className="text-xs text-gray-500 dark:text-gray-400 capitalize">
                         {card.type}
                       </span>
                     )}
                     {wordCount > 0 && (
-                      <span className="text-[10px] text-gray-500 dark:text-gray-400 ml-auto tabular-nums">
+                      <span className="text-xs text-gray-500 dark:text-gray-400 ml-auto tabular-nums">
                         {wordCount.toLocaleString()}w
                       </span>
                     )}
@@ -511,6 +559,19 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
           </div>
         )}
       </div>
+      {menu && (() => {
+        const index = cards.findIndex(c => c.id === menu.id)
+        return (
+          <Menu at={menu} label={`Actions for ${cards[index]?.title ?? 'card'}`} onClose={() => setMenu(null)}>
+            <MenuItem disabled={index <= 0} onSelect={() => moveByStep(menu.id, -1)}>
+              <ArrowUpIcon /> Move up
+            </MenuItem>
+            <MenuItem disabled={index >= cards.length - 1} onSelect={() => moveByStep(menu.id, 1)}>
+              <ArrowDownIcon /> Move down
+            </MenuItem>
+          </Menu>
+        )
+      })()}
     </div>
   )
 }

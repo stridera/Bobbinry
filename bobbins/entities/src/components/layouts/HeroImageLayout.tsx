@@ -74,7 +74,7 @@ export function HeroImageLayout({
         </div>
       )}
 
-      {/* Header Fields (below image) */}
+      {/* Header fields (below image) */}
       <div className="p-4 @md:p-6 @2xl:p-8 border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-4xl mx-auto">
           {!hasImages && layout.headerFields.includes('name') && (

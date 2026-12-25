@@ -80,8 +80,8 @@ function DeviceBar({ devices }: { devices: Record<string, number> }) {
 
   const colors: Record<string, string> = {
     desktop: 'bg-blue-400 dark:bg-blue-500',
-    mobile: 'bg-blue-400 dark:bg-blue-500',
-    tablet: 'bg-amber-400 dark:bg-amber-500',
+    mobile: 'bg-woad-400 dark:bg-woad-500',
+    tablet: 'bg-purple-400 dark:bg-purple-500',
     unknown: 'bg-gray-300 dark:bg-gray-600',
   }
 
@@ -199,8 +199,8 @@ export default function AnalyticsDetailPanel(props: AnalyticsDetailProps) {
 
   const progressColors: Record<string, string> = {
     '0-25': 'bg-red-300 dark:bg-red-500',
-    '25-50': 'bg-orange-300 dark:bg-orange-500',
-    '50-75': 'bg-yellow-300 dark:bg-yellow-500',
+    '25-50': 'bg-purple-300 dark:bg-purple-500',
+    '50-75': 'bg-woad-300 dark:bg-woad-500',
     '75-100': 'bg-blue-300 dark:bg-blue-500',
     completed: 'bg-green-400 dark:bg-green-500',
   }
@@ -210,7 +210,7 @@ export default function AnalyticsDetailPanel(props: AnalyticsDetailProps) {
       {error ? <PanelMessage tone="error">{error}</PanelMessage> : null}
 
       <div className="flex items-center justify-between gap-3">
-        <PanelSectionTitle>Chapter Analytics</PanelSectionTitle>
+        <PanelSectionTitle>Chapter analytics</PanelSectionTitle>
         {publishedDate && (
           <PanelPill className="bg-transparent px-0 text-gray-500 dark:bg-transparent dark:text-gray-400">
             Published {publishedDate}
@@ -259,7 +259,7 @@ export default function AnalyticsDetailPanel(props: AnalyticsDetailProps) {
           </div>
 
           <div>
-            <PanelSectionTitle>Reading Progress</PanelSectionTitle>
+            <PanelSectionTitle>Reading progress</PanelSectionTitle>
             <div className="space-y-0.5">
               {['0-25', '25-50', '50-75', '75-100', 'completed'].map(bucket => (
                 <HorizontalBar
@@ -278,7 +278,7 @@ export default function AnalyticsDetailPanel(props: AnalyticsDetailProps) {
 
       {breakdown && breakdown.referrers.length > 0 && (
         <div>
-          <PanelSectionTitle>Top Referrers</PanelSectionTitle>
+          <PanelSectionTitle>Top referrers</PanelSectionTitle>
           <div className="space-y-1">
             {breakdown.referrers.map((r, i) => (
               <div key={i} className="flex items-center justify-between py-0.5">

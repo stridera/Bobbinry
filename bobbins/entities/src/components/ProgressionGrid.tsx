@@ -324,8 +324,8 @@ function CellBody({
     <span className="block">
       <span className="flex flex-wrap items-center gap-1.5">
         {cell.state === 'unlocked' && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-violet-700 dark:text-violet-300">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-plum-700 dark:text-plum-300">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-plum-500" />
             Unlocked
           </span>
         )}

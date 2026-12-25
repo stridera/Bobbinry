@@ -5,6 +5,7 @@
  * Renders as a list of editable key-value rows with an "Edit as JSON" toggle.
  */
 
+import { CloseIcon } from '@bobbinry/ui-components'
 import { useState, useEffect } from 'react'
 
 interface FreeformKeyValueEditorProps {
@@ -117,7 +118,7 @@ export function FreeformKeyValueEditor({ value, onChange }: FreeformKeyValueEdit
           spellCheck={false}
         />
         {jsonError && (
-          <p className="text-xs text-red-600">{jsonError}</p>
+          <p className="text-xs text-red-600 dark:text-red-400">{jsonError}</p>
         )}
         <button
           type="button"
@@ -141,6 +142,7 @@ export function FreeformKeyValueEditor({ value, onChange }: FreeformKeyValueEdit
                 value={row.key}
                 onChange={(e) => handleRowChange(index, 'key', e.target.value)}
                 placeholder="Key"
+                aria-label={`Key ${index + 1}`}
                 autoFocus={!row.key}
                 className="w-1/3 px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm"
               />
@@ -149,13 +151,15 @@ export function FreeformKeyValueEditor({ value, onChange }: FreeformKeyValueEdit
                 value={row.value}
                 onChange={(e) => handleRowChange(index, 'value', e.target.value)}
                 placeholder="Value"
+                aria-label={`Value ${index + 1}`}
                 className="flex-1 px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm"
               />
               <button
                 type="button"
                 onClick={() => handleRemoveRow(index)}
-                className="p-1 text-red-400 hover:text-red-600 cursor-pointer"
-              >&times;</button>
+                aria-label={`Remove entry ${index + 1}`}
+                className="p-1 max-lg:p-3 text-red-600 dark:text-red-400 hover:text-red-700 cursor-pointer"
+              ><CloseIcon /></button>
             </div>
           ))}
         </div>
@@ -167,7 +171,7 @@ export function FreeformKeyValueEditor({ value, onChange }: FreeformKeyValueEdit
           onClick={handleAddRow}
           className="px-3 py-1.5 border border-dashed border-gray-300 dark:border-gray-600 rounded text-xs text-gray-500 dark:text-gray-400 hover:border-blue-400 hover:text-blue-500 cursor-pointer"
         >
-          + Add entry
+          Add entry
         </button>
         <button
           type="button"

@@ -197,10 +197,14 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
     compactRef.current = compact
   }, [compact])
 
-  // Choosing something in a panel brings the page back.
+  // Choosing something in a panel brings the page back. The app also navigates
+  // by itself on load; that must not close a panel the person just opened.
   useEffect(() => {
-    window.addEventListener('bobbinry:navigate', closeSheet)
-    return () => window.removeEventListener('bobbinry:navigate', closeSheet)
+    const handler = (event: Event) => {
+      if (!(event as CustomEvent).detail?.automatic) closeSheet()
+    }
+    window.addEventListener('bobbinry:navigate', handler)
+    return () => window.removeEventListener('bobbinry:navigate', handler)
   }, [closeSheet])
 
   // Keep focus mode refs in sync

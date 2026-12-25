@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { ConfirmModal } from '@bobbinry/sdk'
 import type { BobbinrySDK } from '@bobbinry/sdk'
+import { PinIcon, CloseIcon, PlusIcon } from '@bobbinry/ui-components'
 import { NoteContentEditor } from '../components/NoteContentEditor'
 import { normalizeNoteContent } from '../components/content-utils'
 
@@ -185,7 +186,7 @@ export default function NoteEditorView({
     <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <div className="border-b border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-gray-800">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <input
             type="text"
             value={note.title || ''}
@@ -194,26 +195,29 @@ export default function NoteEditorView({
               setSaveStatus('unsaved')
             }}
             onBlur={() => saveNote({ title: note.title })}
-            className="text-2xl font-bold bg-transparent border-none outline-none text-gray-900 dark:text-gray-100 flex-1"
+            className="min-w-0 basis-full sm:basis-0 flex-1 font-story text-2xl font-semibold bg-transparent border-none rounded outline-none focus-visible:ring-2 focus-visible:ring-blue-500 text-gray-900 dark:text-gray-100"
             placeholder="Note title..."
+            aria-label="Note title"
           />
           <div className="flex items-center gap-3">
             <button
               onClick={() => saveNote({ pinned: !note.pinned })}
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${note.pinned ? 'border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-500 dark:bg-amber-900/30 dark:text-amber-300' : 'border-gray-300 bg-transparent text-gray-500 hover:border-gray-400 hover:text-gray-800 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:text-gray-200'}`}
+              aria-pressed={Boolean(note.pinned)}
+              className={`inline-flex min-h-10 lg:min-h-0 items-center gap-1 rounded-full border px-3 py-0.5 text-xs font-medium transition-colors ${note.pinned ? 'border-purple-400 bg-purple-50 text-purple-700 dark:border-purple-500 dark:bg-purple-900/30 dark:text-purple-300' : 'border-gray-300 bg-transparent text-gray-500 hover:border-gray-400 hover:text-gray-800 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:text-gray-200'}`}
               title={note.pinned ? 'Unpin' : 'Pin'}
             >
-              📌 {note.pinned ? 'Pinned' : 'Pin'}
+              <PinIcon className="h-3 w-3" /> {note.pinned ? 'Pinned' : 'Pin'}
             </button>
             <span className="text-xs text-gray-500 dark:text-gray-400">
               {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'unsaved' ? 'Unsaved' : 'Saved'}
             </span>
             <button
               onClick={() => setShowDeleteConfirm(true)}
-              className="text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 transition-colors"
+              className="flex h-10 w-10 lg:h-7 lg:w-7 items-center justify-center rounded text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               title="Delete note"
+              aria-label="Delete note"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
             </button>
@@ -221,9 +225,9 @@ export default function NoteEditorView({
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 flex-col md:flex-row overflow-hidden">
         {/* Editor */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="min-h-0 min-w-0 flex-1 flex flex-col overflow-hidden">
           <NoteContentEditor
             key={entityId}
             content={note.content || ''}
@@ -240,18 +244,19 @@ export default function NoteEditorView({
         </div>
 
         {/* Metadata Sidebar */}
-        <div className="w-64 border-l border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 overflow-y-auto space-y-4">
+        <div className="max-md:max-h-[40%] md:w-64 shrink-0 border-t md:border-t-0 md:border-l border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 overflow-y-auto space-y-4">
           {/* Folder */}
           <div>
-            <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Folder</label>
+            <label htmlFor="note-folder" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Folder</label>
             <select
+              id="note-folder"
               value={note.folder_id || ''}
               onChange={(e) => {
                 const folder_id = e.target.value || null
                 setNote(prev => prev ? { ...prev, folder_id } : prev)
                 saveNote({ folder_id })
               }}
-              className="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+              className="w-full max-lg:min-h-10 px-2 py-1.5 text-sm max-lg:text-base border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
             >
               <option value="">No folder</option>
               {folders.map((f: any) => (
@@ -272,9 +277,10 @@ export default function NoteEditorView({
                   {tag}
                   <button
                     onClick={() => handleRemoveTag(tag)}
-                    className="text-gray-500 dark:text-gray-400 hover:text-red-500"
+                    aria-label={`Remove tag ${tag}`}
+                    className="-mr-1 flex h-8 w-8 lg:h-4 lg:w-4 items-center justify-center rounded text-gray-500 dark:text-gray-400 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
-                    ×
+                    <CloseIcon className="h-3 w-3" />
                   </button>
                 </span>
               ))}
@@ -286,13 +292,15 @@ export default function NoteEditorView({
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag() }}
                 placeholder="Add tag..."
-                className="flex-1 px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                aria-label="New tag"
+                className="min-w-0 flex-1 max-lg:min-h-10 px-2 py-1 text-xs max-lg:text-base border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
               />
               <button
                 onClick={handleAddTag}
-                className="px-2 py-1 text-xs bg-gray-200 dark:bg-gray-700 rounded hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300"
+                aria-label="Add tag"
+                className="flex items-center justify-center max-lg:h-10 max-lg:w-10 px-2 py-1 text-xs bg-gray-200 dark:bg-gray-700 rounded hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300"
               >
-                +
+                <PlusIcon className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -304,11 +312,13 @@ export default function NoteEditorView({
               {[null, '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'].map((color, i) => (
                 <button
                   key={i}
+                  aria-label={['Default', 'Red', 'Amber', 'Green', 'Blue', 'Violet', 'Pink'][i]}
+                  aria-pressed={(note.color ?? null) === color}
                   onClick={() => {
                     setNote(prev => prev ? { ...prev, color } : prev)
                     saveNote({ color })
                   }}
-                  className={`w-6 h-6 rounded-full border-2 ${note.color === color ? 'border-white ring-2 ring-blue-500' : 'border-gray-300 dark:border-gray-600'}`}
+                  className={`w-9 h-9 lg:w-6 lg:h-6 rounded-full border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${note.color === color ? 'border-white ring-2 ring-blue-500' : 'border-gray-300 dark:border-gray-600'}`}
                   style={{ backgroundColor: color || '#6b7280' }}
                   title={color || 'Default'}
                 />
@@ -318,13 +328,13 @@ export default function NoteEditorView({
 
           {/* Linked Entities */}
           <div>
-            <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Linked Entities</label>
+            <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Linked entities</label>
             {(note.linked_entities || []).length === 0 ? (
               <p className="text-xs text-gray-500 dark:text-gray-400">No linked entities</p>
             ) : (
               <div className="space-y-1">
                 {(note.linked_entities || []).map((link: any, i: number) => (
-                  <div key={i} className="text-xs text-gray-300 bg-gray-700 px-2 py-1 rounded">
+                  <div key={i} className="text-xs text-gray-700 bg-gray-100 dark:text-gray-300 dark:bg-gray-700 px-2 py-1 rounded">
                     {link.label || link.entityId}
                   </div>
                 ))}
@@ -336,7 +346,7 @@ export default function NoteEditorView({
 
       <ConfirmModal
         open={showDeleteConfirm}
-        title="Delete Note"
+        title="Delete note"
         description={`"${note.title || 'Untitled'}" will be permanently deleted. This cannot be undone.`}
         confirmLabel="Delete"
         variant="danger"

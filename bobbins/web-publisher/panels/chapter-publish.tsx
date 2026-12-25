@@ -465,14 +465,14 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
   return (
     <PanelFrame>
       <PanelActions>
-        <a href="/publish" className="text-xs text-blue-600 hover:underline dark:text-blue-400">
+        <a href="/publish" className="inline-flex min-h-10 lg:min-h-0 items-center text-xs text-blue-700 hover:underline dark:text-blue-300">
           Dashboard
         </a>
       </PanelActions>
 
       <PanelBody className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <PanelSectionTitle>Chapter Publishing</PanelSectionTitle>
+          <PanelSectionTitle>Chapter publishing</PanelSectionTitle>
           {isProjectPublished ? (
             <PanelPill className="bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
               Live
@@ -523,7 +523,7 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                       isPublished
                         ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
                         : isScheduled
-                          ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                          ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300'
                           : isComplete
                             ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
                           : ''
@@ -642,13 +642,13 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                         {isScheduled ? (
                           <>
                             {isFutureScheduled ? (
-                              <div className="rounded-lg border border-amber-100 bg-amber-50/70 px-3 py-2 text-xs text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
+                              <div className="rounded-lg border border-purple-100 bg-purple-50/70 px-3 py-2 text-xs text-purple-700 dark:border-purple-900/40 dark:bg-purple-950/20 dark:text-purple-300">
                                 Publish now to release this chapter immediately and move later scheduled chapters up one slot.
                               </div>
                             ) : null}
                             <div className="grid grid-cols-2 gap-2">
                               <PanelActionButton tone="primary" onClick={publishChapter} disabled={actionInProgress} className="w-full">
-                                {actionInProgress ? 'Updating…' : 'Publish Now'}
+                                {actionInProgress ? 'Updating…' : 'Publish now'}
                               </PanelActionButton>
                               <PanelActionButton
                                 tone="danger"
@@ -673,7 +673,7 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                             )}
 
                             <PanelActionButton tone="primary" onClick={markComplete} disabled={actionInProgress} className="w-full">
-                              {actionInProgress ? 'Updating…' : isComplete ? 'Refresh Schedule' : 'Mark Complete'}
+                              {actionInProgress ? 'Updating…' : isComplete ? 'Refresh schedule' : 'Mark complete'}
                             </PanelActionButton>
                           </>
                         )}
@@ -682,21 +682,21 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                       <>
                         <div className="grid grid-cols-2 gap-2">
                           <PanelActionButton tone="primary" onClick={publishChapter} disabled={actionInProgress} className="w-full">
-                            {actionInProgress && !showScheduleEditor ? 'Updating…' : isScheduled ? 'Publish Now' : 'Publish Chapter'}
+                            {actionInProgress && !showScheduleEditor ? 'Updating…' : isScheduled ? 'Publish now' : 'Publish chapter'}
                           </PanelActionButton>
                           <PanelActionButton
                             onClick={() => setShowScheduleEditor((value) => !value)}
                             disabled={actionInProgress}
                             className="w-full"
                           >
-                            {showScheduleEditor ? 'Hide Schedule' : isScheduled ? 'Edit Schedule' : 'Schedule'}
+                            {showScheduleEditor ? 'Hide schedule' : isScheduled ? 'Edit schedule' : 'Schedule'}
                           </PanelActionButton>
                         </div>
 
                         {showScheduleEditor ? (
                           <div className="space-y-2 rounded-lg border border-gray-200 bg-white px-3 py-3 dark:border-gray-700 dark:bg-gray-800/70">
-                            <label className="block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
-                              Release At
+                            <label className="block text-xs font-medium text-gray-500 dark:text-gray-400">
+                              Release at
                             </label>
                             <input
                               type="datetime-local"
@@ -710,7 +710,7 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                                 disabled={actionInProgress || !scheduledFor}
                                 className="flex-1"
                               >
-                                {actionInProgress ? 'Saving…' : isScheduled ? 'Update Schedule' : 'Schedule Chapter'}
+                                {actionInProgress ? 'Saving…' : isScheduled ? 'Update schedule' : 'Schedule chapter'}
                               </PanelActionButton>
                               <PanelActionButton
                                 tone="danger"
@@ -718,7 +718,7 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                                 disabled={actionInProgress}
                                 className="flex-1"
                               >
-                                {isScheduled ? 'Cancel Schedule' : 'Clear'}
+                                {isScheduled ? 'Cancel schedule' : 'Clear'}
                               </PanelActionButton>
                             </div>
                           </div>
@@ -727,14 +727,14 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                     )
                   ) : (
                     <PanelActionButton tone="danger" onClick={unpublishChapter} disabled={actionInProgress} className="w-full">
-                      {actionInProgress ? 'Updating…' : 'Unpublish Chapter'}
+                      {actionInProgress ? 'Updating…' : 'Unpublish chapter'}
                     </PanelActionButton>
                   )}
                 </PanelCard>
 
                 {chapterAnalytics ? (
                   <PanelCard className="space-y-3">
-                    <div className="text-xs font-medium text-gray-700 dark:text-gray-300">Chapter Stats</div>
+                    <div className="text-xs font-medium text-gray-700 dark:text-gray-300">Chapter stats</div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="rounded-lg bg-white px-2.5 py-2 dark:bg-gray-800">
                         <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">

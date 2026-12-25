@@ -276,6 +276,17 @@ describe('ShellLayout in a narrow window', () => {
     expect(getByRole('button', { name: 'Page' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('keeps an open panel when the app navigates by itself on load', async () => {
+    registerRightPanel('phone-notes', 'Notes', [])
+    const { getByRole } = render(<ShellLayout>content</ShellLayout>)
+    await tick()
+    fireEvent.click(getByRole('button', { name: 'Notes' }))
+
+    act(() => { window.dispatchEvent(new CustomEvent('bobbinry:navigate', { detail: { automatic: true } })) })
+
+    expect(getByRole('button', { name: 'Notes' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('shows a panel that asks to be revealed', async () => {
     const id = registerRightPanel('phone-preview', 'Preview', ['test:phone-preview'])
     render(<ShellLayout>content</ShellLayout>)

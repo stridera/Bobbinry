@@ -4,6 +4,8 @@
  * Grid/list view of entities with search, filtering, and pagination
  */
 
+import { ArrowUpIcon, ArrowDownIcon, DocumentIcon, PlusIcon } from '@bobbinry/ui-components'
+import { newEntryLabel } from '../labels'
 import { useState, useEffect, useMemo } from 'react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
 import type { EntityTypeDefinition } from '../types'
@@ -359,7 +361,7 @@ export default function EntityListView({
       <div className="flex items-center justify-center h-full p-6">
         <div className="max-w-md p-6 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-700 rounded-lg">
           <h2 className="text-lg font-semibold text-red-700 dark:text-red-300 mb-2">
-            Error Loading Entities
+            Error loading entities
           </h2>
           <p className="text-red-600 dark:text-red-400">{error}</p>
         </div>
@@ -388,23 +390,23 @@ export default function EntityListView({
   return (
     <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <div className="border-b border-gray-200 dark:border-gray-700 p-8 bg-white dark:bg-gray-800">
+      <div className="border-b border-gray-200 dark:border-gray-700 p-4 sm:p-8 bg-white dark:bg-gray-800">
         <button
           type="button"
           onClick={handleAllTypes}
-          className="group mb-3 inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+          className="group mb-3 inline-flex min-h-10 lg:min-h-0 items-center gap-1 rounded text-xs text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
           title="Back to all types"
         >
-          <svg className="h-3 w-3 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg aria-hidden className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
           All types
         </button>
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex min-w-0 items-center gap-3">
             {typeConfig && <span className="text-4xl">{typeConfig.icon}</span>}
             <div>
-              <h1 className="mb-2 text-3xl font-bold text-gray-900 dark:text-gray-100">
+              <h1 className="mb-1 break-words font-display text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-gray-100">
                 {typeConfig?.label || 'Entities'}
               </h1>
               <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -417,18 +419,19 @@ export default function EntityListView({
           <div className="flex items-center gap-2">
             <button
               onClick={handleEditType}
-              className="px-3 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
+              className="flex min-h-10 min-w-10 items-center justify-center px-3 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
               title="Edit entity type"
+              aria-label="Edit entity type"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
             </button>
             <button
               onClick={handleCreateNew}
-              className="px-4 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium cursor-pointer"
+              className="inline-flex min-h-10 items-center gap-1.5 px-4 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium cursor-pointer"
             >
-              + New {typeConfig?.label}
+              <PlusIcon /> {newEntryLabel(typeConfig?.label || 'Entities')}
             </button>
           </div>
         </div>
@@ -438,6 +441,7 @@ export default function EntityListView({
           <input
             type="text"
             placeholder="Search by name, description..."
+            aria-label="Search entries"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
@@ -452,7 +456,8 @@ export default function EntityListView({
                   <button
                     key={tag}
                     onClick={() => toggleTag(tag)}
-                    className={`px-3 py-1 rounded-full text-sm ${
+                    aria-pressed={selectedTags.includes(tag)}
+                    className={`min-h-10 lg:min-h-0 px-3 py-1 rounded-full text-sm ${
                       selectedTags.includes(tag)
                         ? 'bg-blue-600 dark:bg-blue-700 text-white'
                         : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
@@ -468,9 +473,10 @@ export default function EntityListView({
             <div className="flex items-center gap-2 ml-auto">
               <span className="text-sm text-gray-600 dark:text-gray-400">Sort:</span>
               <select
+                aria-label="Sort by"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm"
+                className="min-h-10 lg:min-h-0 px-3 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm"
               >
                 <option value="name">Name</option>
                 <option value="created">Created</option>
@@ -478,9 +484,10 @@ export default function EntityListView({
               </select>
               <button
                 onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
-                className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm hover:bg-gray-50 dark:hover:bg-gray-700"
+                aria-label={sortOrder === 'asc' ? 'Sorted ascending' : 'Sorted descending'}
+                className="flex min-h-10 min-w-10 lg:min-h-7 lg:min-w-0 items-center justify-center px-3 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm hover:bg-gray-50 dark:hover:bg-gray-700"
               >
-                {sortOrder === 'asc' ? '↑' : '↓'}
+                {sortOrder === 'asc' ? <ArrowUpIcon /> : <ArrowDownIcon />}
               </button>
             </div>
           </div>
@@ -488,7 +495,7 @@ export default function EntityListView({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-auto p-8">
+      <div className="flex-1 overflow-auto p-4 sm:p-8">
         {filteredEntities.length === 0 ? (
           <div className="text-center text-gray-600 dark:text-gray-400 mt-12">
             {searchTerm || selectedTags.length > 0 ? (
@@ -499,7 +506,7 @@ export default function EntityListView({
             ) : (
               <>
                 <p className="text-lg mb-2">No entities yet</p>
-                <p className="text-sm">Click "New {typeConfig?.label}" to get started</p>
+                <p className="text-sm">Use "{newEntryLabel(typeConfig?.label || 'Entities')}" to get started</p>
               </>
             )}
           </div>
@@ -526,7 +533,7 @@ export default function EntityListView({
                   <div
                     key={entity.id}
                     onClick={() => handleEntityClick(entity)}
-                    className={`group border-2 border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-400 dark:hover:border-blue-600 cursor-pointer bg-white dark:bg-gray-800 hover:shadow-md transition-all overflow-hidden ${
+                    className={`group border-2 border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-400 dark:hover:border-blue-600 has-[:focus-visible]:border-blue-500 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 cursor-pointer bg-white dark:bg-gray-800 transition-colors overflow-hidden min-w-0 ${
                       displayStyle === 'list' ? 'flex items-center gap-4 p-4' : 'flex flex-col'
                     }`}
                   >
@@ -539,14 +546,14 @@ export default function EntityListView({
                         />
                       ) : (
                         <div className="w-12 h-16 flex-shrink-0 flex items-center justify-center rounded bg-gray-100 dark:bg-gray-700 text-2xl">
-                          {typeConfig?.icon ?? '📄'}
+                          {typeConfig?.icon ?? <DocumentIcon className="h-6 w-6 text-gray-500 dark:text-gray-400" />}
                         </div>
                       )
                     ) : thumbnail ? (
                       // Full-bleed portrait at the crop's own 3:4 aspect, so the
                       // author's chosen crop is shown whole — never re-cropped
                       // to a wide strip.
-                      <div className="w-full overflow-hidden transition-transform group-hover:scale-[1.02]">
+                      <div className="w-full overflow-hidden">
                         <CardThumb
                           thumbnail={thumbnail}
                           alt={entity.name}
@@ -556,12 +563,15 @@ export default function EntityListView({
                     ) : typeHasArt ? (
                       // Icon well matches the image aspect so rows of mixed cards align.
                       <div className="flex w-full aspect-[3/4] items-center justify-center bg-gray-100 dark:bg-gray-700/60 text-5xl opacity-60">
-                        {typeConfig?.icon ?? '📄'}
+                        {typeConfig?.icon ?? <DocumentIcon className="h-6 w-6 text-gray-500 dark:text-gray-400" />}
                       </div>
                     ) : null}
                     <div className={`flex-1 min-w-0 ${displayStyle === 'list' ? '' : 'p-4'}`}>
-                      <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                        {entity.name || 'Untitled'}
+                      <h3 className="mb-1">
+                        {/* Its click bubbles to the card, which opens the entry. */}
+                        <button type="button" className="block min-h-10 lg:min-h-0 w-full truncate text-left text-base font-semibold text-gray-900 dark:text-gray-100 cursor-pointer focus:outline-none group-hover:text-blue-700 dark:group-hover:text-blue-400">
+                          {entity.name || 'Untitled'}
+                        </button>
                       </h3>
                       {subtitle ? (
                         <p className="text-sm text-gray-600 dark:text-gray-400 mb-2 line-clamp-2">

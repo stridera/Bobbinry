@@ -76,7 +76,7 @@ export function CompactCardLayout({
 
         <div className="flex-1 min-w-0">
 
-          {/* Header Fields */}
+          {/* Header fields */}
           <div className="space-y-3">
             {layout.headerFields.map(fieldName => {
               const fieldDef = getFieldDef(fieldName)

@@ -221,8 +221,8 @@ export default function TableView({ sdk, entityId }: TableViewProps) {
 
   return (
     <div className="h-full flex flex-col bg-white dark:bg-gray-900">
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{containerTitle}</h1>
+      <div className="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <h1 className="font-story text-2xl font-semibold text-gray-900 dark:text-gray-100">{containerTitle}</h1>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
           {rows.length} {rows.length === 1 ? 'chapter' : 'chapters'}
           {rows.length > 0 && ' · click any cell to edit · Tab between cells · Esc to cancel'}
@@ -236,7 +236,8 @@ export default function TableView({ sdk, entityId }: TableViewProps) {
             <p className="text-sm mt-2">Add chapters from the navigation panel.</p>
           </div>
         ) : (
-          <table className="w-full text-sm">
+          // A minimum width keeps the columns readable on a phone; the table scrolls inside its own box.
+          <table className="w-full min-w-[36rem] text-sm">
             <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
               <tr>
                 <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 w-10">#</th>
@@ -315,7 +316,8 @@ function TableRowItem({ index, row, saving, setRowField, saveField }: TableRowIt
             onBlur={() => saveField(row, 'title')}
             onKeyDown={(e) => handleKeyDown(e, 'title')}
             placeholder="Untitled"
-            className="w-full px-2 py-1 text-sm font-medium bg-transparent border border-transparent rounded hover:border-gray-200 dark:hover:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-none text-gray-900 dark:text-gray-100"
+            aria-label={`Title of chapter ${index}`}
+            className="w-full px-2 py-1 max-lg:min-h-10 font-story text-sm font-medium bg-transparent border border-transparent rounded hover:border-gray-200 dark:hover:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-none text-gray-900 dark:text-gray-100"
           />
           {titleSaving && (
             <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-blue-600 pointer-events-none">
@@ -334,7 +336,8 @@ function TableRowItem({ index, row, saving, setRowField, saveField }: TableRowIt
             onKeyDown={(e) => handleKeyDown(e, 'synopsis')}
             placeholder="Add synopsis…"
             maxLength={300}
-            className="w-full px-2 py-1 text-xs bg-transparent border border-transparent rounded resize-y hover:border-gray-200 dark:hover:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-none text-gray-600 dark:text-gray-400 placeholder:text-gray-300 dark:placeholder:text-gray-400"
+            aria-label={`Synopsis of chapter ${index}`}
+            className="w-full px-2 py-1 font-story text-xs bg-transparent border border-transparent rounded resize-y hover:border-gray-200 dark:hover:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-none text-gray-600 dark:text-gray-400 placeholder:text-gray-500 dark:placeholder:text-gray-400"
           />
           {synopsisSaving && (
             <span className="absolute right-1.5 top-1 text-[10px] text-blue-600 pointer-events-none">

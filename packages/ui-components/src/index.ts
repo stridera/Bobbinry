@@ -47,3 +47,8 @@ export {
   paletteClasses,
 } from './palette'
 export type { PaletteToken, PaletteClasses } from './palette'
+
+export { Menu, MenuItem, MenuSeparator } from './Menu'
+export type { MenuProps, MenuItemProps } from './Menu'
+
+export * from './icons'

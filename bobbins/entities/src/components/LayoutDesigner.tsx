@@ -15,16 +15,16 @@ interface LayoutDesignerProps {
 }
 
 const LAYOUT_TEMPLATES: { value: LayoutTemplate; label: string; description: string }[] = [
-  { value: 'compact-card', label: 'Compact Card', description: 'Minimal layout with small image' },
-  { value: 'hero-image', label: 'Hero Image', description: 'Prominent full-width image' },
-  { value: 'list-details', label: 'List & Details', description: 'Two-column layout' }
+  { value: 'compact-card', label: 'Compact card', description: 'Minimal layout with small image' },
+  { value: 'hero-image', label: 'Hero image', description: 'Prominent full-width image' },
+  { value: 'list-details', label: 'List & details', description: 'Two-column layout' }
 ]
 
 const IMAGE_POSITIONS: { value: ImagePosition; label: string }[] = [
-  { value: 'top-right', label: 'Top Right' },
-  { value: 'top-full-width', label: 'Top Full Width' },
-  { value: 'left-sidebar', label: 'Left Sidebar' },
-  { value: 'none', label: 'No Image' }
+  { value: 'top-right', label: 'Top right' },
+  { value: 'top-full-width', label: 'Top full width' },
+  { value: 'left-sidebar', label: 'Left sidebar' },
+  { value: 'none', label: 'No image' }
 ]
 
 const IMAGE_SIZES: { value: ImageSize; label: string }[] = [
@@ -36,8 +36,8 @@ const IMAGE_SIZES: { value: ImageSize; label: string }[] = [
 const SECTION_DISPLAYS: { value: SectionDisplay; label: string }[] = [
   { value: 'inline', label: 'Inline (horizontal)' },
   { value: 'stacked', label: 'Stacked (vertical)' },
-  { value: 'json-editor', label: 'Structured Data' },
-  { value: 'rich-text', label: 'Rich Text Editor' },
+  { value: 'json-editor', label: 'Structured data' },
+  { value: 'rich-text', label: 'Rich text editor' },
   { value: 'table', label: 'Table rows (lists)' },
   { value: 'progression', label: 'Progression across variants (lists)' }
 ]
@@ -109,28 +109,28 @@ export function LayoutDesigner({ fields, editorLayout, listLayout, onChange }: L
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Layout Configuration
+          Layout configuration
         </h3>
         <div className="flex gap-2 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg">
           <button
             onClick={() => setActiveTab('editor')}
             className={`px-4 py-2 rounded ${
               activeTab === 'editor'
-                ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow'
+                ? 'bg-white dark:bg-gray-700 text-blue-700 dark:text-blue-300 shadow'
                 : 'text-gray-600 dark:text-gray-400'
             }`}
           >
-            Editor Layout
+            Editor layout
           </button>
           <button
             onClick={() => setActiveTab('list')}
             className={`px-4 py-2 rounded ${
               activeTab === 'list'
-                ? 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow'
+                ? 'bg-white dark:bg-gray-700 text-blue-700 dark:text-blue-300 shadow'
                 : 'text-gray-600 dark:text-gray-400'
             }`}
           >
-            List Layout
+            List layout
           </button>
         </div>
       </div>
@@ -140,7 +140,7 @@ export function LayoutDesigner({ fields, editorLayout, listLayout, onChange }: L
           {/* Template Selection */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Layout Template
+              Layout template
             </label>
             <div className="grid grid-cols-3 gap-3">
               {LAYOUT_TEMPLATES.map(template => (
@@ -166,7 +166,7 @@ export function LayoutDesigner({ fields, editorLayout, listLayout, onChange }: L
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Image Position
+                Image position
               </label>
               <select
                 value={editorLayout.imagePosition}
@@ -181,7 +181,7 @@ export function LayoutDesigner({ fields, editorLayout, listLayout, onChange }: L
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Image Size
+                Image size
               </label>
               <select
                 value={editorLayout.imageSize}
@@ -196,10 +196,10 @@ export function LayoutDesigner({ fields, editorLayout, listLayout, onChange }: L
             </div>
           </div>
 
-          {/* Header Fields */}
+          {/* Header fields */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Header Fields (shown at top)
+              Header fields (shown at top)
             </label>
             <div className="flex flex-wrap gap-2">
               {availableFields.map(field => (
@@ -222,13 +222,13 @@ export function LayoutDesigner({ fields, editorLayout, listLayout, onChange }: L
           <div>
             <div className="flex items-center justify-between mb-3">
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Content Sections ({editorLayout.sections.length})
+                Content sections ({editorLayout.sections.length})
               </label>
               <button
                 onClick={addSection}
                 className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
               >
-                + Add Section
+                Add section
               </button>
             </div>
 
@@ -271,7 +271,7 @@ export function LayoutDesigner({ fields, editorLayout, listLayout, onChange }: L
                         className={`px-2 py-1 rounded text-xs transition ${
                           section.fields.includes(field)
                             ? 'bg-green-600 text-white'
-                            : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-300'
+                            : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-300'
                         }`}
                       >
                         {field}
@@ -294,7 +294,7 @@ export function LayoutDesigner({ fields, editorLayout, listLayout, onChange }: L
           {/* List Display Mode */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Display Mode
+              Display mode
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -330,7 +330,7 @@ export function LayoutDesigner({ fields, editorLayout, listLayout, onChange }: L
           {listLayout.display === 'grid' && (
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Card Size
+                Card size
               </label>
               <select
                 value={listLayout.cardSize || 'medium'}

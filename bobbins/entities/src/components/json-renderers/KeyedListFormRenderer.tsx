@@ -7,6 +7,7 @@
  * Data shape: { "1": [{ name: "Fighting Style", ... }], "3": [{ ... }] }
  */
 
+import { ChevronRightIcon, CloseIcon } from '@bobbinry/ui-components'
 import { useState } from 'react'
 import type { JsonSchema } from '../../types'
 import { JsonSchemaFieldInput } from './JsonSchemaFieldInput'
@@ -103,12 +104,16 @@ export function KeyedListFormRenderer({ schema, value, onChange }: KeyedListForm
               className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-800 cursor-pointer"
               onClick={() => setExpandedKey(isExpanded ? null : groupKey)}
             >
-              <span className="text-xs text-gray-500 dark:text-gray-400">{isExpanded ? '▼' : '▶'}</span>
-              <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+              {/* Its click bubbles to the header, which opens and closes the group. */}
+              <button type="button" aria-expanded={isExpanded} aria-label={`${keyLabel} ${groupKey}`} className="flex h-10 w-8 lg:h-6 lg:w-6 shrink-0 cursor-pointer items-center justify-center rounded text-gray-500 dark:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                <ChevronRightIcon className={`h-3 w-3 ${isExpanded ? 'rotate-90' : ''}`} />
+              </button>
+              <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
                 {keyLabel}
               </span>
               <input
                 type={keyType === 'number' ? 'number' : 'text'}
+                aria-label={keyLabel}
                 value={groupKey}
                 onChange={(e) => handleRenameGroup(groupKey, e.target.value)}
                 onClick={(e) => e.stopPropagation()}
@@ -120,9 +125,10 @@ export function KeyedListFormRenderer({ schema, value, onChange }: KeyedListForm
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); handleRemoveGroup(groupKey) }}
-                className="p-1 text-red-400 hover:text-red-600 cursor-pointer"
+                className="p-1 max-lg:p-3 text-red-600 dark:text-red-400 hover:text-red-700 cursor-pointer"
                 title="Remove group"
-              >&times;</button>
+                aria-label={`Remove ${keyLabel} ${groupKey}`}
+              ><CloseIcon className="h-3.5 w-3.5" /></button>
             </div>
 
             {/* Expanded Items */}
@@ -139,7 +145,7 @@ export function KeyedListFormRenderer({ schema, value, onChange }: KeyedListForm
                         <button
                           type="button"
                           onClick={() => handleRemoveItem(groupKey, itemIndex)}
-                          className="text-xs text-red-400 hover:text-red-600 cursor-pointer"
+                          className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 cursor-pointer"
                         >Remove</button>
                       </div>
                       {fieldEntries.map(([key, field]) => (
@@ -160,7 +166,7 @@ export function KeyedListFormRenderer({ schema, value, onChange }: KeyedListForm
                   onClick={() => handleAddItem(groupKey)}
                   className="w-full px-3 py-1.5 border border-dashed border-gray-300 dark:border-gray-600 rounded text-xs text-gray-500 dark:text-gray-400 hover:border-blue-400 hover:text-blue-500 cursor-pointer"
                 >
-                  + Add {itemLabel}
+                  Add {itemLabel.toLowerCase()}
                 </button>
               </div>
             )}
@@ -173,7 +179,7 @@ export function KeyedListFormRenderer({ schema, value, onChange }: KeyedListForm
         onClick={handleAddGroup}
         className="w-full px-3 py-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-500 dark:text-gray-400 hover:border-blue-400 hover:text-blue-500 dark:hover:border-blue-500 dark:hover:text-blue-400 cursor-pointer"
       >
-        + Add {keyLabel}
+        Add {keyLabel.toLowerCase()}
       </button>
     </div>
   )

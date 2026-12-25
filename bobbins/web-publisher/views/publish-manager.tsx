@@ -167,7 +167,7 @@ export default function PublishManager({ sdk, projectId }: PublishManagerProps) 
       ) : (
         <div className="space-y-2">
           {/* Header */}
-          <div className="grid grid-cols-12 gap-2 px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+          <div className="grid grid-cols-12 gap-2 px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400 max-sm:hidden">
             <div className="col-span-1">#</div>
             <div className="col-span-4">Title</div>
             <div className="col-span-2">Status</div>
@@ -178,10 +178,10 @@ export default function PublishManager({ sdk, projectId }: PublishManagerProps) 
           {chapters.map((chapter, index) => (
             <div
               key={chapter.id}
-              className="grid grid-cols-12 gap-2 items-center px-3 py-3 rounded-lg bg-gray-50 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-800"
+              className="grid grid-cols-12 gap-2 items-center max-sm:flex max-sm:flex-wrap px-3 py-3 rounded-lg bg-gray-50 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-800"
             >
               <div className="col-span-1 text-sm text-gray-500 dark:text-gray-400">{index + 1}</div>
-              <div className="col-span-4 font-medium text-gray-900 dark:text-gray-100 truncate">
+              <div className="col-span-4 min-w-0 font-story font-medium text-gray-900 dark:text-gray-100 truncate max-sm:flex-1">
                 {chapter.title}
               </div>
               <div className="col-span-2">
@@ -189,7 +189,7 @@ export default function PublishManager({ sdk, projectId }: PublishManagerProps) 
                   chapter.isPublished
                     ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
                     : chapter.publishStatus === 'scheduled'
-                    ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300'
+                    ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200'
                     : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
                 }`}>
                   {chapter.isPublished ? 'Published' : chapter.publishStatus || 'Draft'}

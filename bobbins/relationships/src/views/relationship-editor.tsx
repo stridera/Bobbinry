@@ -1,3 +1,4 @@
+import { ChevronLeftIcon } from '@bobbinry/ui-components'
 import { useState, useEffect, useCallback } from 'react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
 
@@ -244,16 +245,16 @@ export default function RelationshipEditorView({
     <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <div className="border-b border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-gray-800">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={goBack}
-              className="text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
+              className="text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 inline-flex min-h-10 lg:min-h-0 items-center gap-0.5"
             >
-              ← Back
+              <ChevronLeftIcon /> Back
             </button>
             <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">
-              {isNew ? 'New Relationship' : 'Edit Relationship'}
+              {isNew ? 'New relationship' : 'Edit relationship'}
             </h1>
             <span className="text-xs text-gray-500 dark:text-gray-400">
               {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'unsaved' ? 'Unsaved' : 'Saved'}
@@ -279,7 +280,7 @@ export default function RelationshipEditorView({
       <div className="flex-1 overflow-auto p-6 max-w-2xl mx-auto w-full space-y-6">
         {/* No entity types? Direct the user where to create them. */}
         {entityTypes.length === 0 && (
-          <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-lg text-sm text-amber-800 dark:text-amber-200">
+          <div className="p-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-300 dark:border-purple-700 rounded-lg text-sm text-purple-800 dark:text-purple-200">
             No entity types defined yet. Create entity types (e.g. Characters, Places) in the Entities workspace before adding relationships.
           </div>
         )}
@@ -293,9 +294,9 @@ export default function RelationshipEditorView({
           const sideLabel = side === 'source' ? 'Source' : 'Target'
 
           return (
-            <div key={side} className="grid grid-cols-2 gap-4">
+            <div key={side} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{sideLabel} Type</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{sideLabel} type</label>
                 <select
                   value={collection}
                   onChange={(e) => pickType(side, e.target.value)}
@@ -315,7 +316,7 @@ export default function RelationshipEditorView({
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{sideLabel} Entity</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{sideLabel} entry</label>
                 <select
                   value={entityIdValue}
                   onChange={(e) => pickEntity(side, e.target.value)}
@@ -344,9 +345,9 @@ export default function RelationshipEditorView({
         })}
 
         {/* Relationship Type & Label */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Relationship Type</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Relationship type</label>
             <input
               type="text"
               list="rel-type-suggestions"
@@ -392,7 +393,7 @@ export default function RelationshipEditorView({
         </div>
 
         {/* Bidirectional & Strength */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Strength</label>
             <select
@@ -431,6 +432,9 @@ export default function RelationshipEditorView({
             {[null, '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'].map((color, i) => (
               <button
                 key={i}
+                type="button"
+                aria-label={['No color', 'Red', 'Amber', 'Green', 'Blue', 'Violet', 'Pink'][i]}
+                aria-pressed={(rel.color ?? null) === color}
                 onClick={() => {
                   updateField('color', color)
                   if (!isNew) saveRelationship({ color })

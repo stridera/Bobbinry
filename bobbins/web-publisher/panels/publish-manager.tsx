@@ -245,7 +245,7 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
       {showOverview ? (
         <>
           <div className="flex items-center justify-between gap-3">
-            <PanelSectionTitle>Publishing Overview</PanelSectionTitle>
+            <PanelSectionTitle>Publishing overview</PanelSectionTitle>
             {lastPublished?.publishedAt && (
               <PanelPill className="bg-transparent px-0 text-gray-500 dark:bg-transparent dark:text-gray-400">
                 Last published {formatRelativeTime(lastPublished.publishedAt, 'local')}
@@ -364,9 +364,16 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <span className="text-xs text-gray-800 dark:text-gray-200 truncate">
-                          {chapter.title}
-                        </span>
+                        {onSelectChapter ? (
+                          // Its click bubbles to the row, which selects the chapter.
+                          <button type="button" aria-pressed={isSelected} className="min-w-0 max-lg:min-h-10 cursor-pointer truncate rounded text-left font-story text-xs text-gray-800 dark:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                            {chapter.title}
+                          </button>
+                        ) : (
+                          <span className="font-story text-xs text-gray-800 dark:text-gray-200 truncate">
+                            {chapter.title}
+                          </span>
+                        )}
                         {isPublished && readerBaseUrl && (
                           <a
                             href={`${readerBaseUrl}/${chapter.slug ?? chapter.id}`}
@@ -375,6 +382,7 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
                             onClick={(e) => e.stopPropagation()}
                             className="flex-shrink-0 text-gray-500 hover:text-blue-500 dark:text-gray-400 dark:hover:text-blue-400 transition-colors"
                             title="View in reader"
+                            aria-label={`View ${chapter.title} in reader`}
                           >
                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />

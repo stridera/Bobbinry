@@ -32,7 +32,7 @@ export function PanelBody({
 
 export function PanelSectionTitle({ children }: { children: ReactNode }) {
   return (
-    <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
+    <div className="text-xs font-medium text-gray-500 dark:text-gray-400">
       {children}
     </div>
   )
@@ -128,7 +128,7 @@ export function PanelActionButton({
     <button
       {...props}
       className={cx(
-        'inline-flex items-center justify-center rounded-md border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center rounded-md border px-3 py-1.5 text-xs font-medium max-lg:min-h-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         tones[tone],
         className
       )}
@@ -147,7 +147,7 @@ export function PanelIconButton({
     <button
       {...props}
       className={cx(
-        'inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex h-7 w-7 items-center justify-center rounded-md max-lg:h-10 max-lg:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
     >

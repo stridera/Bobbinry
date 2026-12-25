@@ -14,10 +14,12 @@
  * handleFieldChange applies to the gallery exactly like any other field.
  */
 
+import { CloseIcon, PlusIcon } from '@bobbinry/ui-components'
 import { useCallback, useRef, useState } from 'react'
 import {
   DndContext,
   PointerSensor,
+  KeyboardSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -28,6 +30,7 @@ import {
   arrayMove,
   horizontalListSortingStrategy,
   useSortable,
+  sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
@@ -157,7 +160,14 @@ export function EntityImageGallery({
     commit({ images: next, thumbnail })
   }, [images, thumbnail, commit])
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  // Space picks a tile up from the keyboard; Enter stays free to open the image.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] },
+    }),
+  )
   const handleDragEnd = useCallback((event: DragEndEvent) => {
     const { active, over } = event
     if (!over || active.id === over.id) return
@@ -184,7 +194,8 @@ export function EntityImageGallery({
   if (images.length === 0) {
     // Edit-mode empty state: dropzone.
     primary = (
-      <div
+      <button
+        type="button"
         onDrop={e => {
           e.preventDefault()
           setDragOver(false)
@@ -195,7 +206,7 @@ export function EntityImageGallery({
         onClick={() => fileInputRef.current?.click()}
         className={`w-full ${variant === 'hero' ? 'min-h-[120px]' : 'aspect-[3/4]'} border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer transition-all ${
           dragOver
-            ? 'border-blue-400 bg-blue-50/50 dark:bg-blue-900/20 scale-[1.01]'
+            ? 'border-blue-400 bg-blue-50/50 dark:bg-blue-900/20'
             : 'border-gray-300/60 dark:border-gray-600/60 hover:border-gray-400 dark:hover:border-gray-500 bg-gray-50/50 dark:bg-gray-800/30'
         }`}
       >
@@ -211,18 +222,19 @@ export function EntityImageGallery({
             <span className="text-sm text-center">Drop images or click to browse</span>
           </div>
         )}
-      </div>
+      </button>
     )
   } else if (variant === 'hero') {
     const hero = images[heroIndex]!
     primary = (
       <div className={`w-full ${heroHeightClass} relative overflow-hidden`}>
-        <img
-          src={hero.url}
-          alt={imageAltText(hero, entity.name || 'Entity')}
-          className="w-full h-full object-cover cursor-pointer"
+        <button
+          type="button"
           onClick={() => setLightboxIndex(heroIndex)}
-        />
+          className="block h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+        >
+          <img src={hero.url} alt={imageAltText(hero, entity.name || 'Entity')} className="w-full h-full object-cover" />
+        </button>
         {overlay}
       </div>
     )
@@ -248,9 +260,11 @@ export function EntityImageGallery({
             draggable={false}
           />
         )}
+        {/* Its click bubbles to the frame, which opens the viewer. */}
+        <button type="button" aria-label="View images" className="absolute inset-0 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500" />
         {overlay}
         {canEdit && (
-          <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1.5 bg-gradient-to-t from-black/50 to-transparent pb-2 pt-6 opacity-0 transition-opacity group-hover/primary:opacity-100">
+          <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1.5 pb-2 opacity-0 transition-opacity group-hover/primary:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
             <button
               type="button"
               onClick={e => { e.stopPropagation(); setCropOpen(true) }}
@@ -289,12 +303,13 @@ export function EntityImageGallery({
               onClick={() => fileInputRef.current?.click()}
               disabled={!!uploadState}
               title="Add images"
+              aria-label="Add images"
               className="flex h-14 w-14 items-center justify-center rounded-md border-2 border-dashed border-gray-300/70 text-xl text-gray-500 transition-colors hover:border-gray-400 hover:text-gray-800 dark:border-gray-600/70 dark:text-gray-400 dark:hover:border-gray-500 disabled:opacity-50"
             >
               {uploadState ? (
                 <span className="text-[10px] tabular-nums">{uploadState.done + 1}/{uploadState.total}</span>
               ) : (
-                '+'
+                <PlusIcon />
               )}
             </button>
           )}
@@ -336,7 +351,7 @@ export function EntityImageGallery({
           className="hidden"
         />
       )}
-      {uploadError && <p className="mt-1 text-xs text-red-600">{uploadError}</p>}
+      {uploadError && <p className="mt-1 text-xs text-red-700 dark:text-red-300">{uploadError}</p>}
 
       {lightboxIndex !== null && (
         <ImageLightbox
@@ -384,53 +399,61 @@ function StripTile({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      {...attributes}
-      {...listeners}
       className={`group/tile relative h-14 w-14 overflow-hidden rounded-md border ${
         isThumbnail
           ? 'border-blue-500 ring-1 ring-blue-500'
           : 'border-gray-200 dark:border-gray-700'
       } ${isDragging ? 'z-10 opacity-70' : ''} cursor-pointer bg-gray-100 dark:bg-gray-800`}
-      onClick={onOpen}
       title={image.caption || undefined}
     >
-      <img src={image.url} alt={imageAltText(image)} className="h-full w-full object-cover" draggable={false} />
+      <button
+        type="button"
+        {...attributes}
+        {...listeners}
+        onClick={onOpen}
+        className="block h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+      >
+        <img src={image.url} alt={imageAltText(image)} className="h-full w-full object-cover" draggable={false} />
+      </button>
       {isThumbnail && (
         <span
-          className="absolute left-0.5 top-0.5 rounded bg-blue-600 px-1 text-[9px] font-semibold uppercase leading-3 text-white"
+          className="pointer-events-none absolute left-0.5 top-0.5 rounded bg-blue-600 px-1 text-[10px] font-semibold leading-3 text-white"
           title="Shown as the card thumbnail"
         >
-          thumb
+          Thumb
         </span>
       )}
       {canEdit && (
-        <div className="absolute inset-x-0 bottom-0 flex justify-center gap-0.5 bg-black/45 py-0.5 opacity-0 transition-opacity group-hover/tile:opacity-100">
+        <div className="absolute inset-x-0 bottom-0 flex justify-center gap-0.5 bg-black/45 py-0.5 opacity-0 transition-opacity group-hover/tile:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
           {isThumbnail ? (
             <button
               type="button"
               onClick={e => { e.stopPropagation(); onAdjustCrop() }}
               title="Adjust thumbnail crop"
-              className="flex h-4 w-4 items-center justify-center rounded text-[10px] text-white hover:bg-white/25"
+              aria-label="Adjust thumbnail crop"
+              className="flex h-4 w-4 pointer-coarse:h-6 pointer-coarse:w-6 items-center justify-center rounded text-white hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              ✂
+              <svg aria-hidden className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 3v14h14M3 7h14v14" /></svg>
             </button>
           ) : (
             <button
               type="button"
               onClick={e => { e.stopPropagation(); onSetThumbnail() }}
               title="Use as thumbnail"
-              className="flex h-4 w-4 items-center justify-center rounded text-[10px] text-white hover:bg-white/25"
+              aria-label="Use as thumbnail"
+              className="flex h-4 w-4 pointer-coarse:h-6 pointer-coarse:w-6 items-center justify-center rounded text-white hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              ★
+              <svg aria-hidden className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m12 4 2.5 5 5.5.8-4 3.9.9 5.5L12 16.6l-4.9 2.6.9-5.5-4-3.9 5.5-.8L12 4z" /></svg>
             </button>
           )}
           <button
             type="button"
             onClick={e => { e.stopPropagation(); onRemove() }}
             title="Remove image"
-            className="flex h-4 w-4 items-center justify-center rounded text-[10px] text-white hover:bg-white/25"
+            aria-label="Remove image"
+            className="flex h-4 w-4 pointer-coarse:h-6 pointer-coarse:w-6 items-center justify-center rounded text-white hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            ✕
+            <CloseIcon className="h-3 w-3" />
           </button>
         </div>
       )}

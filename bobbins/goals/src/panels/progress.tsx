@@ -1,3 +1,4 @@
+import { RefreshIcon } from '@bobbinry/ui-components'
 import { useState, useEffect, useMemo } from 'react'
 import {
   BobbinrySDK,
@@ -96,22 +97,13 @@ export default function ProgressPanel({ context }: ProgressPanelProps) {
   return (
     <PanelFrame>
       <PanelActions>
-        <PanelIconButton
-          onClick={openDashboard}
-          title="Open goals dashboard"
-        >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <PanelIconButton onClick={openDashboard} title="Open goals dashboard" aria-label="Open goals dashboard">
+          <svg aria-hidden className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 19h16M7 15l3-3 3 2 4-6" />
           </svg>
         </PanelIconButton>
-        <PanelIconButton
-          onClick={loadData}
-          title="Refresh"
-        >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v6h6M20 20v-6h-6" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 9a8 8 0 00-13.66-4.95L4 10M4 15a8 8 0 0013.66 4.95L20 14" />
-          </svg>
+        <PanelIconButton onClick={loadData} title="Refresh" aria-label="Refresh progress">
+          <RefreshIcon />
         </PanelIconButton>
       </PanelActions>
 
@@ -127,17 +119,17 @@ export default function ProgressPanel({ context }: ProgressPanelProps) {
 
         <div className="grid grid-cols-2 gap-3">
           <PanelCard className="text-center">
-            <div className="text-2xl font-semibold text-amber-500">{streak?.current_streak || 0}</div>
-            <div className="mt-1 text-[11px] uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">Day streak</div>
+            <div className="text-2xl font-semibold text-purple-700 dark:text-purple-300">{streak?.current_streak || 0}</div>
+            <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Day streak</div>
           </PanelCard>
           <PanelCard className="text-center">
             <div className="text-2xl font-semibold text-blue-600 dark:text-blue-400">{todayWords.toLocaleString()}</div>
-            <div className="mt-1 text-[11px] uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">Words today</div>
+            <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Words today</div>
           </PanelCard>
         </div>
 
         <div className="space-y-2">
-          <PanelSectionTitle>Active Goals</PanelSectionTitle>
+          <PanelSectionTitle>Active goals</PanelSectionTitle>
           {goals.length === 0 ? (
             <PanelEmptyState
               title="No active goals"

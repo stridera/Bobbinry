@@ -1,3 +1,4 @@
+import { PlusIcon } from '@bobbinry/ui-components'
 import { useState, useEffect, useMemo, type CSSProperties } from 'react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
 import { resolveEntityNames, type ResolvedEntity } from '../entity-names'
@@ -99,7 +100,7 @@ export default function MatrixView({
   const STRENGTH_COLORS = {
     weak: 'bg-blue-200 dark:bg-blue-900/40',
     moderate: 'bg-blue-400 dark:bg-blue-700/60',
-    strong: 'bg-blue-600 dark:bg-blue-500/80',
+    strong: 'bg-blue-600 dark:bg-blue-500/80 [&_button]:text-white',
   }
 
   if (loading) {
@@ -114,18 +115,18 @@ export default function MatrixView({
     <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <div className="border-b border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-gray-800">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Relationship Matrix</h1>
+            <h1 className="font-display text-2xl font-semibold text-gray-900 dark:text-gray-100">Relationship matrix</h1>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {entities.length} entities, {relationships.length} relationships
             </p>
           </div>
           <button
             onClick={() => openEditor()}
-            className="px-4 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm"
+            className="px-4 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm inline-flex min-h-10 lg:min-h-0 items-center gap-1.5"
           >
-            + New Relationship
+            <PlusIcon /> New relationship
           </button>
         </div>
       </div>
@@ -138,9 +139,9 @@ export default function MatrixView({
             <p className="text-sm mb-4">Add a relationship to start building the matrix.</p>
             <button
               onClick={() => openEditor()}
-              className="px-4 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm"
+              className="px-4 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm inline-flex min-h-10 lg:min-h-0 items-center gap-1.5"
             >
-              + Create First Relationship
+              Create first relationship
             </button>
           </div>
         ) : (
@@ -181,7 +182,7 @@ export default function MatrixView({
                         <td
                           key={targetId}
                           style={isSelf ? SELF_HATCH_STYLE : undefined}
-                          className={`p-1 border border-gray-300 dark:border-gray-600 text-center ${
+                          className={`p-0 border border-gray-300 dark:border-gray-600 text-center ${
                             isSelf
                               ? 'bg-gray-100 dark:bg-gray-800'
                               : rel
@@ -201,17 +202,23 @@ export default function MatrixView({
                             rel
                               ? `${rel.relationship_type}${rel.label ? ': ' + rel.label : ''}`
                               : canCreate
-                                ? `Click to link ${sourceName} → ${labelFor(targetId)}`
+                                ? `Link ${sourceName} to ${labelFor(targetId)}`
                                 : ''
                           }
                         >
-                          {rel && (
-                            <span className="block truncate text-[10px] text-gray-800 dark:text-gray-200 px-1">
-                              {rel.relationship_type || '·'}
-                            </span>
-                          )}
-                          {canCreate && (
-                            <span className="text-[10px] text-gray-300 dark:text-gray-400 select-none">+</span>
+                          {/* A button click bubbles to the cell, which opens the editor. */}
+                          {(rel || canCreate) && (
+                            <button
+                              type="button"
+                              aria-label={rel
+                                ? `${sourceName} to ${labelFor(targetId)}: ${rel.relationship_type}${rel.label ? ', ' + rel.label : ''}`
+                                : `Link ${sourceName} to ${labelFor(targetId)}`}
+                              className="block h-10 lg:h-7 w-full cursor-pointer px-1 text-[11px] text-gray-900 dark:text-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                            >
+                              {rel
+                                ? <span className="block truncate">{rel.relationship_type || '·'}</span>
+                                : <span aria-hidden className="text-gray-500 dark:text-gray-400 select-none">+</span>}
+                            </button>
                           )}
                         </td>
                       )

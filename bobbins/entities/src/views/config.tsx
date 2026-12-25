@@ -12,9 +12,10 @@
  * - Save functionality that writes to entity_type_definitions table
  */
 
+import { Menu, MenuItem, MenuSeparator, ChevronLeftIcon, MoreIcon, PlusIcon } from '@bobbinry/ui-components'
+import { newEntryLabel } from '../labels'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
-import { useClickOutside } from '@bobbinry/sdk'
 import { Toast, ToastContainer } from '@bobbinry/ui-components'
 import { templates } from '../templates'
 import { getTypeId, normalizeTypeConfig } from '../types'
@@ -671,10 +672,10 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
             background: rgb(107 114 128);
           }
         `}</style>
-        <div className="h-full overflow-y-auto p-8 scrollable-config">
+        <div className="h-full overflow-y-auto p-4 sm:p-8 scrollable-config">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 text-gray-900 dark:text-gray-100">
-            Entity Types Configuration
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold mb-2 text-gray-900 dark:text-gray-100">
+            Entity types
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             Create custom entity types for your worldbuilding
@@ -685,9 +686,9 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
         {entityTypes.length > 0 && (
           <div className="mb-8">
             <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-gray-100">
-              Your Entity Types ({entityTypes.length})
+              Your entity types ({entityTypes.length})
             </h2>
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
               {entityTypes.map(type => (
                 <EntityTypeCard
                   key={type.id}
@@ -709,14 +710,14 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
         {/* Create New */}
         <div className="mb-6">
           <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-gray-100">
-            Create New Entity Type
+            Create a new entity type
           </h2>
           <div className="flex gap-4 mb-6 flex-wrap">
             <button
               onClick={handleCreateFromScratch}
               className="px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
             >
-              🎨 Create from Scratch
+              Create from scratch
             </button>
             {showImportInput ? (
               <div className="flex items-center gap-2">
@@ -727,7 +728,7 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
                   onKeyDown={(e) => e.key === 'Enter' && handleImportById()}
                   placeholder="Enter template ID..."
                   autoFocus
-                  className="px-4 py-2.5 border-2 border-blue-400 dark:border-blue-600 rounded-lg bg-gray-800 text-gray-900 dark:text-gray-100 w-52"
+                  className="px-4 py-2.5 border-2 border-blue-400 dark:border-blue-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 w-52"
                 />
                 <button
                   onClick={handleImportById}
@@ -748,7 +749,7 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
                 onClick={() => setShowImportInput(true)}
                 className="px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
               >
-                📥 Import by ID
+                Import by ID
               </button>
             )}
           </div>
@@ -763,19 +764,19 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
             Starting points for a new type — these aren&apos;t your types, so their
             icons and fields are only what you&apos;d get if you used one.
           </p>
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             {(apiTemplates.filter(t => t.official).length > 0
               ? apiTemplates.filter(t => t.official).map(t => apiTemplateToEntityTemplate(t))
               : templates
             ).map((template: EntityTemplate) => (
               <div
                 key={template.shareId || template.id}
-                className="p-6 border-2 border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-400 dark:hover:border-blue-600 bg-gray-800"
+                className="p-6 border-2 border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-400 dark:hover:border-blue-600 bg-white dark:bg-gray-800"
               >
                 <div className="flex items-start gap-4 mb-3">
                   <span className="text-4xl opacity-80">{template.icon}</span>
                   <div className="flex-1">
-                    <span className="mb-1 inline-block rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                    <span className="mb-1 inline-block rounded bg-gray-200 px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                       Template
                     </span>
                     <h4 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
@@ -797,7 +798,7 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
                     onClick={() => handleUseTemplate(template)}
                     className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 cursor-pointer"
                   >
-                    Use Template
+                    Use template
                   </button>
                   <button
                     onClick={(e) => {
@@ -862,35 +863,35 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
           background: rgb(107 114 128);
         }
       `}</style>
-      <div className="h-full overflow-y-auto p-8 scrollable-config">
+      <div className="h-full overflow-y-auto p-4 sm:p-8 scrollable-config">
       <button
         onClick={() => {
           setShowTemplateSelector(true)
           setSelectedTemplate(null)
           setEditingTypeId(null)
         }}
-        className="mb-6 text-blue-600 hover:text-blue-700 flex items-center gap-2"
+        className="mb-6 min-h-10 lg:min-h-0 rounded text-blue-700 dark:text-blue-400 hover:underline flex items-center gap-1"
       >
-        ← Back
+        <ChevronLeftIcon /> Back
       </button>
 
       {/* Header */}
       <div className="mb-8">
         <h2 className="text-3xl font-bold mb-6 text-gray-900 dark:text-gray-100">
-          {editingTypeId ? `Edit "${entityLabel}"` : 'New Entity Type'}
+          {editingTypeId ? `Edit "${entityLabel}"` : 'New entity type'}
         </h2>
 
-        <div className="grid grid-cols-2 gap-6 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Entity Type Name
+              Entity type name
             </label>
             <input
               type="text"
               value={entityLabel}
               onChange={(e) => setEntityLabel(e.target.value)}
               placeholder="e.g., Characters, Locations, Spells"
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-800 text-gray-900 dark:text-gray-100"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
             />
           </div>
 
@@ -903,14 +904,14 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
               value={entityIcon}
               onChange={(e) => setEntityIcon(e.target.value)}
               placeholder="🧙"
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-800 text-gray-900 dark:text-gray-100 text-2xl"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-2xl"
             />
           </div>
         </div>
 
         <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-6">
           <div className="text-sm text-blue-800 dark:text-blue-200">
-            <strong>Base Fields (automatically included):</strong> name, description, tags, image_url
+            <strong>Base fields (automatically included):</strong> name, description, tags, image_url
           </div>
         </div>
       </div>
@@ -969,7 +970,7 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
         </label>
         {variantAxis && (
           <div className="space-y-4 pl-6">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Axis label
@@ -1009,7 +1010,7 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
                 >
                   <option value="unordered">Unordered (forms: Cat, Wolf)</option>
-                  <option value="ordered">Ordered (progression: Book 1 → 5)</option>
+                  <option value="ordered">Ordered (progression: Book 1 to 5)</option>
                 </select>
               </div>
             </div>
@@ -1093,7 +1094,7 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
                         field
                       )
                       return (
-                        <div key={field} className="flex items-center gap-3">
+                        <div key={field} className="flex flex-wrap items-center gap-3">
                           <span className="w-40 shrink-0 truncate font-mono text-sm text-gray-700 dark:text-gray-300">
                             {field === GALLERY_INHERIT_KEY ? 'images (gallery)' : field}
                           </span>
@@ -1102,6 +1103,7 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
                               <button
                                 key={option}
                                 type="button"
+                                aria-pressed={mode === option}
                                 onClick={() => setVariantInheritance({ ...variantInheritance, [field]: option })}
                                 className={`px-3 py-1 text-xs font-medium cursor-pointer transition-colors ${
                                   mode === option
@@ -1179,138 +1181,86 @@ function EntityTypeCard({
   needsSync: boolean
 }) {
   const typeId = getTypeId(type)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmDetach, setConfirmDetach] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
   const fieldCount = (type.baseFields?.length || 4) + (type.customFields?.length || 0)
   const isTemplateLinked = Boolean(type.templateId)
 
-  useClickOutside(menuRef, () => { setMenuOpen(false); setConfirmDelete(false); setConfirmDetach(false) })
+  const closeMenu = () => { setMenu(null); setConfirmDelete(false); setConfirmDetach(false) }
 
   return (
-    <div className="group relative rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-800 transition-all hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600">
-      {/* Gear menu — top right, visible on hover */}
-      <div className="absolute top-2.5 right-2.5 z-10" ref={menuRef}>
+    <div className="group relative min-w-0 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 transition-colors hover:border-gray-300 dark:hover:border-gray-600">
+      <div className="absolute top-1 right-1 z-10">
         <button
-          onClick={() => { setMenuOpen(!menuOpen); setConfirmDelete(false) }}
-          className="p-1 rounded-md text-gray-300 dark:text-gray-400 opacity-0 group-hover:opacity-100 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all cursor-pointer"
-          title="Edit type"
+          type="button"
+          onClick={(e) => {
+            if (menu) return closeMenu()
+            const box = e.currentTarget.getBoundingClientRect()
+            setMenu({ x: box.right - 200, y: box.bottom + 2 })
+          }}
+          aria-haspopup="menu"
+          aria-expanded={menu !== null}
+          aria-label={`Actions for ${type.label}`}
+          className="flex h-10 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-md text-gray-500 dark:text-gray-400 lg:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          title="Type actions"
         >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01" />
-          </svg>
+          <MoreIcon />
         </button>
-
-        {menuOpen && (
-          <div className="absolute right-0 mt-1 w-36 bg-gray-700 border border-gray-600 rounded-lg shadow-lg overflow-hidden">
-            <button
-              onClick={() => { setMenuOpen(false); onEdit(type) }}
-              className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-gray-600 flex items-center gap-2 cursor-pointer"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-              Edit Fields
-            </button>
-            {needsSync && (
-              <button
-                onClick={() => { setMenuOpen(false); onUpdateFromTemplate(type) }}
-                className="w-full text-left px-3 py-2 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 flex items-center gap-2 cursor-pointer"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                Sync Template
-              </button>
-            )}
+        {menu && (
+          <Menu at={menu} label={`Actions for ${type.label}`} onClose={closeMenu}>
+            <MenuItem onSelect={() => onEdit(type)}>Edit fields</MenuItem>
+            {needsSync && <MenuItem onSelect={() => onUpdateFromTemplate(type)}>Sync template</MenuItem>}
             {isTemplateLinked && (
               !confirmDetach ? (
-                <button
-                  onClick={() => setConfirmDetach(true)}
-                  className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-gray-600 flex items-center gap-2 cursor-pointer"
+                <MenuItem
+                  keepOpen
+                  onSelect={() => setConfirmDetach(true)}
                   title="Stop receiving future upstream updates from this template"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                  </svg>
-                  Detach Template
-                </button>
+                  Detach template
+                </MenuItem>
               ) : (
-                <div className="px-3 py-2 text-xs text-gray-200 bg-amber-900/30">
-                  <div className="mb-2">Future upstream updates won't apply. Your fields and entities stay.</div>
-                  <div className="flex gap-1.5">
-                    <button
-                      onClick={() => { setMenuOpen(false); setConfirmDetach(false); onDetachFromTemplate(type) }}
-                      className="flex-1 px-2 py-1 text-xs text-white bg-amber-600 hover:bg-amber-700 rounded font-medium cursor-pointer"
-                    >
-                      Detach
-                    </button>
-                    <button
-                      onClick={() => setConfirmDetach(false)}
-                      className="flex-1 px-2 py-1 text-xs text-gray-200 bg-gray-600 hover:bg-gray-500 rounded cursor-pointer"
-                    >
-                      Cancel
-                    </button>
+                <>
+                  <div className="px-3 py-2 text-xs text-gray-600 dark:text-gray-300">
+                    Future upstream updates won&apos;t apply. Your fields and entities stay.
                   </div>
-                </div>
+                  <MenuItem onSelect={() => onDetachFromTemplate(type)}>Confirm detach</MenuItem>
+                </>
               )
             )}
-            <button
-              onClick={() => { setMenuOpen(false); onPublish(type) }}
-              className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-gray-600 flex items-center gap-2 cursor-pointer"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              Share Template
-            </button>
+            <MenuItem onSelect={() => onPublish(type)}>Share template</MenuItem>
+            <MenuSeparator />
             {!confirmDelete ? (
-              <button
-                onClick={() => setConfirmDelete(true)}
-                className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-red-900/30 flex items-center gap-2 cursor-pointer"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                Delete
-              </button>
+              <MenuItem keepOpen tone="danger" onSelect={() => setConfirmDelete(true)}>Delete</MenuItem>
             ) : (
-              <button
-                onClick={() => { setMenuOpen(false); setConfirmDelete(false); onDelete(type) }}
-                className="w-full text-left px-3 py-2 text-sm text-white bg-red-600 hover:bg-red-700 flex items-center gap-2 cursor-pointer font-medium"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                Confirm Delete
-              </button>
+              <MenuItem tone="danger" onSelect={() => onDelete(type)}>Confirm delete</MenuItem>
             )}
-          </div>
+          </Menu>
         )}
       </div>
 
       {/* Card body — clickable to view all */}
       <button
         onClick={() => onViewAll(typeId, type)}
-        className="w-full text-left p-5 pb-3 cursor-pointer"
+        className="w-full text-left p-3 pr-10 sm:p-5 sm:pr-10 pb-3 rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       >
         <div className="flex items-center gap-3 mb-2">
-          <span className="text-3xl w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 dark:bg-gray-700/50">{type.icon}</span>
+          <span aria-hidden className="text-2xl sm:text-3xl w-8 h-8 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-lg bg-gray-50 dark:bg-gray-700/50">{type.icon}</span>
           <div className="min-w-0">
-            <div className="font-semibold text-gray-900 dark:text-gray-100 truncate">{type.label}</div>
+            <div className="font-semibold text-gray-900 dark:text-gray-100 break-words">{type.label}</div>
             <div className="text-xs text-gray-500 dark:text-gray-400">{fieldCount} fields</div>
           </div>
         </div>
       </button>
 
       {/* Quick action */}
-      <div className="px-5 pb-4">
+      <div className="px-3 sm:px-5 pb-4">
         <button
           onClick={() => onNewEntity(typeId, type)}
-          className="w-full px-3 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-md hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors cursor-pointer"
+          className="w-full min-h-10 lg:min-h-0 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-md hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors cursor-pointer"
         >
-          + New {type.label}
+          {newEntryLabel(type.label)}
         </button>
       </div>
     </div>

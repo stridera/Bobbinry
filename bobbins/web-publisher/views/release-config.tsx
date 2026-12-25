@@ -251,9 +251,9 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
     : convertUtcTimeToLocalTime(scheduleConfig.releaseTime)
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Release Settings</h2>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Release settings</h2>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           Set the project-wide cadence for automatic chapter scheduling and scheduled releases.
         </p>
@@ -296,50 +296,41 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
             </span>
           </label>
 
-          <div className="mt-4">
-            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          <fieldset className="mt-4">
+            <legend className="mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
               Release cadence
-            </label>
-            <div className="space-y-2">
-              {FREQUENCIES.map((frequency) => (
-                <button
-                  key={frequency.value}
-                  onClick={() => setScheduleConfig((current) => ({
+            </legend>
+            {FREQUENCIES.map((frequency) => (
+              <label key={frequency.value} className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5">
+                <input
+                  type="radio"
+                  name="release-cadence"
+                  value={frequency.value}
+                  checked={scheduleConfig.releaseFrequency === frequency.value}
+                  onChange={() => setScheduleConfig((current) => ({
                     ...current,
                     releaseFrequency: frequency.value,
                     autoReleaseEnabled: frequency.value === 'manual' ? false : current.autoReleaseEnabled,
                   }))}
-                  className={`flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-3 text-left text-sm transition-colors ${
-                    scheduleConfig.releaseFrequency === frequency.value
-                      ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300'
-                      : 'border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-900/30'
-                  }`}
-                >
-                  <span className="min-w-0">
-                    <span className="block font-medium">{frequency.label}</span>
-                    <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-                      {frequency.value === 'manual'
-                        ? 'No automatic scheduling. Manage each chapter yourself.'
-                        : frequency.value === 'daily'
-                          ? 'Assign each completed chapter to the next daily release slot.'
-                          : frequency.value === 'weekly'
-                            ? 'Use selected weekdays like Mon, Wed, and Fri.'
-                            : frequency.value === 'biweekly'
-                              ? 'Use selected weekdays on an every-other-week cadence.'
-                              : 'Release on the first day of each month.'}
-                    </span>
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-blue-600"
+                />
+                <span className="min-w-0 text-sm text-gray-900 dark:text-gray-100">
+                  <span className="block">{frequency.label}</span>
+                  <span className="block text-xs text-gray-500 dark:text-gray-400">
+                    {frequency.value === 'manual'
+                      ? 'No automatic scheduling. Manage each chapter yourself.'
+                      : frequency.value === 'daily'
+                        ? 'Assign each completed chapter to the next daily release slot.'
+                        : frequency.value === 'weekly'
+                          ? 'Use selected weekdays like Mon, Wed, and Fri.'
+                          : frequency.value === 'biweekly'
+                            ? 'Use selected weekdays on an every-other-week cadence.'
+                            : 'Release on the first day of each month.'}
                   </span>
-                  <span
-                    className={`mt-0.5 h-4 w-4 flex-shrink-0 rounded-full border ${
-                      scheduleConfig.releaseFrequency === frequency.value
-                        ? 'border-blue-500 bg-blue-500'
-                        : 'border-gray-300 dark:border-gray-600'
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
+                </span>
+              </label>
+            ))}
+          </fieldset>
 
           {scheduleConfig.releaseFrequency === 'weekly' || scheduleConfig.releaseFrequency === 'biweekly' ? (
             <div className="mt-4">
@@ -352,8 +343,10 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
                   return (
                     <button
                       key={day.code}
+                      type="button"
+                      aria-pressed={selected}
                       onClick={() => toggleReleaseDay(day.code)}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      className={`min-h-11 min-w-14 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                         selected
                           ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300'
                           : 'border-gray-200 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800/70'
@@ -374,7 +367,8 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
                 <button
                   type="button"
                   onClick={() => setReleaseTimeMode('local')}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  aria-pressed={releaseTimeMode === 'local'}
+                  className={`min-h-10 min-w-16 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     releaseTimeMode === 'local'
                       ? 'bg-blue-600 text-white'
                       : 'text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800'
@@ -385,7 +379,8 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
                 <button
                   type="button"
                   onClick={() => setReleaseTimeMode('utc')}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  aria-pressed={releaseTimeMode === 'utc'}
+                  className={`min-h-10 min-w-16 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     releaseTimeMode === 'utc'
                       ? 'bg-blue-600 text-white'
                       : 'text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800'
@@ -397,6 +392,7 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
             </div>
             <input
               type="time"
+              aria-label="Release time"
               value={releaseTimeInputValue}
               onChange={(event) => setScheduleConfig((current) => ({
                 ...current,
@@ -404,7 +400,7 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
                   ? event.target.value
                   : convertLocalTimeToUtcTime(event.target.value),
               }))}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-900/50 dark:text-gray-100"
+              className="min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-900 dark:border-gray-600 dark:bg-gray-900/50 dark:text-gray-100"
             />
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
               {releaseTimeMode === 'utc'
@@ -450,7 +446,7 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
         <div className="rounded-xl border border-gray-200 bg-gray-50/80 p-4 dark:border-gray-700 dark:bg-gray-900/30">
           <div className="mb-2 flex items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Subscriber Early Access</h3>
+              <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Subscriber early access</h3>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 Early access windows come from your monetization tiers and are enforced by the reader.
               </p>
@@ -498,9 +494,9 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
         <button
           onClick={save}
           disabled={saving}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 w-full sm:w-auto sm:min-w-40 rounded-lg bg-blue-600 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? 'Saving…' : 'Save Settings'}
+          {saving ? 'Saving…' : 'Save settings'}
         </button>
       </div>
     </div>

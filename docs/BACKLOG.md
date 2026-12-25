@@ -115,6 +115,17 @@ editor's own pending save resolves, the editor can hold the older version number
 and report a conflict nobody caused. Seen by reading the code, not reproduced.
 The `bobbinry:version-debug` trail in localStorage records these decisions.
 
+### H2. The relationship graph needs a mouse
+Nodes in `bobbins/relationships/src/views/graph.tsx` can only be picked, hovered
+and dragged with a mouse. The matrix and the editor cover the same data by
+keyboard, so nothing is out of reach, but the graph itself should take focus,
+arrow keys and touch.
+
+### H3. "Continue reading" on the project page
+The reader's project page always offers the first chapter. Sending a returning
+reader to where they stopped needs reading progress filtered by project, which
+the API does not offer yet.
+
 ## Test coverage log
 
 Routes and modules that gained tests, newest last. Bugs found while writing

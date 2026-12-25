@@ -4,6 +4,7 @@
  * Allows users to customize entity type fields with drag-and-drop reordering
  */
 
+import { ArrowUpIcon, ArrowDownIcon } from '@bobbinry/ui-components'
 import { useState } from 'react'
 import type { FieldDefinition, FieldType, JsonSchema } from '../types'
 import { JsonSchemaBuilder } from './JsonSchemaBuilder'
@@ -21,9 +22,9 @@ const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'multi-select', label: 'Multi-Select' },
   { value: 'boolean', label: 'Checkbox' },
   { value: 'date', label: 'Date' },
-  { value: 'json', label: 'Structured Data' },
-  { value: 'rich-text', label: 'Rich Text' },
-  { value: 'image', label: 'Image Upload' },
+  { value: 'json', label: 'Structured data' },
+  { value: 'rich-text', label: 'Rich text' },
+  { value: 'image', label: 'Image upload' },
   { value: 'relation', label: 'Relation (link to entity type)' },
   { value: 'color', label: 'Color' }
 ]
@@ -57,6 +58,17 @@ export function FieldBuilder({ fields, onChange, entityTypes = [] }: FieldBuilde
     onChange(updated)
   }
 
+  /** The keyboard and touch way to reorder; reports through the same onChange as a drag. */
+  function moveField(from: number, to: number) {
+    const newFields = [...fields]
+    const [moved] = newFields.splice(from, 1)
+    if (!moved) return
+    newFields.splice(to, 0, moved)
+    onChange(newFields)
+    if (editingField === from) setEditingField(to)
+    else if (editingField === to) setEditingField(from)
+  }
+
   function handleDragStart(index: number) {
     setDraggedIndex(index)
   }
@@ -83,13 +95,13 @@ export function FieldBuilder({ fields, onChange, entityTypes = [] }: FieldBuilde
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Custom Fields ({fields.length})
+          Custom fields ({fields.length})
         </h3>
         <button
           onClick={handleAddField}
           className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
         >
-          + Add Field
+          Add field
         </button>
       </div>
 
@@ -112,12 +124,26 @@ export function FieldBuilder({ fields, onChange, entityTypes = [] }: FieldBuilde
             }`}
           >
             {/* Field Header */}
-            <div className="p-3 flex items-center gap-3">
-              <div className="cursor-move text-gray-500 dark:text-gray-400 hover:text-gray-800">
+            <div className="p-3 flex flex-wrap items-center gap-2 sm:gap-3">
+              <div aria-hidden className="cursor-move text-gray-500 dark:text-gray-400 hover:text-gray-800 max-lg:hidden">
                 ⋮⋮
               </div>
 
-              <div className="flex-1">
+              {([-1, 1] as const).map(step => (
+                <button
+                  key={step}
+                  type="button"
+                  onClick={() => moveField(index, index + step)}
+                  disabled={step < 0 ? index === 0 : index === fields.length - 1}
+                  aria-label={`Move ${field.label} ${step < 0 ? 'up' : 'down'}`}
+                  title={step < 0 ? 'Move up' : 'Move down'}
+                  className="flex h-10 w-10 lg:h-7 lg:w-7 items-center justify-center rounded text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                >
+                  {step < 0 ? <ArrowUpIcon /> : <ArrowDownIcon />}
+                </button>
+              ))}
+
+              <div className="min-w-0 flex-1">
                 <div className="font-medium text-gray-900 dark:text-gray-100">
                   {field.label}
                 </div>
@@ -162,7 +188,7 @@ export function FieldBuilder({ fields, onChange, entityTypes = [] }: FieldBuilde
                   {/* Name */}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Field Name (internal)
+                      Field name (internal)
                     </label>
                     <input
                       type="text"
@@ -179,7 +205,7 @@ export function FieldBuilder({ fields, onChange, entityTypes = [] }: FieldBuilde
                   {/* Type */}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Field Type
+                      Field type
                     </label>
                     <select
                       value={field.type}
@@ -322,7 +348,7 @@ export function FieldBuilder({ fields, onChange, entityTypes = [] }: FieldBuilde
                   <div className="space-y-3">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Target Entity Type
+                        Target entity type
                       </label>
                       {entityTypes.length > 0 ? (
                         <select
@@ -365,7 +391,7 @@ export function FieldBuilder({ fields, onChange, entityTypes = [] }: FieldBuilde
 
         {fields.length === 0 && (
           <div className="text-center py-8 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
-            No custom fields yet. Click "Add Field" to get started.
+            No custom fields yet. Click "Add field" to get started.
           </div>
         )}
       </div>
