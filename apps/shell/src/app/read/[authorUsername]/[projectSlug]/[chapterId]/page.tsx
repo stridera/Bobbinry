@@ -8,6 +8,7 @@ import { getSanitizedHtmlProps } from '@bobbinry/sdk'
 import { displaySettingsToClass } from '@bobbinry/types'
 import { EntityHoverCard } from '@bobbinry/ui-components'
 import { ReaderNav } from '@/components/ReaderNav'
+import { focusRing } from '@/lib/ui'
 import { ExtensionSlot } from '@/components/ExtensionSlot'
 import { useReaderBobbins } from '@/hooks/useReaderBobbins'
 import { useIsDesktop } from '@/hooks/useIsDesktop'
@@ -68,18 +69,22 @@ function ChapterReaderContent() {
   const [showAnnotationSidebar, setShowAnnotationSidebar] = useState(false)
 
   const {
-    chapter, chapterId, nav, displaySettings, projectId, projectName, authorDisplayName, loading, error, embargoUntil,
+    chapter, chapterId, nav, displaySettings, projectId, projectName, authorDisplayName, loading, error, embargoUntil, retry,
   } = useChapterLoader({ authorUsername, projectSlug, chapterParam, viewAsQuery, basePath, apiToken, sessionStatus, sessionUserId })
 
-  const { reactions, comments, toggleReaction, postComment } = useChapterInteractions({ chapterId, projectId, apiToken })
+  const {
+    reactions, comments, toggleReaction, postComment, reactionsFailed, commentsFailed, reloadReactions, reloadComments,
+  } = useChapterInteractions({ chapterId, projectId, apiToken })
 
   // The column (progress is measured against it) and the prose inside it
   // (highlight passes run against it).
   const contentRef = useRef<HTMLDivElement>(null)
   const proseRef = useRef<HTMLDivElement>(null)
 
-  const { annotations, canAnnotate, pendingAnchor, setPendingAnchor, submitAnnotation, deleteAnnotation } =
-    useAnnotations({ chapterId, projectId, apiToken, proseRef, readerTheme: prefs.readerTheme })
+  const {
+    annotations, canAnnotate, pendingAnchor, setPendingAnchor, submitAnnotation, deleteAnnotation,
+    loadFailed: annotationsFailed, reload: reloadAnnotations,
+  } = useAnnotations({ chapterId, projectId, apiToken, proseRef, readerTheme: prefs.readerTheme })
 
   const isDesktop = useIsDesktop()
   const showEntitySidebar = prefs.entityInfoDisplay === 'sidebar' && isDesktop
@@ -133,12 +138,14 @@ function ChapterReaderContent() {
         authorDisplayName={authorDisplayName}
         projectName={projectName}
         basePath={basePath}
+        onRetry={() => void retry()}
       />
     )
   }
   if (!chapter) return null
 
   const entityHrefBase = `${basePath}/entity`
+  const chapterLink = `inline-flex min-h-11 sm:min-h-9 flex-1 sm:flex-none items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors ${theme.borderColor} ${theme.linkColor} ${theme.hoverBg} ${focusRing}`
   const onSubscribeNudge = () => router.push(`${basePath}?tab=support`)
 
   return (
@@ -182,12 +189,12 @@ function ChapterReaderContent() {
       {/* Chapter content + annotation sidebar layout */}
       <div className="flex justify-center">
         <div ref={contentRef} className={`${WIDTHS[prefs.readerWidth]} flex-1 min-w-0 px-4 py-8`}>
-          <h1 className="font-display text-3xl font-bold mb-6">{chapter.title}</h1>
+          <h1 className="font-story text-2xl sm:text-3xl font-bold leading-tight mb-6 break-words">{chapter.title}</h1>
 
           <div
             id={READER_CONTENT_ID}
             ref={proseRef}
-            className={`${FONT_SIZES[prefs.fontSize]} prose ${theme.proseClass} max-w-none ${displaySettingsToClass(displaySettings)}`}
+            className={`font-story ${FONT_SIZES[prefs.fontSize]} prose ${theme.proseClass} max-w-none break-words ${displaySettingsToClass(displaySettings)}`}
             dangerouslySetInnerHTML={getSanitizedHtmlProps(chapter.content)}
           />
 
@@ -209,7 +216,14 @@ function ChapterReaderContent() {
             />
           )}
 
-          <ReactionsBar theme={theme} reactions={reactions} signedIn={signedIn} onToggle={toggleReaction} />
+          <ReactionsBar
+            theme={theme}
+            reactions={reactions}
+            signedIn={signedIn}
+            onToggle={toggleReaction}
+            loadFailed={reactionsFailed}
+            onRetry={() => void reloadReactions()}
+          />
 
           {/* Reader bobbin after-chapter panels */}
           <ExtensionSlot
@@ -219,24 +233,37 @@ function ChapterReaderContent() {
             fallback={null}
           />
 
-          <div className="mt-8 flex justify-between">
+          <nav aria-label="Chapters" className="mt-8 flex justify-between gap-3">
             {nav.previous ? (
-              <Link href={withViewAs(`${basePath}/${nav.previous.slug ?? nav.previous.id}`, viewAs)} className={`text-sm ${theme.linkColor} hover:underline`}>
-                &larr; Previous Chapter
+              <Link href={withViewAs(`${basePath}/${nav.previous.slug ?? nav.previous.id}`, viewAs)} className={chapterLink}>
+                Previous chapter
               </Link>
-            ) : <div />}
+            ) : <div className="flex-1 sm:flex-none" />}
             {nav.next ? (
-              <Link href={withViewAs(`${basePath}/${nav.next.slug ?? nav.next.id}`, viewAs)} className={`text-sm ${theme.linkColor} hover:underline`}>
-                Next Chapter &rarr;
+              <Link href={withViewAs(`${basePath}/${nav.next.slug ?? nav.next.id}`, viewAs)} className={chapterLink}>
+                Next chapter
               </Link>
-            ) : <div />}
-          </div>
+            ) : <div className="flex-1 sm:flex-none" />}
+          </nav>
 
-          <CommentsSection theme={theme} comments={comments} signedIn={signedIn} onPost={postComment} />
+          <CommentsSection
+            theme={theme}
+            comments={comments}
+            signedIn={signedIn}
+            onPost={postComment}
+            loadFailed={commentsFailed}
+            onRetry={() => void reloadComments()}
+          />
         </div>
 
         {canAnnotate && showAnnotationSidebar && (
-          <AnnotationSidebar theme={theme} annotations={annotations} onDelete={deleteAnnotation} />
+          <AnnotationSidebar
+            theme={theme}
+            annotations={annotations}
+            onDelete={deleteAnnotation}
+            loadFailed={annotationsFailed}
+            onRetry={reloadAnnotations}
+          />
         )}
 
         {/* Entity sidebar — docked beside the text so reading can continue */}

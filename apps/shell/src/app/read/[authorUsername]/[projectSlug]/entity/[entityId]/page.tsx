@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { config } from '@/lib/config'
 import { ReaderNav } from '@/components/ReaderNav'
+import { LoadError } from '@/components/LoadError'
 import EntityView from '../../EntityView'
 import ViewAsBar from '../../ViewAsBar'
 import { withViewAs } from '../../view-as'
@@ -50,6 +51,8 @@ function EntitySubpageContent() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [tierRequired, setTierRequired] = useState<number | null>(null)
+  // Bumped by "Try again".
+  const [attempt, setAttempt] = useState(0)
 
   // Resolve project from slug/author first so we can hit the entities endpoint
   useEffect(() => {
@@ -81,7 +84,7 @@ function EntitySubpageContent() {
         setLoading(false)
       })
     return () => { cancelled = true }
-  }, [authorUsername, projectSlug, viewAs, apiToken, sessionStatus])
+  }, [authorUsername, projectSlug, viewAs, apiToken, sessionStatus, attempt])
 
   useEffect(() => {
     if (!projectId) return
@@ -125,7 +128,7 @@ function EntitySubpageContent() {
         if (!cancelled) setLoading(false)
       })
     return () => { cancelled = true }
-  }, [projectId, entityId, apiToken, viewAs, authorUsername, projectSlug])
+  }, [projectId, entityId, apiToken, viewAs, authorUsername, projectSlug, attempt])
 
   const crumbs = [
     { label: authorName || authorUsername, href: `/read/${authorUsername}` },
@@ -164,9 +167,7 @@ function EntitySubpageContent() {
           {loading && <Loader />}
 
           {!loading && error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
-              {error}
-            </div>
+            <LoadError message={error} onRetry={() => { setLoading(true); setAttempt(n => n + 1) }} />
           )}
 
           {!loading && tierRequired !== null && (
@@ -176,7 +177,7 @@ function EntitySubpageContent() {
                 href={projectHref('tab=support')}
                 className="mt-3 inline-flex items-center gap-1 rounded-md bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-700"
               >
-                View subscription tiers →
+                View subscription tiers
               </Link>
             </div>
           )}

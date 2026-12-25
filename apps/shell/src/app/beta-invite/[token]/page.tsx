@@ -16,6 +16,9 @@ import Link from 'next/link'
 import { config } from '@/lib/config'
 import { apiFetch } from '@/lib/api'
 import { SiteNav } from '@/components/SiteNav'
+import { ThreadCover } from '@/components/ThreadCover'
+import { LoadError } from '@/components/LoadError'
+import { buttonPrimary, buttonSecondary, errorBox } from '@/lib/ui'
 
 interface InvitePreview {
   status: 'valid' | 'revoked' | 'full'
@@ -32,9 +35,9 @@ interface InvitePreview {
 }
 
 const ACCESS_LABELS: Record<string, string> = {
-  beta: 'Beta Reader',
-  arc: 'ARC Reader',
-  early_access: 'Early Access'
+  beta: 'Beta reader',
+  arc: 'ARC reader',
+  early_access: 'Early access'
 }
 
 export default function BetaInvitePage() {
@@ -49,6 +52,8 @@ export default function BetaInvitePage() {
   const [redeemed, setRedeemed] = useState(false)
   const [alreadyMember, setAlreadyMember] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Bumped by "Try again".
+  const [attempt, setAttempt] = useState(0)
 
   const apiToken = session?.apiToken as string | undefined
 
@@ -63,15 +68,15 @@ export default function BetaInvitePage() {
           const data = await res.json()
           setPreview(data)
         } else {
-          setError('Failed to load invite. Please try again.')
+          setError("Couldn't load this invite. Check your connection and try again.")
         }
       } catch {
-        setError('Failed to load invite. Please try again.')
+        setError("Couldn't load this invite. Check your connection and try again.")
       } finally {
         setLoading(false)
       }
     })()
-  }, [token])
+  }, [token, attempt])
 
   const acceptInvite = useCallback(async () => {
     if (!apiToken) return
@@ -87,10 +92,10 @@ export default function BetaInvitePage() {
         setAlreadyMember(!!data.alreadyMember)
       } else {
         const data = await res.json().catch(() => ({}))
-        setError(data.error || 'Failed to accept the invitation.')
+        setError(data.error || "Couldn't accept the invitation. Try again.")
       }
     } catch {
-      setError('Failed to accept the invitation.')
+      setError("Couldn't accept the invitation. Check your connection and try again.")
     } finally {
       setRedeeming(false)
     }
@@ -108,8 +113,8 @@ export default function BetaInvitePage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <SiteNav />
 
-      <div className="max-w-lg mx-auto px-4 py-16">
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
+      <div className="max-w-lg mx-auto px-4 py-10 sm:py-16">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 sm:p-8 text-center">
           {(loading || sessionStatus === 'loading') && (
             <p className="text-gray-500 dark:text-gray-400">Loading invitation...</p>
           )}
@@ -135,28 +140,33 @@ export default function BetaInvitePage() {
                   className="w-20 h-28 object-cover rounded-lg mx-auto mb-4 shadow"
                 />
               )}
+              {preview.project && !preview.project.coverImage && (
+                <div className="w-20 h-28 mx-auto mb-4 overflow-hidden rounded-lg shadow">
+                  <ThreadCover title={preview.project.name ?? 'Untitled'} decorative />
+                </div>
+              )}
               <h1 className="font-display text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">
                 {authorName} invited you to beta read
               </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">
                 {preview.project
-                  ? <>You&rsquo;re invited to read <strong className="text-gray-700 dark:text-gray-200">{preview.project.name}</strong></>
+                  ? <>You&rsquo;re invited to read <strong className="font-story text-gray-700 dark:text-gray-200">{preview.project.name}</strong></>
                   : <>You&rsquo;re invited to read <strong className="text-gray-700 dark:text-gray-200">all of {authorName}&rsquo;s projects</strong></>}
               </p>
               <p className="mb-6">
-                <span className="inline-block px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs rounded">
+                <span className="inline-block px-2 py-0.5 bg-plum-100 dark:bg-plum-900/30 text-plum-700 dark:text-plum-300 text-xs rounded">
                   {ACCESS_LABELS[preview.accessLevel] || preview.accessLevel}
                 </span>
               </p>
 
               {preview.status === 'revoked' && (
-                <p className="text-sm text-amber-600 dark:text-amber-400">
+                <p className="text-sm text-purple-700 dark:text-purple-300">
                   This invite link has been revoked by the author. Ask them for a new one.
                 </p>
               )}
 
               {preview.status === 'full' && (
-                <p className="text-sm text-amber-600 dark:text-amber-400">
+                <p className="text-sm text-purple-700 dark:text-purple-300">
                   This invite link has reached its maximum number of uses. Ask the author for a new one.
                 </p>
               )}
@@ -164,33 +174,23 @@ export default function BetaInvitePage() {
               {preview.status === 'valid' && (
                 <>
                   {error && (
-                    <p className="text-sm text-red-600 dark:text-red-400 mb-4">{error}</p>
+                    <p role="alert" className={`${errorBox} mb-4`}>{error}</p>
                   )}
 
                   {session?.user ? (
-                    <button
-                      onClick={acceptInvite}
-                      disabled={redeeming}
-                      className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
-                    >
-                      {redeeming ? 'Accepting...' : 'Accept Invitation'}
+                    <button type="button" onClick={acceptInvite} disabled={redeeming} className={buttonPrimary}>
+                      {redeeming ? 'Accepting...' : 'Accept invitation'}
                     </button>
                   ) : (
                     <div className="space-y-3">
                       <p className="text-sm text-gray-500 dark:text-gray-400">
                         Sign in or create a free account to accept.
                       </p>
-                      <div className="flex justify-center gap-3">
-                        <Link
-                          href={`/login?callbackUrl=${encodeURIComponent(invitePath)}`}
-                          className="px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
-                        >
-                          Log in
+                      <div className="flex flex-wrap justify-center gap-3">
+                        <Link href={`/login?callbackUrl=${encodeURIComponent(invitePath)}`} className={buttonPrimary}>
+                          Sign in
                         </Link>
-                        <Link
-                          href={`/signup?callbackUrl=${encodeURIComponent(invitePath)}`}
-                          className="px-5 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm font-medium"
-                        >
+                        <Link href={`/signup?callbackUrl=${encodeURIComponent(invitePath)}`} className={buttonSecondary}>
                           Create account
                         </Link>
                       </div>
@@ -204,37 +204,29 @@ export default function BetaInvitePage() {
           {redeemed && (
             <>
               <h1 className="font-display text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-                {alreadyMember ? 'You already have access!' : 'Welcome aboard!'}
+                {alreadyMember ? 'You already have access' : 'Welcome aboard'}
               </h1>
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
                 {preview?.project
-                  ? <>You&rsquo;re a beta reader for <strong className="text-gray-700 dark:text-gray-200">{scopeText}</strong>.</>
+                  ? <>You&rsquo;re a beta reader for <strong className="font-story text-gray-700 dark:text-gray-200">{scopeText}</strong>.</>
                   : <>You&rsquo;re a beta reader for all of {authorName}&rsquo;s projects.</>}
-                {' '}You&rsquo;ll find it under Beta Reading in your library.
+                {' '}You&rsquo;ll find it under Beta reading in your library.
               </p>
-              <div className="flex justify-center gap-3">
+              <div className="flex flex-wrap justify-center gap-3">
                 {readerHref && (
-                  <Link
-                    href={readerHref}
-                    className="px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
-                  >
-                    Start Reading
+                  <Link href={readerHref} className={buttonPrimary}>
+                    Start reading
                   </Link>
                 )}
-                <Link
-                  href="/library"
-                  className={readerHref
-                    ? 'px-5 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm font-medium'
-                    : 'px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium'}
-                >
-                  Go to My Library
+                <Link href="/library" className={readerHref ? buttonSecondary : buttonPrimary}>
+                  Go to your library
                 </Link>
               </div>
             </>
           )}
 
           {!loading && sessionStatus !== 'loading' && !preview && !notFound && error && (
-            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+            <LoadError message={error} onRetry={() => { setError(null); setLoading(true); setAttempt(n => n + 1) }} />
           )}
         </div>
       </div>

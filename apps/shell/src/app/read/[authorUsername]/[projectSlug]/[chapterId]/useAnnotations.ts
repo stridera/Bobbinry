@@ -29,6 +29,10 @@ export function useAnnotations({ chapterId, projectId, apiToken, proseRef, reade
   const [canAnnotate, setCanAnnotate] = useState(false)
   const [pendingAnchor, setPendingAnchor] = useState<TextAnchor | null>(null)
 
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const reload = useCallback(() => setAttempt(n => n + 1), [])
+
   // Load annotation access separately — session loads async after chapter
   useEffect(() => {
     if (!apiToken || !projectId || !chapterId) return
@@ -38,26 +42,32 @@ export function useAnnotations({ chapterId, projectId, apiToken, proseRef, reade
         if (cancelled || allowed === null) return
         setCanAnnotate(allowed)
         if (!allowed) return
-        const list = await readerApi.fetchAnnotations(chapterId, apiToken)
-        if (!cancelled && list) setAnnotations(list)
+        const list = await readerApi.fetchAnnotations(chapterId, apiToken).catch(() => null)
+        if (cancelled) return
+        if (list) setAnnotations(list)
+        setLoadFailed(!list)
       })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [apiToken, projectId, chapterId])
+  }, [apiToken, projectId, chapterId, attempt])
 
-  const submitAnnotation = useCallback(async (data: AnnotationSubmission) => {
-    if (!apiToken || !projectId || !chapterId) return
-    const ok = await readerApi.postAnnotation(chapterId, apiToken, { projectId, ...data })
-    if (!ok) return
+  /** Resolves false when the server didn't take it, so the form can keep the text. */
+  const submitAnnotation = useCallback(async (data: AnnotationSubmission): Promise<boolean> => {
+    if (!apiToken || !projectId || !chapterId) return false
+    const ok = await readerApi.postAnnotation(chapterId, apiToken, { projectId, ...data }).catch(() => false)
+    if (!ok) return false
     setPendingAnchor(null)
-    const list = await readerApi.fetchAnnotations(chapterId, apiToken)
+    const list = await readerApi.fetchAnnotations(chapterId, apiToken).catch(() => null)
     if (list) setAnnotations(list)
+    setLoadFailed(!list)
+    return true
   }, [apiToken, projectId, chapterId])
 
-  const deleteAnnotation = useCallback(async (annotationId: string) => {
-    if (!apiToken || !chapterId) return
-    await readerApi.deleteAnnotation(chapterId, apiToken, annotationId)
-    setAnnotations(prev => prev.filter(a => a.id !== annotationId))
+  const deleteAnnotation = useCallback(async (annotationId: string): Promise<boolean> => {
+    if (!apiToken || !chapterId) return false
+    const ok = await readerApi.deleteAnnotation(chapterId, apiToken, annotationId).catch(() => false)
+    if (ok) setAnnotations(prev => prev.filter(a => a.id !== annotationId))
+    return ok
   }, [apiToken, chapterId])
 
   // Apply annotation highlights to rendered chapter content
@@ -131,5 +141,5 @@ export function useAnnotations({ chapterId, projectId, apiToken, proseRef, reade
     return () => observer.disconnect()
   }, [annotations, applyHighlights, proseRef])
 
-  return { annotations, canAnnotate, pendingAnchor, setPendingAnchor, submitAnnotation, deleteAnnotation }
+  return { annotations, canAnnotate, pendingAnchor, setPendingAnchor, submitAnnotation, deleteAnnotation, loadFailed, reload }
 }

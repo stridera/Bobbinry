@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { UserMenu } from './UserMenu'
 import { loginHref } from '@/lib/auth-redirect'
+import { buttonPrimary, focusRing } from '@/lib/ui'
 
 interface Crumb {
   label: string
@@ -42,48 +43,54 @@ export function ReaderNav({ crumbs = [], themed }: ReaderNavProps) {
   const muted = themed?.muted ?? 'text-gray-500 dark:text-gray-400'
   const hover = themed?.hover ?? 'hover:text-gray-900 dark:hover:text-gray-100'
 
+  const allCrumbs = session ? [{ label: 'Library', href: '/library' }, ...crumbs] : crumbs
+
   return (
     <nav className={`h-11 ${bg} border-b ${border} sticky top-0 z-40`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
         {/* Left: Wordmark + breadcrumbs */}
-        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+        <div className="flex flex-1 items-center gap-2 min-w-0">
           <Link
             href={session ? '/dashboard' : '/'}
-            className={`font-story text-base font-bold ${text} tracking-tight flex-shrink-0`}
+            className={`font-story inline-flex h-10 items-center rounded-sm text-base font-bold ${text} tracking-tight shrink-0 ${focusRing}`}
           >
             Bobbinry
           </Link>
 
-          {(() => {
-            const allCrumbs = session ? [{ label: 'Library', href: '/library' }, ...crumbs] : crumbs
-            return allCrumbs.length > 0 && (
-            <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+          {allCrumbs.length > 0 && (
+            <ol className="flex items-center gap-1.5 min-w-0 overflow-hidden">
               {allCrumbs.map((crumb, i) => {
                 const isLast = i === allCrumbs.length - 1
+                // Phones have room for one: the way back. The page's own heading
+                // says where you are.
+                const onlyWide = i !== Math.max(0, allCrumbs.length - 2)
                 return (
-                  <div key={i} className="flex items-center gap-1.5 min-w-0">
-                    <span className={`${muted} text-xs flex-shrink-0`}>/</span>
+                  <li key={i} className={`${onlyWide ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 min-w-0`}>
+                    <span className={`${muted} text-xs shrink-0`} aria-hidden="true">/</span>
                     {isLast || !crumb.href ? (
-                      <span className={`text-sm ${isLast ? text : muted} truncate font-medium`}>
+                      <span
+                        aria-current={isLast ? 'page' : undefined}
+                        className={`text-sm ${isLast ? text : muted} truncate font-medium`}
+                      >
                         {crumb.label}
                       </span>
                     ) : (
                       <Link
                         href={crumb.href}
-                        className={`text-sm ${muted} ${hover} truncate transition-colors`}
+                        className={`block truncate rounded-sm py-2.5 text-sm ${muted} ${hover} transition-colors focus-visible:ring-inset ${focusRing}`}
                       >
                         {crumb.label}
                       </Link>
                     )}
-                  </div>
+                  </li>
                 )
               })}
-            </div>
-          )})()}
+            </ol>
+          )}
         </div>
 
         {/* Right: Explore link + user */}
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/explore"
             className={`text-sm ${muted} ${hover} transition-colors hidden sm:block`}
@@ -96,14 +103,11 @@ export function ReaderNav({ crumbs = [], themed }: ReaderNavProps) {
             <div className="flex items-center gap-2">
               <Link
                 href={loginHref(pathname)}
-                className={`text-sm ${muted} ${hover} transition-colors`}
+                className={`inline-flex h-10 items-center px-1 text-sm ${muted} ${hover} transition-colors rounded-sm ${focusRing}`}
               >
-                Sign In
+                Sign in
               </Link>
-              <Link
-                href="/signup"
-                className="px-3 py-1 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors"
-              >
+              <Link href="/signup" className={buttonPrimary}>
                 Join
               </Link>
             </div>

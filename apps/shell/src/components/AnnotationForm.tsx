@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ModalFrame } from '@bobbinry/ui-components'
 import type { TextAnchor } from './AnnotationSelectionPopover'
+import { buttonPrimary } from '@/lib/ui'
 
 type AnnotationType = 'error' | 'suggestion' | 'feedback'
 type ErrorCategory = 'typo' | 'formatting' | 'continuity' | 'grammar' | 'other'
@@ -15,16 +16,16 @@ interface Props {
     errorCategory?: ErrorCategory
     content: string
     suggestedText?: string
-  }) => Promise<void>
+  }) => Promise<boolean>
   onClose: () => void
   isDark: boolean
   isSepia: boolean
 }
 
-const TYPE_OPTIONS: { value: AnnotationType; label: string; icon: string; color: string }[] = [
-  { value: 'error', label: 'Error', icon: '\u26A0\uFE0F', color: 'red' },
-  { value: 'suggestion', label: 'Suggestion', icon: '\uD83D\uDCA1', color: 'blue' },
-  { value: 'feedback', label: 'Feedback', icon: '\uD83D\uDCAC', color: 'yellow' }
+const TYPE_OPTIONS: { value: AnnotationType; label: string }[] = [
+  { value: 'error', label: 'Error' },
+  { value: 'suggestion', label: 'Suggestion' },
+  { value: 'feedback', label: 'Feedback' }
 ]
 
 const ERROR_CATEGORIES: { value: ErrorCategory; label: string }[] = [
@@ -41,6 +42,7 @@ export function AnnotationForm({ anchor, onSubmit, onClose, isDark, isSepia }: P
   const [content, setContent] = useState('')
   const [suggestedText, setSuggestedText] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -48,6 +50,7 @@ export function AnnotationForm({ anchor, onSubmit, onClose, isDark, isSepia }: P
     if (!content.trim() && !suggestedText.trim()) return
 
     setSubmitting(true)
+    setFailed(false)
     try {
       const payload: Parameters<typeof onSubmit>[0] = {
         anchor,
@@ -56,7 +59,7 @@ export function AnnotationForm({ anchor, onSubmit, onClose, isDark, isSepia }: P
       }
       if (annotationType === 'error') payload.errorCategory = errorCategory
       if (suggestedText.trim()) payload.suggestedText = suggestedText.trim()
-      await onSubmit(payload)
+      if (!(await onSubmit(payload))) setFailed(true)
     } finally {
       setSubmitting(false)
     }
@@ -70,13 +73,13 @@ export function AnnotationForm({ anchor, onSubmit, onClose, isDark, isSepia }: P
   const hoverBg = isDark ? 'hover:bg-gray-800' : isSepia ? 'hover:bg-amber-100' : 'hover:bg-gray-50'
 
   return (
-    <ModalFrame onClose={onClose} ariaLabel="Add Feedback">
+    <ModalFrame onClose={onClose} ariaLabel="Add feedback">
       <div className={`w-full max-w-md border rounded-lg shadow-xl ${modalBg}`}>
         <form onSubmit={handleSubmit}>
           {/* Header */}
           <div className={`flex items-center justify-between px-4 py-3 border-b ${isDark ? 'border-gray-700' : isSepia ? 'border-amber-200' : 'border-gray-200'}`}>
-            <h3 className={`font-semibold ${textClass}`}>Add Feedback</h3>
-            <button type="button" onClick={onClose} className={`p-1 rounded ${hoverBg}`}>
+            <h3 className={`font-semibold ${textClass}`}>Add feedback</h3>
+            <button type="button" onClick={onClose} aria-label="Close" className={`inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded ${hoverBg}`}>
               <svg className={`w-4 h-4 ${mutedText}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -106,9 +109,10 @@ export function AnnotationForm({ anchor, onSubmit, onClose, isDark, isSepia }: P
                       key={opt.value}
                       type="button"
                       onClick={() => setAnnotationType(opt.value)}
-                      className={`flex-1 px-2 py-1.5 text-xs font-medium border rounded transition-colors ${selectedClass}`}
+                      aria-pressed={selected}
+                      className={`flex-1 min-h-10 sm:min-h-8 px-2 text-xs font-medium border rounded transition-colors ${selectedClass}`}
                     >
-                      {opt.icon} {opt.label}
+                      {opt.label}
                     </button>
                   )
                 })}
@@ -166,21 +170,27 @@ export function AnnotationForm({ anchor, onSubmit, onClose, isDark, isSepia }: P
             </div>
           </div>
 
+          {failed && (
+            <p role="alert" className={`px-4 pb-3 text-sm ${isDark ? 'text-red-400' : 'text-red-700'}`}>
+              Couldn&apos;t save your feedback. What you wrote is still here; try again.
+            </p>
+          )}
+
           {/* Footer */}
           <div className={`flex items-center justify-end gap-2 px-4 py-3 border-t ${isDark ? 'border-gray-700' : isSepia ? 'border-amber-200' : 'border-gray-200'}`}>
             <button
               type="button"
               onClick={onClose}
-              className={`px-3 py-1.5 text-sm rounded ${hoverBg} ${textClass}`}
+              className={`min-h-10 sm:min-h-9 px-3 text-sm rounded ${hoverBg} ${textClass}`}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting || (!content.trim() && !suggestedText.trim())}
-              className="px-3 py-1.5 text-sm font-medium rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={buttonPrimary}
             >
-              {submitting ? 'Saving...' : 'Submit'}
+              {submitting ? 'Saving...' : 'Save feedback'}
             </button>
           </div>
         </form>

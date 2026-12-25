@@ -157,7 +157,7 @@ export default function EntitiesTab({
       {/* Sub-nav — same shell for both modes; active item is highlighted in focused mode. */}
       <aside className="lg:sticky lg:top-4 lg:self-start">
         <div className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900/40">
-          <div className="mb-2 flex items-center justify-between text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <div className="mb-2 flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
             <span>Codex</span>
             <span className="font-mono text-[10px]">{totalEntities}</span>
           </div>
@@ -189,7 +189,7 @@ export default function EntitiesTab({
                         : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'
                     }`}
                   >
-                    <span className="text-base">{t.icon}</span>
+                    <span className="text-base" aria-hidden="true">{t.icon}</span>
                     <span className="flex-1 truncate">{t.label}</span>
                     <span className="text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
                       {t.entities.length}
@@ -272,7 +272,7 @@ function Overview({
           >
             <div className="mb-3 flex items-end justify-between gap-3 border-b border-gray-200 pb-2 dark:border-gray-800">
               <div className="flex items-center gap-3">
-                <span className="text-2xl">{t.icon}</span>
+                <span className="text-2xl" aria-hidden="true">{t.icon}</span>
                 <h3 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">
                   {t.label}
                 </h3>
@@ -385,7 +385,7 @@ function FocusedSection({
 
       <div className="flex items-end justify-between gap-3 border-b border-gray-200 pb-3 dark:border-gray-800">
         <div className="flex items-center gap-3">
-          <span className="text-3xl">{type.icon}</span>
+          <span className="text-3xl" aria-hidden="true">{type.icon}</span>
           <div>
             <h2 className="font-display text-2xl font-semibold text-gray-900 dark:text-gray-100">
               {type.label}
@@ -484,7 +484,7 @@ function EntityCard({
       <button
         type="button"
         onClick={onOpen}
-        className="group relative flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left transition-all hover:border-blue-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-600"
+        className="group relative flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left transition-colors hover:border-blue-300 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-600"
       >
         <span
           aria-hidden
@@ -494,13 +494,13 @@ function EntityCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
-            <div className="min-w-0 flex-1 truncate font-medium text-gray-900 group-hover:text-blue-600 dark:text-gray-100 dark:group-hover:text-blue-400">
+            <div className="min-w-0 flex-1 truncate font-story font-semibold text-gray-900 group-hover:text-blue-600 dark:text-gray-100 dark:group-hover:text-blue-400">
               {displayName ?? 'Untitled'}
             </div>
             {entity.minimumTierLevel > 0 && <TierBadge level={entity.minimumTierLevel} compact />}
           </div>
           {description && (
-            <p className="mt-1 line-clamp-3 text-xs text-gray-500 dark:text-gray-400">
+            <p className="font-story mt-1 line-clamp-3 text-xs text-gray-500 dark:text-gray-400">
               {description}
             </p>
           )}
@@ -525,10 +525,10 @@ function EntityCard({
     <button
       type="button"
       onClick={onOpen}
-      className="group relative flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white text-left transition-all hover:border-blue-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-600"
+      className="group relative flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white text-left transition-colors hover:border-blue-300 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-600"
     >
       {thumbnail ? (
-        <div className="w-full overflow-hidden transition-transform group-hover:scale-[1.02]">
+        <div className="w-full overflow-hidden">
           <CroppedImage
             src={thumbnail.url}
             crop={thumbnail.crop}
@@ -546,11 +546,11 @@ function EntityCard({
       <div className="flex-1 p-2.5">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium text-gray-900 group-hover:text-blue-600 dark:text-gray-100 dark:group-hover:text-blue-400">
+            <div className="truncate font-story font-semibold text-gray-900 group-hover:text-blue-600 dark:text-gray-100 dark:group-hover:text-blue-400">
               {displayName ?? 'Untitled'}
             </div>
             {description && (
-              <p className="mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">
+              <p className="font-story mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">
                 {description}
               </p>
             )}
@@ -597,20 +597,20 @@ function LockedTeaserCard({
     <button
       type="button"
       onClick={() => onClick(tierLevel)}
-      className={`group flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-purple-300 bg-gradient-to-br from-purple-50 to-purple-100/50 p-4 text-center transition-all hover:border-purple-400 hover:from-purple-100 dark:border-purple-700 dark:from-purple-950/30 dark:to-purple-900/20 dark:hover:border-purple-600 ${
+      className={`group flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-purple-300 bg-purple-50 p-4 text-center transition-colors hover:border-purple-400 hover:bg-purple-100 dark:border-purple-700 dark:bg-purple-900/20 dark:hover:border-purple-600 ${
         compact ? 'min-h-[5.5rem]' : 'aspect-[3/4]'
       }`}
       title={`Locked ${typeLabel.toLowerCase().replace(/s$/, '')} — subscribe at Tier ${tierLevel}+ to unlock`}
       aria-label={`Locked — subscribe at Tier ${tierLevel} or higher to reveal`}
     >
-      <span className="text-2xl opacity-50">{typeIcon}</span>
+      <span className="text-2xl opacity-50" aria-hidden="true">{typeIcon}</span>
       <div className="flex items-center gap-1 text-sm font-semibold text-purple-700 dark:text-purple-300">
         <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
         </svg>
         Tier {tierLevel}+
       </div>
-      <div className="text-[11px] text-purple-600 dark:text-purple-400 group-hover:text-purple-700 dark:group-hover:text-purple-300">
+      <div className="text-[11px] text-purple-700 dark:text-purple-300 group-hover:text-purple-800 dark:group-hover:text-purple-300">
         Subscribe to unlock
       </div>
     </button>
@@ -671,7 +671,7 @@ function LockedNudge({
       </svg>
       <span className="flex-1">
         <strong>Subscribe{tierSuffix} to unlock {label}.</strong>
-        <span className="ml-1 text-purple-700 dark:text-purple-300">See tier options →</span>
+        <span className="ml-1 text-purple-700 dark:text-purple-300">See tier options</span>
       </span>
     </button>
   )

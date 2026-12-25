@@ -28,8 +28,8 @@ describe('LoginPage two-factor step', () => {
     render(<LoginPage />)
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@example.com' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'hunter22' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }))
-    fireEvent.change(await screen.findByLabelText('Verification Code'), { target: { value: code } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    fireEvent.change(await screen.findByLabelText('Verification code'), { target: { value: code } })
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
   }
 
@@ -52,7 +52,7 @@ describe('LoginPage two-factor step', () => {
     mockSignIn.mockResolvedValue({ ok: true, error: 'Configuration' })
     await submitCode('000000')
 
-    expect(await screen.findByText('Invalid verification code')).toBeTruthy()
+    expect(await screen.findByText(/Invalid verification code/)).toBeTruthy()
     expect(mockPush).not.toHaveBeenCalled()
   })
 })

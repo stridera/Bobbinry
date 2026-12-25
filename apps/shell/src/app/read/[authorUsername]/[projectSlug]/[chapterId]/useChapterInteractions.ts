@@ -13,33 +13,51 @@ interface UseChapterInteractionsArgs {
 export function useChapterInteractions({ chapterId, projectId, apiToken }: UseChapterInteractionsArgs) {
   const [reactions, setReactions] = useState<ReactionCount[]>([])
   const [comments, setComments] = useState<Comment[]>([])
+  const [reactionsFailed, setReactionsFailed] = useState(false)
+  const [commentsFailed, setCommentsFailed] = useState(false)
 
-  useEffect(() => {
+  const loadReactions = useCallback(async (isStale: () => boolean = () => false) => {
     if (!chapterId) return
-    let cancelled = false
-    Promise.all([readerApi.fetchReactions(chapterId, apiToken), readerApi.fetchComments(chapterId, apiToken)])
-      .then(([r, c]) => {
-        if (cancelled) return
-        if (r) setReactions(r)
-        if (c) setComments(c)
-      })
-      .catch(() => {})
-    return () => { cancelled = true }
+    const fresh = await readerApi.fetchReactions(chapterId, apiToken).catch(() => null)
+    if (isStale()) return
+    if (fresh) setReactions(fresh)
+    setReactionsFailed(!fresh)
   }, [chapterId, apiToken])
 
-  const toggleReaction = useCallback(async (reactionType: string) => {
-    if (!apiToken || !chapterId) return
+  const loadComments = useCallback(async (isStale: () => boolean = () => false) => {
+    if (!chapterId) return
+    const fresh = await readerApi.fetchComments(chapterId, apiToken).catch(() => null)
+    if (isStale()) return
+    if (fresh) setComments(fresh)
+    setCommentsFailed(!fresh)
+  }, [chapterId, apiToken])
+
+  useEffect(() => {
+    let cancelled = false
+    const isStale = () => cancelled
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
+    void loadReactions(isStale)
+    void loadComments(isStale)
+    return () => { cancelled = true }
+  }, [loadReactions, loadComments])
+
+  /** Resolves false when the server didn't take it. */
+  const toggleReaction = useCallback(async (reactionType: string): Promise<boolean> => {
+    if (!apiToken || !chapterId) return false
     try {
       const action = await readerApi.toggleReaction(chapterId, apiToken, reactionType)
+      if (!action) return false
       // The endpoint toggles, so only count the adds — otherwise removing a
       // reaction would register as engagement.
       if (action === 'added') {
         trackEvent('reaction_added', { projectId, chapterId, reactionType })
       }
-      const fresh = await readerApi.fetchReactions(chapterId, apiToken)
-      if (fresh) setReactions(fresh)
-    } catch {}
-  }, [apiToken, chapterId, projectId])
+      await loadReactions()
+      return true
+    } catch {
+      return false
+    }
+  }, [apiToken, chapterId, projectId, loadReactions])
 
   const postComment = useCallback(async (content: string, parentId?: string): Promise<boolean> => {
     if (!apiToken || !chapterId || !content.trim()) return false
@@ -47,13 +65,15 @@ export function useChapterInteractions({ chapterId, projectId, apiToken }: UseCh
       const ok = await readerApi.postComment(chapterId, apiToken, content.trim(), parentId)
       if (!ok) return false
       trackEvent('comment_posted', { projectId, chapterId, isReply: !!parentId })
-      const fresh = await readerApi.fetchComments(chapterId, apiToken)
-      if (fresh) setComments(fresh)
+      await loadComments()
       return true
     } catch {
       return false
     }
-  }, [apiToken, chapterId, projectId])
+  }, [apiToken, chapterId, projectId, loadComments])
 
-  return { reactions, comments, toggleReaction, postComment }
+  return {
+    reactions, comments, toggleReaction, postComment,
+    reactionsFailed, commentsFailed, reloadReactions: loadReactions, reloadComments: loadComments,
+  }
 }

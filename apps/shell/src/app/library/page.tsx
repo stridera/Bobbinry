@@ -21,6 +21,10 @@ import { apiFetch } from '@/lib/api'
 import { SiteNav } from '@/components/SiteNav'
 import { SkeletonList } from '@/components/LoadingState'
 import { EmptyState } from '@/components/EmptyState'
+import { LoadError } from '@/components/LoadError'
+import { Switch } from '@/components/Switch'
+import { ThreadCover } from '@/components/ThreadCover'
+import { buttonQuiet, buttonSecondary, errorBox, focusRing, textLink } from '@/lib/ui'
 
 interface ProgressItem {
   viewId: string
@@ -131,6 +135,22 @@ interface ReaderBobbin {
 
 type Tab = 'reading' | 'feed' | 'following' | 'beta' | 'subscriptions' | 'bobbins'
 
+const LOAD_FAILED: Record<Tab, string> = {
+  reading: "Couldn't load your reading progress.",
+  feed: "Couldn't load your feed.",
+  following: "Couldn't load who you follow.",
+  beta: "Couldn't load your beta reading.",
+  subscriptions: "Couldn't load your subscriptions.",
+  bobbins: "Couldn't load your reader bobbins.",
+}
+
+const card = 'bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800'
+const linkedCard = `${card} hover:border-blue-300 dark:hover:border-blue-700 transition-colors`
+/** A title whose link covers its whole card. */
+const stretched = `block rounded-sm after:absolute after:inset-0 ${focusRing}`
+/** A second link inside such a card, kept above the stretched one. */
+const inner = `relative z-10 inline-block rounded-sm py-1 hover:text-blue-700 dark:hover:text-blue-400 hover:underline ${focusRing}`
+
 export default function LibraryPage() {
   const { data: session, status } = useSession()
   const [activeTab, setActiveTab] = useState<Tab>('reading')
@@ -144,6 +164,9 @@ export default function LibraryPage() {
   const [followedAuthors, setFollowedAuthors] = useState<FollowedAuthor[]>([])
   const [followedProjects, setFollowedProjects] = useState<FollowedProject[]>([])
   const [followingError, setFollowingError] = useState<string | null>(null)
+  // Sections whose last load failed. They say so rather than look empty.
+  const [failed, setFailed] = useState<Set<Tab>>(new Set())
+  const [bobbinError, setBobbinError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   const userId = session?.user?.id
@@ -154,14 +177,21 @@ export default function LibraryPage() {
     setLoading(true)
 
     try {
+      const get = async (path: string) => {
+        const res = await apiFetch(path, apiToken)
+        if (!res.ok) throw new Error(`${res.status} from ${path}`)
+        return res.json()
+      }
       const results = await Promise.allSettled([
-        apiFetch(`/api/users/${userId}/reading-progress?limit=10`, apiToken).then(r => r.json()),
-        apiFetch(`/api/users/${userId}/feed?limit=20`, apiToken).then(r => r.json()),
-        apiFetch(`/api/users/${userId}/reader-bobbins`, apiToken).then(r => r.json()),
-        apiFetch(`/api/users/${userId}/subscriptions?status=active`, apiToken).then(r => r.json()),
-        apiFetch(`/api/users/${userId}/beta-reading`, apiToken).then(r => r.json()),
-        apiFetch(`/api/users/${userId}/following`, apiToken).then(r => r.json())
+        get(`/api/users/${userId}/reading-progress?limit=10`),
+        get(`/api/users/${userId}/feed?limit=20`),
+        get(`/api/users/${userId}/reader-bobbins`),
+        get(`/api/users/${userId}/subscriptions?status=active`),
+        get(`/api/users/${userId}/beta-reading`),
+        get(`/api/users/${userId}/following`)
       ])
+      const sections: Tab[] = ['reading', 'feed', 'bobbins', 'subscriptions', 'beta', 'following']
+      setFailed(new Set(sections.filter((_, i) => results[i]?.status === 'rejected')))
 
       const progressItems: ProgressItem[] = results[0].status === 'fulfilled' ? (results[0].value.progress || []) : []
       const feedItems: FeedItem[] = results[1].status === 'fulfilled' ? (results[1].value.feed || []) : []
@@ -266,6 +296,7 @@ export default function LibraryPage() {
       setTierNames(tiers)
     } catch (err) {
       console.error('Failed to load library data:', err)
+      setFailed(new Set(Object.keys(LOAD_FAILED) as Tab[]))
     } finally {
       setLoading(false)
     }
@@ -308,31 +339,42 @@ export default function LibraryPage() {
     }
   }
 
+  // Optimistic, like the Following tab: undo and say so if the API refuses.
   const toggleBobbin = async (bobbin: ReaderBobbin) => {
     if (!apiToken || !userId) return
+    const apply = (isEnabled: boolean) => setReaderBobbins(prev => prev.map(b =>
+      b.id === bobbin.id ? { ...b, isEnabled } : b
+    ))
+    setBobbinError(null)
+    apply(!bobbin.isEnabled)
     try {
-      await apiFetch(`/api/users/${userId}/reader-bobbins/${bobbin.id}`, apiToken, {
+      const res = await apiFetch(`/api/users/${userId}/reader-bobbins/${bobbin.id}`, apiToken, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isEnabled: !bobbin.isEnabled })
       })
-      setReaderBobbins(prev => prev.map(b =>
-        b.id === bobbin.id ? { ...b, isEnabled: !b.isEnabled } : b
-      ))
-    } catch (err) {
-      console.error('Failed to toggle bobbin:', err)
+      if (!res.ok) throw new Error()
+    } catch {
+      apply(bobbin.isEnabled)
+      setBobbinError(`Couldn't turn ${bobbin.bobbinId} ${bobbin.isEnabled ? 'off' : 'on'}. Try again.`)
     }
   }
 
   const removeBobbin = async (bobbin: ReaderBobbin) => {
     if (!apiToken || !userId) return
+    const index = readerBobbins.findIndex(b => b.id === bobbin.id)
+    setBobbinError(null)
+    setReaderBobbins(prev => prev.filter(b => b.id !== bobbin.id))
     try {
-      await apiFetch(`/api/users/${userId}/reader-bobbins/${bobbin.id}`, apiToken, {
+      const res = await apiFetch(`/api/users/${userId}/reader-bobbins/${bobbin.id}`, apiToken, {
         method: 'DELETE'
       })
-      setReaderBobbins(prev => prev.filter(b => b.id !== bobbin.id))
-    } catch (err) {
-      console.error('Failed to remove bobbin:', err)
+      if (!res.ok) throw new Error()
+    } catch {
+      setReaderBobbins(prev => prev.some(b => b.id === bobbin.id)
+        ? prev
+        : [...prev.slice(0, Math.max(0, index)), bobbin, ...prev.slice(Math.max(0, index))])
+      setBobbinError(`Couldn't remove ${bobbin.bobbinId}. Try again.`)
     }
   }
 
@@ -345,13 +387,13 @@ export default function LibraryPage() {
     setFollowedAuthors(prev => prev.filter(a => a.id !== author.id))
     try {
       const res = await apiFetch(`/api/users/${userId}/follow/${author.id}`, apiToken, { method: 'DELETE' })
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Unable to unfollow')
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't unfollow. Try again.")
     } catch (err) {
       // Put back only this author, leaving any other concurrent change intact.
       setFollowedAuthors(prev => prev.some(a => a.id === author.id)
         ? prev
         : [...prev.slice(0, Math.max(0, index)), author, ...prev.slice(Math.max(0, index))])
-      setFollowingError(err instanceof Error ? err.message : 'Unable to unfollow')
+      setFollowingError(err instanceof Error && !(err instanceof TypeError) ? err.message : "Couldn't unfollow. Try again.")
     }
   }
 
@@ -362,12 +404,12 @@ export default function LibraryPage() {
     setFollowedProjects(prev => prev.filter(p => p.id !== project.id))
     try {
       const res = await apiFetch(`/api/projects/${project.id}/follow`, apiToken, { method: 'DELETE' })
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Unable to unfollow')
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't unfollow. Try again.")
     } catch (err) {
       setFollowedProjects(prev => prev.some(p => p.id === project.id)
         ? prev
         : [...prev.slice(0, Math.max(0, index)), project, ...prev.slice(Math.max(0, index))])
-      setFollowingError(err instanceof Error ? err.message : 'Unable to unfollow')
+      setFollowingError(err instanceof Error && !(err instanceof TypeError) ? err.message : "Couldn't unfollow. Try again.")
     }
   }
 
@@ -382,10 +424,10 @@ export default function LibraryPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ muted })
       })
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Unable to update mute')
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't change mute. Try again.")
     } catch (err) {
       setFollowedProjects(prev => prev.map(p => p.id === project.id ? { ...p, muted: !muted } : p))
-      setFollowingError(err instanceof Error ? err.message : 'Unable to update mute')
+      setFollowingError(err instanceof Error && !(err instanceof TypeError) ? err.message : "Couldn't change mute. Try again.")
     }
   }
 
@@ -416,14 +458,16 @@ export default function LibraryPage() {
   }
 
   const TABS: { id: Tab; label: string }[] = [
-    { id: 'reading', label: 'Continue Reading' },
+    { id: 'reading', label: 'Continue reading' },
     { id: 'feed', label: 'Feed' },
     { id: 'following', label: 'Following' },
-    // Only readers with at least one active beta grant see the Beta Reading tab
-    ...(betaReading.length > 0 ? [{ id: 'beta' as Tab, label: 'Beta Reading' }] : []),
+    // Only readers with at least one active beta grant see the Beta reading tab,
+    // or those for whom we couldn't find out.
+    ...(betaReading.length > 0 || failed.has('beta') ? [{ id: 'beta' as Tab, label: 'Beta reading' }] : []),
     { id: 'subscriptions', label: 'Subscriptions' },
-    { id: 'bobbins', label: 'Reader Bobbins' }
+    { id: 'bobbins', label: 'Reader bobbins' }
   ]
+  const tabFailed = failed.has(activeTab)
 
   if (status === 'loading' || loading) {
     return (
@@ -443,40 +487,37 @@ export default function LibraryPage() {
 
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Sub-header with billing */}
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">My Library</h1>
-          <button
-            onClick={openBillingPortal}
-            className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
-          >
-            Manage Billing
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">Library</h1>
+          <button type="button" onClick={openBillingPortal} className={buttonQuiet}>
+            Manage billing
           </button>
         </div>
 
         {billingMessage && (
-          <div className="mb-4 p-3 rounded text-sm bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 flex items-center justify-between">
+          <div role="alert" className={`${errorBox} mb-4 flex items-center justify-between gap-3`}>
             <span>{billingMessage}</span>
-            <button onClick={() => setBillingMessage(null)} className="text-amber-500 hover:text-amber-700 dark:hover:text-amber-200 ml-3">
-              &times;
-            </button>
+            <DismissButton onClick={() => setBillingMessage(null)} />
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="flex gap-1 mb-6 border-b border-gray-200 dark:border-gray-800">
+        {/* Tabs scroll in their own strip when they don't fit */}
+        <div className="flex gap-1 mb-6 overflow-x-auto border-b border-gray-200 dark:border-gray-800">
           {TABS.map(tab => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+              aria-current={activeTab === tab.id ? 'page' : undefined}
+              className={`min-h-11 shrink-0 whitespace-nowrap cursor-pointer px-3 sm:px-4 text-sm font-medium border-b-2 transition-colors focus-visible:ring-inset ${focusRing} ${
                 activeTab === tab.id
-                  ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                  ? 'border-blue-500 text-blue-700 dark:text-blue-400'
                   : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               {tab.label}
               {tab.id === 'reading' && progress.length > 0 && (
-                <span className="ml-1.5 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full">
+                <span className="ml-1.5 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full">
                   {progress.length}
                 </span>
               )}
@@ -484,14 +525,18 @@ export default function LibraryPage() {
           ))}
         </div>
 
+        {tabFailed && (
+          <LoadError message={LOAD_FAILED[activeTab]} onRetry={() => void loadData()} />
+        )}
+
         {/* Continue Reading */}
-        {activeTab === 'reading' && (
+        {activeTab === 'reading' && !tabFailed && (
           <div>
             {progress.length === 0 ? (
               <EmptyState
                 title="No chapters in progress"
                 description="Start reading something and your progress will appear here."
-                action={{ label: 'Explore Stories', href: '/explore' }}
+                action={{ label: 'Explore stories', href: '/explore' }}
               />
             ) : (
               <div className="space-y-3">
@@ -501,10 +546,10 @@ export default function LibraryPage() {
                       ? `/read/${item.authorUsername || item.projectId}/${item.projectShortUrl}`
                       : null
                     const chapterHref = projectHref ? `${projectHref}/${item.chapterId}` : null
-                    const cardClasses = 'flex items-center gap-4 p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 transition-colors'
+                    const cardClasses = 'flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-2 p-4'
 
                     const meta = (
-                      <div className="flex items-center gap-3 flex-shrink-0">
+                      <div className="flex items-center gap-3 shrink-0">
                         <div className="w-24">
                           <div className="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
                             <div
@@ -520,12 +565,12 @@ export default function LibraryPage() {
 
                     if (!chapterHref || !projectHref) {
                       return (
-                        <div key={item.viewId} className={`${cardClasses} opacity-70`} aria-disabled="true">
+                        <div key={item.viewId} className={`${card} ${cardClasses}`} aria-disabled="true">
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
+                            <p className="font-story font-semibold text-gray-900 dark:text-gray-100 break-words">
                               {item.chapterTitle}
                             </p>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                            <p className="font-story text-sm text-gray-500 dark:text-gray-400">
                               {item.projectName}
                             </p>
                           </div>
@@ -539,19 +584,16 @@ export default function LibraryPage() {
                     return (
                       <div
                         key={item.viewId}
-                        className={`relative ${cardClasses} hover:border-blue-300 dark:hover:border-blue-700`}
+                        className={`relative ${linkedCard} ${cardClasses}`}
                       >
                         <div className="flex-1 min-w-0">
                           <Link
                             href={chapterHref}
-                            className="block font-medium text-gray-900 dark:text-gray-100 truncate after:absolute after:inset-0"
+                            className={`${stretched} font-story font-semibold text-gray-900 dark:text-gray-100 break-words`}
                           >
                             {item.chapterTitle}
                           </Link>
-                          <Link
-                            href={projectHref}
-                            className="relative z-10 inline-block text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
-                          >
+                          <Link href={projectHref} className={`${inner} font-story text-sm text-gray-500 dark:text-gray-400`}>
                             {item.projectName}
                           </Link>
                         </div>
@@ -566,13 +608,13 @@ export default function LibraryPage() {
         )}
 
         {/* Feed */}
-        {activeTab === 'feed' && (
+        {activeTab === 'feed' && !tabFailed && (
           <div>
             {feed.length === 0 ? (
               <EmptyState
                 title="Your feed is empty"
                 description="Follow authors to see their new chapters here."
-                action={{ label: 'Discover Authors', href: '/explore' }}
+                action={{ label: 'Find authors', href: '/explore?tab=authors' }}
               />
             ) : (
               <div className="space-y-3">
@@ -599,16 +641,16 @@ export default function LibraryPage() {
                         <>
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="font-medium text-gray-900 dark:text-gray-100 truncate flex items-center gap-1.5">
-                                <svg className="w-4 h-4 flex-shrink-0 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                              <p className="font-story font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4" />
                                 </svg>
-                                <span className="truncate">{item.chapterTitle}</span>
+                                <span className="min-w-0 break-words">{item.chapterTitle}</span>
                               </p>
                               <p className="text-sm text-gray-500 dark:text-gray-400">
-                                {item.projectName} &middot; {item.authorName}
+                                {item.projectName}, {item.authorName}
                               </p>
-                              <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                              <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
                                 {item.upsell ? `Subscribe at ${item.upsell.tierName} to read now` : 'Subscribers only'}
                               </p>
                             </div>
@@ -616,17 +658,16 @@ export default function LibraryPage() {
                           </div>
                         </>
                       )
-                      const cardClass = 'block p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800'
                       return projectHref ? (
                         <Link
                           key={item.publicationId}
                           href={projectHref}
-                          className={`${cardClass} hover:border-amber-300 dark:hover:border-amber-700 transition-colors`}
+                          className={`block p-4 ${linkedCard} ${focusRing}`}
                         >
                           {lockedCard}
                         </Link>
                       ) : (
-                        <div key={item.publicationId} className={`${cardClass} opacity-70`} aria-disabled="true">
+                        <div key={item.publicationId} className={`block p-4 ${card}`} aria-disabled="true">
                           {lockedCard}
                         </div>
                       )
@@ -636,16 +677,16 @@ export default function LibraryPage() {
                       return (
                         <div
                           key={item.publicationId}
-                          className="block p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 opacity-70"
+                          className={`block p-4 ${card}`}
                           aria-disabled="true"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
+                              <p className="font-story font-semibold text-gray-900 dark:text-gray-100 break-words">
                                 {item.chapterTitle}
                               </p>
                               <p className="text-sm text-gray-500 dark:text-gray-400">
-                                {item.projectName} &middot; {item.authorName}
+                                {item.projectName}, {item.authorName}
                               </p>
                             </div>
                             {timestamp}
@@ -659,28 +700,28 @@ export default function LibraryPage() {
                     return (
                       <div
                         key={item.publicationId}
-                        className="relative block p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
+                        className={`relative block p-4 ${linkedCard}`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <Link
                               href={chapterHref}
-                              className="block font-medium text-gray-900 dark:text-gray-100 truncate after:absolute after:inset-0"
+                              className={`${stretched} font-story font-semibold text-gray-900 dark:text-gray-100 break-words`}
                             >
                               {item.chapterTitle}
                             </Link>
                             <p className="text-sm text-gray-500 dark:text-gray-400">
                               <Link
                                 href={projectHref}
-                                className="relative z-10 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
+                                className={`${inner} font-story`}
                               >
                                 {item.projectName}
                               </Link>
-                              {' '}&middot;{' '}
+                              {', '}
                               {authorHref ? (
                                 <Link
                                   href={authorHref}
-                                  className="relative z-10 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
+                                  className={inner}
                                 >
                                   {item.authorName}
                                 </Link>
@@ -701,14 +742,12 @@ export default function LibraryPage() {
         )}
 
         {/* Following */}
-        {activeTab === 'following' && (
+        {activeTab === 'following' && !tabFailed && (
           <div className="space-y-8">
             {followingError && (
-              <div role="alert" className="p-3 rounded text-sm bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 flex items-center justify-between">
+              <div role="alert" className={`${errorBox} flex items-center justify-between gap-3`}>
                 <span>{followingError}</span>
-                <button onClick={() => setFollowingError(null)} className="ml-3 text-red-600 hover:text-red-700 dark:hover:text-red-200" aria-label="Dismiss">
-                  &times;
-                </button>
+                <DismissButton onClick={() => setFollowingError(null)} />
               </div>
             )}
 
@@ -734,7 +773,7 @@ export default function LibraryPage() {
                         )}
                         <div className="flex-1 min-w-0">
                           {author.username ? (
-                            <Link href={`/read/${author.username}`} className="font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 truncate block">
+                            <Link href={`/read/${author.username}`} className={`block truncate rounded-sm py-1 font-medium text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 ${focusRing}`}>
                               {name}
                             </Link>
                           ) : (
@@ -742,10 +781,7 @@ export default function LibraryPage() {
                           )}
                           {author.username && <p className="text-xs text-gray-500 dark:text-gray-400">@{author.username}</p>}
                         </div>
-                        <button
-                          onClick={() => unfollowAuthor(author)}
-                          className="text-sm px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                        >
+                        <button type="button" onClick={() => unfollowAuthor(author)} className={buttonSecondary}>
                           Unfollow
                         </button>
                       </div>
@@ -753,7 +789,7 @@ export default function LibraryPage() {
                   })}
                 </div>
               )}
-              <Link href="/explore?tab=authors" className="mt-3 inline-block text-sm text-blue-600 dark:text-blue-400 hover:underline">
+              <Link href="/explore?tab=authors" className={`${textLink} mt-2 inline-flex min-h-10 sm:min-h-8 items-center text-sm`}>
                 Find more authors on Explore
               </Link>
             </section>
@@ -776,31 +812,27 @@ export default function LibraryPage() {
                       <div key={project.id} className="flex items-center gap-3 p-3 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
                         <div className="flex-1 min-w-0">
                           {href && project.accessStatus !== 'unavailable' ? (
-                            <Link href={href} className="font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 truncate block">
+                            <Link href={href} className={`block rounded-sm py-1 font-story font-semibold break-words text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 ${focusRing}`}>
                               {displayName}
                             </Link>
                           ) : (
-                            <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{displayName}</p>
+                            <p className={`font-semibold break-words text-gray-900 dark:text-gray-100 ${project.name ? 'font-story' : ''}`}>{displayName}</p>
                           )}
                           {project.authorUsername && <p className="text-xs text-gray-500 dark:text-gray-400">by @{project.authorUsername}</p>}
-                          {note && <p className="text-xs text-gray-500 dark:text-gray-400 italic mt-0.5">{note}</p>}
+                          {note && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{note}</p>}
                         </div>
                         <button
+                          type="button"
                           onClick={() => toggleMuteProject(project)}
                           aria-pressed={project.muted}
                           title={project.muted ? 'Muted: hidden from your feed' : 'Hide this project from your feed'}
-                          className={`text-sm px-3 py-1.5 rounded-md border transition-colors ${
-                            project.muted
-                              ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300'
-                              : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
-                          }`}
+                          className={project.muted
+                            ? `${buttonSecondary} bg-purple-50 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200`
+                            : buttonSecondary}
                         >
                           {project.muted ? 'Muted' : 'Mute'}
                         </button>
-                        <button
-                          onClick={() => unfollowProject(project)}
-                          className="text-sm px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                        >
+                        <button type="button" onClick={() => unfollowProject(project)} className={buttonSecondary}>
                           Unfollow
                         </button>
                       </div>
@@ -808,7 +840,7 @@ export default function LibraryPage() {
                   })}
                 </div>
               )}
-              <Link href="/explore" className="mt-3 inline-block text-sm text-blue-600 dark:text-blue-400 hover:underline">
+              <Link href="/explore" className={`${textLink} mt-2 inline-flex min-h-10 sm:min-h-8 items-center text-sm`}>
                 Find more projects on Explore
               </Link>
             </section>
@@ -816,13 +848,13 @@ export default function LibraryPage() {
         )}
 
         {/* Beta Reading */}
-        {activeTab === 'beta' && (
+        {activeTab === 'beta' && !tabFailed && (
           <div className="space-y-3">
             {betaReading.map(item => {
               const accessLabels: Record<string, string> = {
-                beta: 'Beta Reader',
-                arc: 'ARC Reader',
-                early_access: 'Early Access'
+                beta: 'Beta reader',
+                arc: 'ARC reader',
+                early_access: 'Early access'
               }
               const readerHref = item.project.shortUrl
                 ? `/read/${item.author.username || item.author.id}/${item.project.shortUrl}`
@@ -838,18 +870,16 @@ export default function LibraryPage() {
                       className="w-12 h-16 object-cover rounded flex-shrink-0"
                     />
                   ) : (
-                    <div className="w-12 h-16 bg-gray-100 dark:bg-gray-800 rounded flex-shrink-0" />
+                    <div className="w-12 h-16 overflow-hidden rounded shrink-0">
+                      <ThreadCover title={item.project.name} shape="swatch" decorative />
+                    </div>
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
+                      <p className="font-story font-semibold text-gray-900 dark:text-gray-100 break-words">
                         {item.project.name}
                       </p>
-                      <span className={`px-1.5 py-0.5 text-xs rounded flex-shrink-0 ${
-                        item.accessLevel === 'arc' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300' :
-                        item.accessLevel === 'early_access' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300' :
-                        'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-                      }`}>
+                      <span className="px-1.5 py-0.5 text-xs rounded shrink-0 bg-plum-100 dark:bg-plum-900/30 text-plum-700 dark:text-plum-300">
                         {accessLabels[item.accessLevel] || item.accessLevel}
                       </span>
                       {item.visibility === 'private' ? (
@@ -857,18 +887,18 @@ export default function LibraryPage() {
                           Private
                         </span>
                       ) : item.visibility === 'unlisted' ? (
-                        <span className="px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs rounded flex-shrink-0">
+                        <span className="px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 text-xs rounded flex-shrink-0">
                           Unlisted
                         </span>
                       ) : !item.isLive ? (
-                        <span className="px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs rounded flex-shrink-0">
+                        <span className="px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 text-xs rounded flex-shrink-0">
                           Not publicly published
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       {item.author.displayName || (item.author.username ? `@${item.author.username}` : 'Unknown author')}
-                      {' '}&middot;{' '}
+                      {', '}
                       {item.publishedChapterCount > 0
                         ? `${item.publishedChapterCount} chapter${item.publishedChapterCount === 1 ? '' : 's'}`
                         : 'No chapters available yet'}
@@ -882,11 +912,11 @@ export default function LibraryPage() {
                 </div>
               )
 
-              const cardClasses = 'block p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 transition-colors'
+              const cardClasses = 'block p-4'
 
               if (!readerHref) {
                 return (
-                  <div key={item.project.id} className={`${cardClasses} opacity-70`} aria-disabled="true">
+                  <div key={item.project.id} className={`${card} ${cardClasses}`} aria-disabled="true">
                     {content}
                   </div>
                 )
@@ -896,7 +926,7 @@ export default function LibraryPage() {
                 <Link
                   key={item.project.id}
                   href={readerHref}
-                  className={`${cardClasses} hover:border-blue-300 dark:hover:border-blue-700`}
+                  className={`${linkedCard} ${cardClasses} ${focusRing}`}
                 >
                   {content}
                 </Link>
@@ -906,13 +936,13 @@ export default function LibraryPage() {
         )}
 
         {/* Subscriptions */}
-        {activeTab === 'subscriptions' && (
+        {activeTab === 'subscriptions' && !tabFailed && (
           <div>
             {subscriptions.length === 0 ? (
               <EmptyState
                 title="No active subscriptions"
                 description="Discover authors and subscribe to support their work."
-                action={{ label: 'Explore Authors', href: '/explore' }}
+                action={{ label: 'Find authors', href: '/explore?tab=authors' }}
               />
             ) : (
               <div className="space-y-3">
@@ -927,20 +957,21 @@ export default function LibraryPage() {
                     : null
                   const status = row.subscription.status.toLowerCase()
                   const statusClass = status === 'active'
-                    ? 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400'
+                    ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300'
                     : status === 'past_due'
-                      ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
+                      ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-800 dark:text-purple-300'
+                      : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+                  const statusLabel = `${status.charAt(0).toUpperCase()}${status.slice(1).replace(/_/g, ' ')}`
 
                   return (
                     <div
                       key={row.subscription.id}
-                      className="flex items-center justify-between p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800"
+                      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4 ${card}`}
                     >
                       <div className="min-w-0">
                         <Link
                           href={`/u/${username || authorId}`}
-                          className="font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400"
+                          className={`inline-block rounded-sm py-1 font-medium text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 ${focusRing}`}
                         >
                           {authorName}
                         </Link>
@@ -948,35 +979,26 @@ export default function LibraryPage() {
                           <p className="text-sm text-gray-500 dark:text-gray-400">@{username}</p>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded">
                           {tierName}
                         </span>
                         <span className={`text-xs px-2 py-1 rounded ${statusClass}`}>
-                          {row.subscription.status}
+                          {statusLabel}
                         </span>
                         {renewText && (
                           <span className="text-xs text-gray-500 dark:text-gray-400">
                             {row.subscription.cancelAtPeriodEnd ? `Ends ${renewText}` : `Renews ${renewText}`}
                           </span>
                         )}
-                        <Link
-                          href={`/u/${username || authorId}`}
-                          className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
-                        >
-                          View Profile
-                        </Link>
                       </div>
                     </div>
                   )
                 })}
 
                 <div className="pt-4 border-t border-gray-200 dark:border-gray-800 mt-4">
-                  <button
-                    onClick={openBillingPortal}
-                    className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
-                  >
-                    Manage all subscriptions & billing
+                  <button type="button" onClick={openBillingPortal} className={buttonSecondary}>
+                    Manage billing
                   </button>
                 </div>
               </div>
@@ -985,8 +1007,14 @@ export default function LibraryPage() {
         )}
 
         {/* Reader Bobbins */}
-        {activeTab === 'bobbins' && (
+        {activeTab === 'bobbins' && !tabFailed && (
           <div>
+            {bobbinError && (
+              <div role="alert" className={`${errorBox} mb-3 flex items-center justify-between gap-3`}>
+                <span>{bobbinError}</span>
+                <DismissButton onClick={() => setBobbinError(null)} />
+              </div>
+            )}
             {readerBobbins.length === 0 ? (
               <EmptyState
                 title="No reader bobbins installed"
@@ -997,32 +1025,29 @@ export default function LibraryPage() {
                 {readerBobbins.map(bobbin => (
                   <div
                     key={bobbin.id}
-                    className="flex items-center justify-between p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800"
+                    className={`flex flex-wrap items-center justify-between gap-3 p-4 ${card}`}
                   >
                     <div className="min-w-0">
-                      <p className="font-medium text-gray-900 dark:text-gray-100">
+                      <p id={`bobbin-${bobbin.id}`} className="font-medium text-gray-900 dark:text-gray-100">
                         {bobbin.bobbinId}
                       </p>
                       <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {bobbin.bobbinType === 'delivery_channel' ? 'Delivery Channel' : 'Reader Enhancement'}
-                        {' '}&middot;{' '}
-                        Installed {new Date(bobbin.installedAt).toLocaleDateString()}
+                        {bobbin.bobbinType === 'delivery_channel' ? 'Delivery channel' : 'Reader enhancement'}
+                        {', installed '}
+                        {new Date(bobbin.installedAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3">
+                      <Switch
+                        checked={bobbin.isEnabled}
+                        onChange={() => toggleBobbin(bobbin)}
+                        labelledBy={`bobbin-${bobbin.id}`}
+                      />
                       <button
-                        onClick={() => toggleBobbin(bobbin)}
-                        className={`text-xs px-3 py-1 rounded transition-colors ${
-                          bobbin.isEnabled
-                            ? 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400'
-                            : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
-                        }`}
-                      >
-                        {bobbin.isEnabled ? 'Enabled' : 'Disabled'}
-                      </button>
-                      <button
+                        type="button"
                         onClick={() => removeBobbin(bobbin)}
-                        className="text-xs text-red-600 hover:underline"
+                        aria-label={`Remove ${bobbin.bobbinId}`}
+                        className={`${buttonQuiet} text-red-700 dark:text-red-400`}
                       >
                         Remove
                       </button>
@@ -1035,5 +1060,20 @@ export default function LibraryPage() {
         )}
       </div>
     </div>
+  )
+}
+
+function DismissButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Dismiss"
+      className={`inline-flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 cursor-pointer items-center justify-center rounded-md ${focusRing}`}
+    >
+      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
   )
 }

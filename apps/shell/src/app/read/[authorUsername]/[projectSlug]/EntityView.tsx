@@ -167,14 +167,14 @@ export default function EntityView({ type, entity, projectId, apiToken, viewAs, 
           {showHeader && (
             <div className="flex items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-gray-100 text-xl dark:bg-gray-800">
+                <span aria-hidden="true" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-gray-100 text-xl dark:bg-gray-800">
                   {type.icon}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
                     {type.label}
                   </div>
-                  <div className="truncate text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  <div className="truncate font-story text-lg font-semibold text-gray-900 dark:text-gray-100">
                     {String(resolvedEntity.name ?? 'Untitled')}
                   </div>
                 </div>
@@ -214,7 +214,7 @@ export default function EntityView({ type, entity, projectId, apiToken, viewAs, 
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-5 py-5">
+      <div className="font-story flex-1 overflow-y-auto px-5 py-5">
         <ResolvedEntityNamesProvider names={relationNames}>
           <ResolvedEntityDetailsProvider details={relationDetails}>
             <EntityNavProvider

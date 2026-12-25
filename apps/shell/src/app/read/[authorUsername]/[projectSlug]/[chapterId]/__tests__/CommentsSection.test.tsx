@@ -59,7 +59,16 @@ describe('CommentsSection', () => {
     const box = screen.getByPlaceholderText('Share your thoughts...')
     fireEvent.change(box, { target: { value: 'keep me' } })
     fireEvent.click(screen.getByText('Comment'))
-    await waitFor(() => expect(onPost).toHaveBeenCalled())
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't post that")
     expect((box as HTMLTextAreaElement).value).toBe('keep me')
+  })
+
+  it('does not present a failed load as no comments', () => {
+    const onRetry = jest.fn()
+    render(<CommentsSection theme={theme} signedIn comments={[]} onPost={jest.fn()} loadFailed onRetry={onRetry} />)
+
+    expect(screen.queryByText('Comments (0)')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalled()
   })
 })

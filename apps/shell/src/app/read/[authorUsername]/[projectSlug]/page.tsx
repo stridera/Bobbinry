@@ -10,6 +10,10 @@ import { loginHref } from '@/lib/auth-redirect'
 import { apiFetch } from '@/lib/api'
 import { ReaderNav } from '@/components/ReaderNav'
 import { OptimizedImage } from '@/components/OptimizedImage'
+import { ThreadCover } from '@/components/ThreadCover'
+import { LoadError } from '@/components/LoadError'
+import { sendFollow } from '@/lib/follow'
+import { buttonPrimary, buttonSecondary, errorBox, field, focusRing, textLink } from '@/lib/ui'
 import EntitiesTab from './EntitiesTab'
 import ViewAsBar from './ViewAsBar'
 import { withViewAs } from './view-as'
@@ -114,6 +118,11 @@ function ProjectReadingContent() {
   const [followerCount, setFollowerCount] = useState(0)
   const [isMuted, setIsMuted] = useState(false)
   const [muteLoading, setMuteLoading] = useState(false)
+  const [followError, setFollowError] = useState<string | null>(null)
+  const [followStatusFailed, setFollowStatusFailed] = useState(false)
+  const [tocFailed, setTocFailed] = useState(false)
+  const [entitiesFailed, setEntitiesFailed] = useState(false)
+  const [entitiesAttempt, setEntitiesAttempt] = useState(0)
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly')
   const [justSubscribed, setJustSubscribed] = useState(false)
   const [discountCode, setDiscountCode] = useState('')
@@ -291,6 +300,7 @@ function ProjectReadingContent() {
   }, [userId, apiToken, authorUserId])
 
   const loadFollowStatus = useCallback(async (projectId: string) => {
+    setFollowStatusFailed(false)
     try {
       const headers: Record<string, string> = {}
       if (apiToken) headers['Authorization'] = `Bearer ${apiToken}`
@@ -303,8 +313,12 @@ function ProjectReadingContent() {
         setIsFollowingProject(data.isFollowing)
         setFollowerCount(data.followerCount)
         setIsMuted(data.muted ?? false)
+      } else {
+        setFollowStatusFailed(true)
       }
-    } catch {}
+    } catch {
+      setFollowStatusFailed(true)
+    }
   }, [apiToken])
 
   const loadProject = useCallback(async () => {
@@ -342,6 +356,7 @@ function ProjectReadingContent() {
           : Promise.resolve(null)
       ])
 
+      setTocFailed(!tocRes.ok)
       if (tocRes.ok) {
         const tocData = await tocRes.json()
         setToc(tocData.toc || [])
@@ -382,15 +397,23 @@ function ProjectReadingContent() {
     const headers: Record<string, string> = {}
     if (apiToken) headers['Authorization'] = `Bearer ${apiToken}`
     fetch(withViewAs(`${config.apiUrl}/api/public/projects/${project.id}/entities`, viewAs), { headers })
-      .then(async r => (r.ok ? (r.json() as Promise<EntitiesPayload>) : null))
+      .then(async r => {
+        // 404 is "nothing to show", not a failure worth reporting.
+        if (!r.ok && r.status !== 404) throw new Error(`Failed to load entities (${r.status})`)
+        return r.ok ? (r.json() as Promise<EntitiesPayload>) : null
+      })
       .then(data => {
-        if (!cancelled) setEntitiesPayload(data)
+        if (cancelled) return
+        setEntitiesPayload(data)
+        setEntitiesFailed(false)
       })
       .catch(() => {
-        if (!cancelled) setEntitiesPayload(null)
+        if (cancelled) return
+        setEntitiesPayload(null)
+        setEntitiesFailed(true)
       })
     return () => { cancelled = true }
-  }, [project?.id, apiToken, viewAs])
+  }, [project?.id, apiToken, viewAs, entitiesAttempt])
 
   // Load subscription state when author and session are ready
   useEffect(() => {
@@ -407,26 +430,26 @@ function ProjectReadingContent() {
   const handleFollowProject = async (tokenOverride?: string) => {
     const token = tokenOverride || apiToken
     if (!project?.id || !token) return
+    const wasFollowing = isFollowingProject
+    const apply = (following: boolean) => {
+      setIsFollowingProject(following)
+      setFollowerCount(c => Math.max(0, c + (following ? 1 : -1)))
+    }
     setFollowLoading(true)
-    try {
-      if (isFollowingProject) {
-        const res = await apiFetch(`/api/projects/${project.id}/follow`, token, { method: 'DELETE' })
-        if (res.ok) {
-          setIsFollowingProject(false)
-          setFollowerCount(c => Math.max(0, c - 1))
-        } else {
-          const data = await res.json()
-          setSubscribeError(data.error || 'Failed to unfollow')
-        }
-      } else {
-        const res = await apiFetch(`/api/projects/${project.id}/follow`, token, { method: 'POST' })
-        if (res.ok) {
-          trackEvent('project_followed', { projectId: project.id })
-          setIsFollowingProject(true)
-          setFollowerCount(c => c + 1)
-        }
-      }
-    } catch {}
+    setFollowError(null)
+    apply(!wasFollowing)
+    const failure = await sendFollow(
+      `/api/projects/${project.id}/follow`,
+      token,
+      { method: wasFollowing ? 'DELETE' : 'POST' },
+      !wasFollowing
+    )
+    if (failure) {
+      apply(wasFollowing)
+      setFollowError(failure)
+    } else if (!wasFollowing) {
+      trackEvent('project_followed', { projectId: project.id })
+    }
     setFollowLoading(false)
   }
 
@@ -453,17 +476,21 @@ function ProjectReadingContent() {
 
   const handleToggleMute = async () => {
     if (!project?.id || !apiToken || !isFollowingProject) return
+    const muted = !isMuted
     setMuteLoading(true)
+    setFollowError(null)
+    setIsMuted(muted)
     try {
       const res = await apiFetch(`/api/projects/${project.id}/follow`, apiToken, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ muted: !isMuted }),
+        body: JSON.stringify({ muted }),
       })
-      if (res.ok) {
-        setIsMuted(!isMuted)
-      }
-    } catch {}
+      if (!res.ok) throw new Error()
+    } catch {
+      setIsMuted(!muted)
+      setFollowError(`Couldn't ${muted ? 'mute' : 'unmute'} notifications. Check your connection and try again.`)
+    }
     setMuteLoading(false)
   }
 
@@ -482,29 +509,30 @@ function ProjectReadingContent() {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
         <ReaderNav crumbs={[{ label: authorUsername, href: `/read/${authorUsername}` }]} />
-        <div className="flex items-center justify-center py-32">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-              {error || 'Project not found'}
-            </h1>
-            {viewAs ? (
-              <div className="space-y-2">
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  This is what this audience sees — the project isn&rsquo;t visible to them.
-                </p>
-                <Link
-                  href={`/read/${authorUsername}/${projectSlug}`}
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  Exit preview
+        <div className="max-w-md mx-auto px-4 py-24 text-center">
+          {error && error !== 'Project not found' ? (
+            <LoadError message="Couldn't load this story. Check your connection and try again." onRetry={() => void loadProject()} />
+          ) : (
+            <>
+              <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+                Project not found
+              </h1>
+              {viewAs ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    This is what this audience sees. The project isn&rsquo;t visible to them.
+                  </p>
+                  <Link href={`/read/${authorUsername}/${projectSlug}`} className={buttonSecondary}>
+                    Exit preview
+                  </Link>
+                </div>
+              ) : (
+                <Link href="/explore" className={buttonSecondary}>
+                  Browse stories
                 </Link>
-              </div>
-            ) : (
-              <Link href="/explore" className="text-blue-600 dark:text-blue-400 hover:underline">
-                Browse Stories
-              </Link>
-            )}
-          </div>
+              )}
+            </>
+          )}
         </div>
       </div>
     )
@@ -538,6 +566,7 @@ function ProjectReadingContent() {
       }
     } catch {
       setDiscountValidation({ valid: false })
+      setSubscribeError("Couldn't check that code. Check your connection and try again.")
     } finally {
       setValidatingCode(false)
     }
@@ -574,9 +603,11 @@ function ProjectReadingContent() {
             setSubscribedTierId(tierId)
             if (!isFollowingProject && project?.id) {
               try {
-                await apiFetch(`/api/projects/${project.id}/follow`, apiToken, { method: 'POST' })
-                setIsFollowingProject(true)
-                setFollowerCount(c => c + 1)
+                const followed = await apiFetch(`/api/projects/${project.id}/follow`, apiToken, { method: 'POST' })
+                if (followed.ok) {
+                  setIsFollowingProject(true)
+                  setFollowerCount(c => c + 1)
+                }
               } catch {}
             }
             return
@@ -611,9 +642,11 @@ function ProjectReadingContent() {
           // Auto-follow the project on subscribe
           if (!isFollowingProject && project?.id) {
             try {
-              await apiFetch(`/api/projects/${project.id}/follow`, apiToken, { method: 'POST' })
-              setIsFollowingProject(true)
-              setFollowerCount(c => c + 1)
+              const followed = await apiFetch(`/api/projects/${project.id}/follow`, apiToken, { method: 'POST' })
+              if (followed.ok) {
+                setIsFollowingProject(true)
+                setFollowerCount(c => c + 1)
+              }
             } catch {}
           }
         } else {
@@ -636,6 +669,17 @@ function ProjectReadingContent() {
     }
     return { price: tier.priceMonthly || '0', label: '/mo' }
   }
+
+  // The first chapter this reader can open.
+  const firstChapter = toc.find(c => !c.locked)
+  const startHref = firstChapter
+    ? `/read/${authorUsername}/${projectSlug}/${firstChapter.slug ?? firstChapter.id}${viewAsQuery ? `?${viewAsQuery}` : ''}`
+    : null
+  const collectionHref = collection
+    ? `/read/${authorUsername}/collection/${collection.shortUrl ?? collection.id}`
+    : null
+  const followClass = startHref ? buttonSecondary : buttonPrimary
+  const showEntitiesTab = entitiesPayload?.installed || entitiesFailed
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -660,88 +704,87 @@ function ProjectReadingContent() {
 
       {/* Success banner */}
       {(justSubscribed || searchParams.get('subscribed') === 'true') && (
-        <div className="mb-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-          <p className="text-sm text-green-700 dark:text-green-300 font-medium">
-            Subscription activated! You now have access to subscriber content.
+        <div role="status" className="mb-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+          <p className="text-sm text-green-800 dark:text-green-300 font-medium">
+            Subscription activated. You now have access to subscriber content.
           </p>
         </div>
       )}
 
-      {/* Project header */}
-      <div className="flex gap-6 mb-8">
-        {project.coverImage && (
-          <OptimizedImage
-            src={project.coverImage}
-            variant="thumb"
-            alt={project.name}
-            className="w-32 h-44 rounded-lg object-cover shadow-md flex-shrink-0"
-          />
-        )}
+      {/* Project header: cover, title, author, description, then the actions */}
+      <div className="grid grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr] content-start gap-x-4 sm:gap-x-6 gap-y-4 mb-8">
+        <div className="sm:row-span-2">
+          {project.coverImage ? (
+            <OptimizedImage
+              src={project.coverImage}
+              variant="thumb"
+              alt={project.name}
+              className="w-24 h-33 sm:w-40 sm:h-55 rounded-lg object-cover shadow-md"
+            />
+          ) : (
+            <div className="aspect-[2/3] overflow-hidden rounded-lg shadow-md">
+              <ThreadCover title={project.name} decorative />
+            </div>
+          )}
+        </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-3 mb-1">
-            <h1 className="font-display text-3xl font-bold text-gray-900 dark:text-gray-100">
-              {project.name}
-            </h1>
-            {project.defaultVisibility === 'subscribers_only' && (
-              <span className="inline-flex items-center rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
-                Subscribers Only
-              </span>
-            )}
-          </div>
-          {collection && (
+          <h1 className="font-story text-2xl sm:text-4xl font-bold leading-tight text-gray-900 dark:text-gray-100 break-words">
+            {project.name}
+          </h1>
+          {author && (
+            author.username ? (
+              <Link href={`/read/${author.username}`} className={`${textLink} inline-flex min-h-10 sm:min-h-8 items-center`}>
+                by {authorName}
+              </Link>
+            ) : (
+              <p className="text-gray-600 dark:text-gray-300">by {authorName}</p>
+            )
+          )}
+          {collection && collectionHref && (
             <Link
-              href={`/read/${authorUsername}/collection/${collection.shortUrl ?? collection.id}`}
-              className="inline-flex items-center gap-1.5 mb-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+              href={collectionHref}
+              className={`flex min-h-10 sm:min-h-6 items-center rounded-sm text-sm text-gray-500 dark:text-gray-400 hover:underline ${focusRing}`}
             >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
               Part of {collection.name} ({collection.publishedProjectCount} books)
             </Link>
           )}
-          {author && (
-            <Link
-              href={author.username ? `/read/${author.username}` : '#'}
-              className="block text-sm text-blue-600 dark:text-blue-400 hover:underline"
-            >
-              by {authorName}
-            </Link>
+          {project.defaultVisibility === 'subscribers_only' && (
+            <span className="mt-1 inline-flex items-center rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-800 dark:bg-purple-900/30 dark:text-purple-300">
+              Subscribers only
+            </span>
+          )}
+        </div>
+
+        <div className="col-span-2 sm:col-span-1 sm:col-start-2 min-w-0">
+          {project.description && (
+            <p className="font-story max-w-prose text-gray-700 dark:text-gray-300 whitespace-pre-line mb-4">
+              {project.description}
+            </p>
           )}
 
-          {/* Follow + Subscribe + Mute buttons */}
-          <div className="flex items-center gap-2 mt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {startHref && (
+              <Link href={startHref} className={`${buttonPrimary} w-full sm:w-auto sm:px-6`}>
+                Start reading
+              </Link>
+            )}
             {subscribedTierId ? (
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
                 Subscribed
               </span>
             ) : !isOwnProject && (
               <>
-                {userId ? (
-                  <button
-                    onClick={() => handleFollowProject()}
-                    disabled={followLoading}
-                    className={`text-xs px-3 py-1.5 rounded-full transition-colors disabled:opacity-50 ${
-                      isFollowingProject
-                        ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400'
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
-                    }`}
-                  >
-                    {isFollowingProject ? 'Following' : 'Follow'}
-                  </button>
-                ) : (
-                  <button
-                    onClick={handleSignedOutFollowClick}
-                    disabled={sessionStatus === 'loading' || followLoading}
-                    className="text-xs px-3 py-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
-                  >
-                    Follow
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => (userId ? handleFollowProject() : handleSignedOutFollowClick())}
+                  disabled={followLoading || (!userId && sessionStatus === 'loading')}
+                  aria-pressed={isFollowingProject}
+                  className={isFollowingProject ? buttonSecondary : followClass}
+                >
+                  {isFollowingProject ? 'Following' : 'Follow'}
+                </button>
                 {tiers.length > 0 && (
-                  <button
-                    onClick={() => scrollToSupport()}
-                    className="text-xs px-3 py-1.5 rounded-full bg-purple-600 text-white hover:bg-purple-700 transition-colors"
-                  >
+                  <button type="button" onClick={() => scrollToSupport()} className={buttonSecondary}>
                     Subscribe
                   </button>
                 )}
@@ -749,51 +792,50 @@ function ProjectReadingContent() {
             )}
             {isFollowingProject && userId && (
               <button
+                type="button"
                 onClick={handleToggleMute}
                 disabled={muteLoading}
+                aria-pressed={isMuted}
+                aria-label="Mute notifications"
                 title={isMuted ? 'Unmute notifications' : 'Mute notifications'}
-                className={`p-1.5 rounded-full transition-colors disabled:opacity-50 ${
+                className={`inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-md cursor-pointer transition-colors disabled:opacity-50 ${focusRing} ${
                   isMuted
-                    ? 'text-amber-500 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/40'
+                    ? 'text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/30'
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
                 }`}
               >
-                {isMuted ? (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-                  </svg>
-                ) : (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  {isMuted ? (
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                  ) : (
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                  </svg>
-                )}
+                  )}
+                </svg>
               </button>
-            )}
-            {followerCount > 0 && (
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                {followerCount} follower{followerCount !== 1 ? 's' : ''}
-              </span>
-            )}
-            {toc.length > 0 && (
-              <span
-                className="text-xs text-gray-500 dark:text-gray-400 tabular-nums"
-                title={totalWords > 0 ? `${totalWords.toLocaleString()} words across ${toc.length} published chapter${toc.length === 1 ? '' : 's'}` : undefined}
-              >
-                {toc.length} chapter{toc.length !== 1 ? 's' : ''}
-                {totalWords > 0 && (
-                  <>
-                    <span className="mx-1.5 text-gray-300 dark:text-gray-400" aria-hidden="true">·</span>
-                    {totalWords.toLocaleString()} words
-                  </>
-                )}
-              </span>
             )}
           </div>
 
-          {project.description && (
-            <p className="text-gray-600 dark:text-gray-300 mt-3 whitespace-pre-line">
-              {project.description}
+          {followError && (
+            <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{followError}</p>
+          )}
+          {followStatusFailed && userId && !isOwnProject && (
+            <LoadError
+              message="Couldn't check whether you follow this story."
+              onRetry={() => void loadFollowStatus(project.id)}
+              className="mt-3"
+            />
+          )}
+
+          {(followerCount > 0 || toc.length > 0) && (
+            <p
+              className="mt-3 text-sm text-gray-500 dark:text-gray-400 tabular-nums"
+              title={totalWords > 0 ? `${totalWords.toLocaleString()} words across ${toc.length} published chapter${toc.length === 1 ? '' : 's'}` : undefined}
+            >
+              {[
+                toc.length > 0 && `${toc.length} chapter${toc.length !== 1 ? 's' : ''}`,
+                totalWords > 0 && `${totalWords.toLocaleString()} words`,
+                followerCount > 0 && `${followerCount} follower${followerCount !== 1 ? 's' : ''}`,
+              ].filter(Boolean).join(', ')}
             </p>
           )}
         </div>
@@ -802,11 +844,11 @@ function ProjectReadingContent() {
       {/* Subscriber-only CTA */}
       {project.defaultVisibility === 'subscribers_only' && !subscribedTierId && !isOwnProject && (
         <div className="mb-6 rounded-lg border border-purple-200 bg-purple-50 p-4 dark:border-purple-800 dark:bg-purple-900/20">
-          <p className="text-sm text-purple-700 dark:text-purple-300">
+          <p className="text-sm text-purple-800 dark:text-purple-300">
             This is a subscriber-only project. Subscribe to access all chapters.
           </p>
           {tiers.length > 0 && (
-            <button onClick={() => scrollToSupport()} className="mt-2 text-sm font-medium text-purple-600 hover:underline dark:text-purple-400">
+            <button type="button" onClick={() => scrollToSupport()} className={`${buttonSecondary} mt-2`}>
               View subscription tiers
             </button>
           )}
@@ -816,15 +858,15 @@ function ProjectReadingContent() {
       {/* Tab strip — Entities tab shows only when the author has the entities
           bobbin installed (payload.installed === true). Support tab shows only
           when tiers exist, mirroring the legacy flat-page behavior. */}
-      <div className="mb-6 flex items-center gap-1 border-b border-gray-200 dark:border-gray-800">
+      <div className="mb-4 flex items-center gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-800">
         <TabButton active={activeTab === 'chapters'} onClick={() => goToTab('chapters')}>
           Chapters
         </TabButton>
-        {entitiesPayload?.installed && (
+        {showEntitiesTab && (
           <TabButton active={activeTab === 'entities'} onClick={() => goToTab('entities')}>
             Entities
-            {entitiesPayload.types.length > 0 && (
-              <span className="ml-1.5 text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
+            {entitiesPayload && entitiesPayload.types.length > 0 && (
+              <span className="ml-1.5 text-xs tabular-nums text-gray-500 dark:text-gray-400">
                 {entitiesPayload.types.reduce((n, t) => n + t.entities.length, 0)}
               </span>
             )}
@@ -836,6 +878,10 @@ function ProjectReadingContent() {
           </TabButton>
         )}
       </div>
+
+      {activeTab === 'entities' && entitiesFailed && (
+        <LoadError message="Couldn't load this story's entities." onRetry={() => setEntitiesAttempt(n => n + 1)} />
+      )}
 
       {/* Entities tab */}
       {activeTab === 'entities' && entitiesPayload?.installed && (
@@ -855,14 +901,17 @@ function ProjectReadingContent() {
       {/* Table of Contents */}
       {activeTab === 'chapters' && (
       <div className="mb-8">
-        <h2 className="font-display text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
-          Table of Contents
-        </h2>
-        {toc.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400 italic">No published chapters yet.</p>
+        <h2 className="sr-only">Chapters</h2>
+        {tocFailed ? (
+          <LoadError message="Couldn't load the chapter list." onRetry={() => void loadProject()} />
+        ) : toc.length === 0 ? (
+          <p className="py-3 text-gray-500 dark:text-gray-400">No published chapters yet.</p>
         ) : (
-          <div className="space-y-1">
+          <ol className="divide-y divide-gray-200 dark:divide-gray-800">
             {toc.map((chapter, index) => {
+              const number = (
+                <span className="w-8 shrink-0 text-right text-sm tabular-nums text-gray-500 dark:text-gray-400">{index + 1}</span>
+              )
               if (chapter.locked) {
                 // Find the cheapest tier that could grant access
                 const cheapestTier = tiers.length > 0
@@ -878,68 +927,57 @@ function ProjectReadingContent() {
                   && chapter.lockReason !== 'not_shared'
 
                 return (
-                  <div key={chapter.id} className="relative flex items-center justify-between px-4 py-3 rounded-lg bg-gray-50/80 dark:bg-gray-900/20 border border-gray-200/60 dark:border-gray-800/40">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-sm text-gray-300 dark:text-gray-400 w-8 text-right shrink-0">{index + 1}</span>
-                      <svg className="w-3.5 h-3.5 text-gray-300 dark:text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
-                      <span className="text-gray-500 dark:text-gray-400 truncate">{chapter.title || 'Untitled'}</span>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0 ml-3">
-                      {chapter.embargoUntil && (
-                        <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:inline">
-                          {chapter.lockReason === 'subscription_required'
-                            ? 'Subscribers only'
-                            : new Date(chapter.embargoUntil).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                        </span>
-                      )}
-                      {showSubscribeCta && (
-                        <button
-                          onClick={() => scrollToSupport()}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700 hover:bg-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:hover:bg-purple-900/50 transition-colors"
-                        >
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                          </svg>
-                          {chapter.lockReason === 'subscription_required'
-                            ? `Subscribe — $${cheapestTier.priceMonthly}/mo`
-                            : `Read now — ${cheapestTier.name}`}
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                  <li key={chapter.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 py-3">
+                    {number}
+                    <svg className="w-3.5 h-3.5 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-label="Locked" role="img">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <span className="font-story min-w-0 flex-1 text-gray-500 dark:text-gray-400 break-words">{chapter.title || 'Untitled'}</span>
+                    {chapter.embargoUntil && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {chapter.lockReason === 'subscription_required'
+                          ? 'Subscribers only'
+                          : new Date(chapter.embargoUntil).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                      </span>
+                    )}
+                    {showSubscribeCta && (
+                      <button type="button" onClick={() => scrollToSupport()} className={`${buttonSecondary} ml-11 sm:ml-0`}>
+                        {chapter.lockReason === 'subscription_required'
+                          ? `Subscribe for $${cheapestTier.priceMonthly}/mo`
+                          : `Read now with ${cheapestTier.name}`}
+                      </button>
+                    )}
+                  </li>
                 )
               }
 
               return (
-                <Link
-                  key={chapter.id}
-                  href={`/read/${authorUsername}/${projectSlug}/${chapter.slug ?? chapter.id}${viewAsQuery ? `?${viewAsQuery}` : ''}`}
-                  className="flex items-center justify-between px-4 py-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900/30 transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm text-gray-500 dark:text-gray-400 w-8 text-right">{index + 1}</span>
-                    <span className="text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                <li key={chapter.id}>
+                  <Link
+                    href={`/read/${authorUsername}/${projectSlug}/${chapter.slug ?? chapter.id}${viewAsQuery ? `?${viewAsQuery}` : ''}`}
+                    className={`group flex min-h-12 items-center gap-3 px-1 py-3 transition-colors hover:bg-gray-100 dark:hover:bg-gray-900 focus-visible:ring-inset ${focusRing}`}
+                  >
+                    {number}
+                    <span className="font-story min-w-0 flex-1 break-words text-gray-900 dark:text-gray-100 group-hover:text-blue-700 dark:group-hover:text-blue-400">
                       {chapter.title || 'Untitled'}
                     </span>
-                  </div>
-                  {chapter.betaOnly ? (
-                    <span
-                      className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-plum-100 text-plum-700 dark:bg-plum-900/30 dark:text-plum-400"
-                      title="Not published yet — shared with beta readers"
-                    >
-                      Beta
-                    </span>
-                  ) : chapter.publishedAt && (
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {new Date(chapter.publishedAt).toLocaleDateString()}
-                    </span>
-                  )}
-                </Link>
+                    {chapter.betaOnly ? (
+                      <span
+                        className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-plum-100 text-plum-700 dark:bg-plum-900/30 dark:text-plum-300"
+                        title="Not published yet, shared with beta readers"
+                      >
+                        Beta
+                      </span>
+                    ) : chapter.publishedAt && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {new Date(chapter.publishedAt).toLocaleDateString()}
+                      </span>
+                    )}
+                  </Link>
+                </li>
               )
             })}
-          </div>
+          </ol>
         )}
       </div>
       )}
@@ -948,57 +986,50 @@ function ProjectReadingContent() {
       {activeTab === 'support' && tiers.length > 0 && (
         <div ref={supportRef} id="support">
           <h2 className="font-display text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
-            Support this Author
+            Support this author
           </h2>
 
           {/* Billing period toggle */}
           {tiers.some(t => t.priceYearly) && (
             <div className="flex items-center gap-2 mb-4">
-              <button
-                onClick={() => setBillingPeriod('monthly')}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  billingPeriod === 'monthly'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-                }`}
-              >
-                Monthly
-              </button>
-              <button
-                onClick={() => setBillingPeriod('yearly')}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  billingPeriod === 'yearly'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-                }`}
-              >
-                Yearly
-              </button>
+              {(['monthly', 'yearly'] as const).map(period => (
+                <button
+                  key={period}
+                  type="button"
+                  onClick={() => setBillingPeriod(period)}
+                  aria-pressed={billingPeriod === period}
+                  className={billingPeriod === period ? buttonPrimary : buttonSecondary}
+                >
+                  {period === 'monthly' ? 'Monthly' : 'Yearly'}
+                </button>
+              ))}
             </div>
           )}
 
           {/* Discount code input */}
           {!subscribedTierId && userId && (
-            <div className="flex items-center gap-2 mb-4">
+            <div className="flex flex-wrap items-center gap-2 mb-4">
               <input
                 type="text"
+                aria-label="Discount code"
                 value={discountCode}
                 onChange={e => {
                   setDiscountCode(e.target.value.toUpperCase())
                   setDiscountValidation(null)
                 }}
                 placeholder="Discount code"
-                className="px-3 py-1.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm font-mono w-40"
+                className={`${field} w-44 font-mono`}
               />
               <button
+                type="button"
                 onClick={validateDiscountCode}
                 disabled={validatingCode || !discountCode.trim()}
-                className="px-3 py-1.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
+                className={buttonSecondary}
               >
                 {validatingCode ? 'Checking...' : 'Apply'}
               </button>
               {discountValidation?.valid && (
-                <span className="text-sm text-green-600 dark:text-green-400">
+                <span role="status" className="text-sm text-green-700 dark:text-green-400">
                   {discountValidation.discountType === 'percent' ? `${discountValidation.discountValue}% off` :
                    discountValidation.discountType === 'fixed_amount' ? `$${discountValidation.discountValue} off` :
                    `${discountValidation.discountValue} day free trial`}
@@ -1008,7 +1039,7 @@ function ProjectReadingContent() {
           )}
 
           {subscribeError && (
-            <p className="text-sm text-red-600 dark:text-red-400 mb-3">{subscribeError}</p>
+            <p role="alert" className={`${errorBox} mb-3`}>{subscribeError}</p>
           )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {tiers.map(tier => {
@@ -1020,7 +1051,7 @@ function ProjectReadingContent() {
                 <div
                   key={tier.id}
                   data-tier-level={tier.tierLevel}
-                  className={`p-4 rounded-lg border bg-gray-50 dark:bg-gray-900/30 ${
+                  className={`flex flex-col p-4 rounded-lg border bg-white dark:bg-gray-900 ${
                     subscribedTierId === tier.id
                       ? 'border-green-500 dark:border-green-400'
                       : 'border-gray-200 dark:border-gray-700'
@@ -1037,7 +1068,7 @@ function ProjectReadingContent() {
                     <ul className="space-y-1 mt-2 mb-2">
                       {(tier.benefits as string[]).map((benefit, i) => (
                         <li key={i} className="flex items-start gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-                          <svg className="w-3.5 h-3.5 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-3.5 h-3.5 text-green-600 mt-0.5 flex-shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                           </svg>
                           {benefit}
@@ -1048,40 +1079,37 @@ function ProjectReadingContent() {
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                     {tier.earlyAccessDays >= 99999 ? 'Instant access' : tier.earlyAccessDays === 0 ? 'Access on release day' : `${tier.earlyAccessDays}d early access`}
                   </p>
+                  <div className="mt-auto pt-3">
                   {subscribedTierId === tier.id ? (
-                    <Link
-                      href="/settings/subscriptions"
-                      className="block w-full mt-3 px-3 py-1.5 bg-green-600 text-white rounded text-sm text-center hover:bg-green-700 transition-colors"
-                    >
-                      Subscribed
-                    </Link>
+                    <>
+                      <p className="mb-2 text-sm font-medium text-green-700 dark:text-green-400">Your tier</p>
+                      <Link href="/settings/subscriptions" className={`${buttonSecondary} w-full`}>
+                        Manage subscription
+                      </Link>
+                    </>
                   ) : subscribedTierId ? (
-                    <Link
-                      href="/settings/subscriptions"
-                      className="block w-full mt-3 px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 rounded text-sm text-center hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                    >
-                      Manage Subscription
+                    <Link href="/settings/subscriptions" className={`${buttonSecondary} w-full`}>
+                      Manage subscription
                     </Link>
                   ) : !canSubscribe ? (
-                    <div className="w-full mt-3 px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded text-sm text-center">
+                    <p className="text-sm text-center text-gray-600 dark:text-gray-400">
                       Author hasn&apos;t enabled payments yet
-                    </div>
+                    </p>
                   ) : session?.user ? (
                     <button
+                      type="button"
                       onClick={() => handleSubscribe(tier.id)}
                       disabled={subscribing !== null}
-                      className="w-full mt-3 px-3 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition-colors disabled:opacity-50"
+                      className={`${buttonPrimary} w-full`}
                     >
                       {subscribing === tier.id ? 'Subscribing...' : 'Subscribe'}
                     </button>
                   ) : (
-                    <Link
-                      href={loginHref(pathname)}
-                      className="block w-full mt-3 px-3 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition-colors text-center"
-                    >
-                      Sign in to Subscribe
+                    <Link href={loginHref(pathname)} className={`${buttonPrimary} w-full`}>
+                      Sign in to subscribe
                     </Link>
                   )}
+                  </div>
                 </div>
               )
             })}
@@ -1107,7 +1135,7 @@ function TabButton({
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`relative -mb-px px-4 py-2.5 text-sm font-medium transition-colors ${
+      className={`relative -mb-px min-h-11 shrink-0 cursor-pointer px-4 py-2.5 text-sm font-medium transition-colors focus-visible:ring-inset ${focusRing} ${
         active
           ? 'border-b-2 border-blue-600 text-gray-900 dark:border-blue-400 dark:text-gray-100'
           : 'border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'

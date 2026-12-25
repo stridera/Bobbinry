@@ -50,7 +50,7 @@ export default function EntityStackFallback({ entry, onClose, onBack, onSubscrib
                 }}
                 className="mt-3 inline-flex items-center gap-1 rounded-md bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-700"
               >
-                View subscription tiers →
+                View subscription tiers
               </button>
             )}
           </div>
