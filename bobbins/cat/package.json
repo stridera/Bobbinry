@@ -15,14 +15,14 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "react": "^19.2.8"
+    "react": "^19.3.1"
   },
   "dependencies": {
     "@bobbinry/sdk": "workspace:*",
     "@bobbinry/types": "workspace:*"
   },
   "devDependencies": {
-    "@types/react": "^19.2.18",
+    "@types/react": "^19.3.4",
     "typescript": "6.0.3"
   }
 }
