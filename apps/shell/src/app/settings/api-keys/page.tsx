@@ -388,7 +388,7 @@ export default function ApiKeysPage() {
                   onChange={e => setName(e.target.value)}
                   placeholder="e.g. My CLI key"
                   maxLength={100}
-                  className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
+                  className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
                 />
               </div>
 
@@ -403,7 +403,7 @@ export default function ApiKeysPage() {
 
                 {/* Presets */}
                 <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <span className="text-[10px] uppercase tracking-[0.12em] text-gray-400 dark:text-gray-500 font-medium">
+                  <span className="text-[10px] uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 font-medium">
                     Quick pick
                   </span>
                   <button
@@ -611,7 +611,7 @@ export default function ApiKeysPage() {
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${
                             key.projectId
-                              ? 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400'
+                              ? 'bg-woad-50 dark:bg-woad-900/20 text-woad-700 dark:text-woad-400'
                               : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
                           }`}
                         >
@@ -686,7 +686,7 @@ export default function ApiKeysPage() {
                 </p>
               </div>
               <svg
-                className="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180 flex-shrink-0"
+                className="w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform group-open:rotate-180 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"

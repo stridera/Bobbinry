@@ -35,7 +35,7 @@ const PROVENANCE_CLASS: Record<Provenance, string> = {
   user:
     'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300',
   default:
-    'bg-gray-50 text-gray-400 dark:bg-gray-800/60 dark:text-gray-500',
+    'bg-gray-50 text-gray-500 dark:bg-gray-800/60 dark:text-gray-400',
 }
 
 const FIELD_ORDER = Object.keys(DISPLAY_FIELD_LABELS) as (keyof ManuscriptDisplaySettings)[]

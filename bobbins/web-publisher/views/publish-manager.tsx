@@ -135,7 +135,7 @@ export default function PublishManager({ sdk, projectId }: PublishManagerProps) 
   }
 
   if (loading) {
-    return <div className="p-6 text-gray-500">Loading chapters...</div>
+    return <div className="p-6 text-gray-500 dark:text-gray-400">Loading chapters...</div>
   }
 
   return (
@@ -180,7 +180,7 @@ export default function PublishManager({ sdk, projectId }: PublishManagerProps) 
               key={chapter.id}
               className="grid grid-cols-12 gap-2 items-center px-3 py-3 rounded-lg bg-gray-50 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-800"
             >
-              <div className="col-span-1 text-sm text-gray-400">{index + 1}</div>
+              <div className="col-span-1 text-sm text-gray-500 dark:text-gray-400">{index + 1}</div>
               <div className="col-span-4 font-medium text-gray-900 dark:text-gray-100 truncate">
                 {chapter.title}
               </div>
@@ -195,7 +195,7 @@ export default function PublishManager({ sdk, projectId }: PublishManagerProps) 
                   {chapter.isPublished ? 'Published' : chapter.publishStatus || 'Draft'}
                 </span>
               </div>
-              <div className="col-span-2 text-xs text-gray-500">
+              <div className="col-span-2 text-xs text-gray-500 dark:text-gray-400">
                 {chapter.publishedAt
                   ? new Date(chapter.publishedAt).toLocaleDateString()
                   : chapter.publicReleaseDate

@@ -185,7 +185,7 @@ export function ProjectMasthead({
         {/* Breadcrumb */}
         <div className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
           <Link href="/dashboard" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">Projects</Link>
-          <svg className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <svg className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
           <span className="text-gray-700 dark:text-gray-200 truncate">{name}</span>
@@ -218,7 +218,7 @@ export function ProjectMasthead({
               </button>
             ) : (
               <label
-                className="flex w-full h-full items-center justify-center bg-gradient-to-br from-teal-500/80 via-teal-600/60 to-amber-500/40 dark:from-teal-700/80 dark:via-teal-800/60 dark:to-amber-700/40 cursor-pointer"
+                className="flex w-full h-full items-center justify-center bg-gradient-to-br from-blue-500/80 via-blue-600/60 to-amber-500/40 dark:from-blue-700/80 dark:via-blue-800/60 dark:to-amber-700/40 cursor-pointer"
                 title="Add a cover image"
               >
                 <span className="font-display text-3xl font-bold text-white/90 select-none">
@@ -356,7 +356,7 @@ export function ProjectMasthead({
                 </div>
               </div>
               <p
-                className={`mt-2 text-sm leading-relaxed cursor-text ${description ? 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200' : 'text-gray-400 dark:text-gray-500 italic hover:text-gray-600 dark:hover:text-gray-300'} transition-colors`}
+                className={`mt-2 text-sm leading-relaxed cursor-text ${description ? 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200' : 'text-gray-500 dark:text-gray-400 italic hover:text-gray-800 dark:hover:text-gray-200'} transition-colors`}
                 onClick={startEditing}
                 title="Click to edit"
               >

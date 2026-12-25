@@ -27,7 +27,7 @@ export function BobbinCard({ bobbin, onViewDetails, actionSlot }: BobbinCardProp
         {/* Metadata */}
         <div className="flex flex-wrap gap-2 text-xs">
           <span className="text-gray-500 dark:text-gray-400">v{bobbin.version}</span>
-          <span className="text-gray-400 dark:text-gray-600">&middot;</span>
+          <span className="text-gray-500 dark:text-gray-400">&middot;</span>
           <span className="text-gray-500 dark:text-gray-400">{bobbin.author}</span>
         </div>
       </div>

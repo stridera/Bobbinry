@@ -87,7 +87,7 @@ export function ExtensionSlot({
     return (
       <div className={className}>
         {fallback !== undefined ? fallback : (
-          <div className="text-xs text-gray-400 animate-pulse">
+          <div className="text-xs text-gray-500 dark:text-gray-400 animate-pulse">
             Loading {slotId}...
           </div>
         )}
@@ -96,7 +96,7 @@ export function ExtensionSlot({
   }
 
   if (extensions.length === 0) {
-    return <>{fallback !== undefined ? fallback : <div className="text-xs text-gray-400">No extensions for {slotId}</div>}</>
+    return <>{fallback !== undefined ? fallback : <div className="text-xs text-gray-500 dark:text-gray-400">No extensions for {slotId}</div>}</>
   }
 
   return (

@@ -301,7 +301,7 @@ export function ManuscriptSearchPanel({ ctx, query, initialMode, onClose, provid
             <span>Searching…</span>
           )}
           {ctx.activeChapter && (
-            <span className="shrink-0 text-gray-400 dark:text-gray-500">
+            <span className="shrink-0 text-gray-500 dark:text-gray-400">
               Enter cycles matches · Esc edits at match
             </span>
           )}
@@ -327,7 +327,7 @@ export function ManuscriptSearchPanel({ ctx, query, initialMode, onClose, provid
       )}
 
       {lastApply && (
-        <div className="mx-3 mb-2.5 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-100">
+        <div className="mx-3 mb-2.5 p-2.5 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-xs text-green-900 dark:text-green-100">
           Replaced in {lastApply.applied.length} {lastApply.applied.length === 1 ? 'item' : 'items'}.
           {lastApply.stale.length > 0 && (
             <span className="block mt-1 text-amber-800 dark:text-amber-200">
@@ -351,7 +351,7 @@ export function ManuscriptSearchPanel({ ctx, query, initialMode, onClose, provid
             type="button"
             onClick={handleApply}
             disabled={!preview || selectedMatches.length === 0 || applying}
-            className="px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-700 dark:hover:bg-emerald-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-xs font-medium text-white bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {applying ? 'Replacing…' : `Replace ${selectedMatches.length || ''} selected`.trim()}
           </button>

@@ -213,7 +213,7 @@ export function ProjectPublisherDashboard({
       <header className="border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
           <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
-            <Link href="/publish" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+            <Link href="/publish" className="hover:text-gray-700 dark:hover:text-gray-200 transition-colors">
               Publisher
             </Link>
             <span>/</span>
@@ -239,7 +239,7 @@ export function ProjectPublisherDashboard({
                 <Link
                   href={readerBaseUrl}
                   target="_blank"
-                  className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                  className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                 >
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
@@ -249,7 +249,7 @@ export function ProjectPublisherDashboard({
               )}
               <Link
                 href={`/projects/${projectId}`}
-                className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -258,7 +258,7 @@ export function ProjectPublisherDashboard({
               </Link>
               <Link
                 href="/settings/monetization"
-                className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -268,7 +268,7 @@ export function ProjectPublisherDashboard({
             </div>
           </div>
           {readerBaseUrl && (
-            <p className="mt-2 font-mono text-xs text-gray-400 dark:text-gray-500">
+            <p className="mt-2 font-mono text-xs text-gray-500 dark:text-gray-400">
               {readerBaseUrl}
             </p>
           )}
@@ -601,7 +601,7 @@ function SetupPublishing({
             Reader URL
           </label>
           <div className="flex items-center gap-2">
-            <span className="flex-shrink-0 font-mono text-xs text-gray-400 dark:text-gray-500">
+            <span className="flex-shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">
               /read/{authorId}/
             </span>
             <input
@@ -614,7 +614,7 @@ function SetupPublishing({
               onBlur={() => void checkAvailability(slug)}
               className="max-w-xs flex-1 rounded border border-gray-200 bg-gray-50 px-2.5 py-1.5 font-mono text-xs text-gray-900 focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             />
-            {checking && <span className="text-xs text-gray-400">checking...</span>}
+            {checking && <span className="text-xs text-gray-500 dark:text-gray-400">checking...</span>}
             {!checking && availability === true && (
               <span className="text-xs text-green-600 dark:text-green-400">available</span>
             )}
@@ -650,7 +650,7 @@ function SetupPublishing({
               </label>
             ))}
           </div>
-          <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
             You can change this any time from the publisher dashboard.
           </p>
         </div>

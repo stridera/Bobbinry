@@ -691,7 +691,7 @@ function ProjectReadingContent() {
           {collection && (
             <Link
               href={`/read/${authorUsername}/collection/${collection.shortUrl ?? collection.id}`}
-              className="inline-flex items-center gap-1.5 mb-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+              className="inline-flex items-center gap-1.5 mb-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
             >
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
@@ -755,7 +755,7 @@ function ProjectReadingContent() {
                 className={`p-1.5 rounded-full transition-colors disabled:opacity-50 ${
                   isMuted
                     ? 'text-amber-500 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/40'
-                    : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
                 }`}
               >
                 {isMuted ? (
@@ -771,19 +771,19 @@ function ProjectReadingContent() {
               </button>
             )}
             {followerCount > 0 && (
-              <span className="text-xs text-gray-400 dark:text-gray-500">
+              <span className="text-xs text-gray-500 dark:text-gray-400">
                 {followerCount} follower{followerCount !== 1 ? 's' : ''}
               </span>
             )}
             {toc.length > 0 && (
               <span
-                className="text-xs text-gray-400 dark:text-gray-500 tabular-nums"
+                className="text-xs text-gray-500 dark:text-gray-400 tabular-nums"
                 title={totalWords > 0 ? `${totalWords.toLocaleString()} words across ${toc.length} published chapter${toc.length === 1 ? '' : 's'}` : undefined}
               >
                 {toc.length} chapter{toc.length !== 1 ? 's' : ''}
                 {totalWords > 0 && (
                   <>
-                    <span className="mx-1.5 text-gray-300 dark:text-gray-600" aria-hidden="true">·</span>
+                    <span className="mx-1.5 text-gray-300 dark:text-gray-400" aria-hidden="true">·</span>
                     {totalWords.toLocaleString()} words
                   </>
                 )}
@@ -824,7 +824,7 @@ function ProjectReadingContent() {
           <TabButton active={activeTab === 'entities'} onClick={() => goToTab('entities')}>
             Entities
             {entitiesPayload.types.length > 0 && (
-              <span className="ml-1.5 text-[10px] tabular-nums text-gray-400 dark:text-gray-500">
+              <span className="ml-1.5 text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
                 {entitiesPayload.types.reduce((n, t) => n + t.entities.length, 0)}
               </span>
             )}
@@ -880,15 +880,15 @@ function ProjectReadingContent() {
                 return (
                   <div key={chapter.id} className="relative flex items-center justify-between px-4 py-3 rounded-lg bg-gray-50/80 dark:bg-gray-900/20 border border-gray-200/60 dark:border-gray-800/40">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-sm text-gray-300 dark:text-gray-600 w-8 text-right shrink-0">{index + 1}</span>
-                      <svg className="w-3.5 h-3.5 text-gray-300 dark:text-gray-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <span className="text-sm text-gray-300 dark:text-gray-400 w-8 text-right shrink-0">{index + 1}</span>
+                      <svg className="w-3.5 h-3.5 text-gray-300 dark:text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                       </svg>
-                      <span className="text-gray-400 dark:text-gray-500 truncate">{chapter.title || 'Untitled'}</span>
+                      <span className="text-gray-500 dark:text-gray-400 truncate">{chapter.title || 'Untitled'}</span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 ml-3">
                       {chapter.embargoUntil && (
-                        <span className="text-xs text-gray-400 dark:text-gray-500 hidden sm:inline">
+                        <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:inline">
                           {chapter.lockReason === 'subscription_required'
                             ? 'Subscribers only'
                             : new Date(chapter.embargoUntil).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
@@ -919,20 +919,20 @@ function ProjectReadingContent() {
                   className="flex items-center justify-between px-4 py-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900/30 transition-colors group"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-sm text-gray-400 dark:text-gray-500 w-8 text-right">{index + 1}</span>
+                    <span className="text-sm text-gray-500 dark:text-gray-400 w-8 text-right">{index + 1}</span>
                     <span className="text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">
                       {chapter.title || 'Untitled'}
                     </span>
                   </div>
                   {chapter.betaOnly ? (
                     <span
-                      className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400"
+                      className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-plum-100 text-plum-700 dark:bg-plum-900/30 dark:text-plum-400"
                       title="Not published yet — shared with beta readers"
                     >
                       Beta
                     </span>
                   ) : chapter.publishedAt && (
-                    <span className="text-xs text-gray-400 dark:text-gray-500">
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
                       {new Date(chapter.publishedAt).toLocaleDateString()}
                     </span>
                   )}
@@ -1028,7 +1028,7 @@ function ProjectReadingContent() {
                 >
                   <h3 className="font-medium text-gray-900 dark:text-gray-100">{tier.name}</h3>
                   <p className="text-lg font-bold text-gray-900 dark:text-gray-100 mt-1">
-                    ${price}<span className="text-sm font-normal text-gray-500">{label}</span>
+                    ${price}<span className="text-sm font-normal text-gray-500 dark:text-gray-400">{label}</span>
                   </p>
                   {tier.description && (
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{tier.description}</p>
@@ -1037,7 +1037,7 @@ function ProjectReadingContent() {
                     <ul className="space-y-1 mt-2 mb-2">
                       {(tier.benefits as string[]).map((benefit, i) => (
                         <li key={i} className="flex items-start gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-                          <svg className="w-3.5 h-3.5 text-green-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-3.5 h-3.5 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                           </svg>
                           {benefit}

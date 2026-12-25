@@ -200,17 +200,17 @@ export default function NoteEditorView({
           <div className="flex items-center gap-3">
             <button
               onClick={() => saveNote({ pinned: !note.pinned })}
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${note.pinned ? 'border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-500 dark:bg-amber-900/30 dark:text-amber-300' : 'border-gray-300 bg-transparent text-gray-400 hover:border-gray-400 hover:text-gray-600 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:text-gray-300'}`}
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${note.pinned ? 'border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-500 dark:bg-amber-900/30 dark:text-amber-300' : 'border-gray-300 bg-transparent text-gray-500 hover:border-gray-400 hover:text-gray-800 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:text-gray-200'}`}
               title={note.pinned ? 'Unpin' : 'Pin'}
             >
               📌 {note.pinned ? 'Pinned' : 'Pin'}
             </button>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-500 dark:text-gray-400">
               {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'unsaved' ? 'Unsaved' : 'Saved'}
             </span>
             <button
               onClick={() => setShowDeleteConfirm(true)}
-              className="text-gray-400 hover:text-red-500 dark:text-gray-500 dark:hover:text-red-400 transition-colors"
+              className="text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 transition-colors"
               title="Delete note"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -272,7 +272,7 @@ export default function NoteEditorView({
                   {tag}
                   <button
                     onClick={() => handleRemoveTag(tag)}
-                    className="text-gray-400 hover:text-red-500"
+                    className="text-gray-500 dark:text-gray-400 hover:text-red-500"
                   >
                     ×
                   </button>
@@ -320,7 +320,7 @@ export default function NoteEditorView({
           <div>
             <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Linked Entities</label>
             {(note.linked_entities || []).length === 0 ? (
-              <p className="text-xs text-gray-400">No linked entities</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">No linked entities</p>
             ) : (
               <div className="space-y-1">
                 {(note.linked_entities || []).map((link: any, i: number) => (

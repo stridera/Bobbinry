@@ -96,7 +96,7 @@ export function ProjectTabs({ projectId, bobbins, bobbinStats, openFeedback }: P
       })}
       <Link
         href={`${base}/bobbins`}
-        className="ml-1 inline-flex shrink-0 items-center self-center rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-200 transition-colors"
+        className="ml-1 inline-flex shrink-0 items-center self-center rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 transition-colors"
         title="Add bobbins"
         aria-label="Add bobbins"
       >

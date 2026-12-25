@@ -79,7 +79,7 @@ export function RecentActivityPanel({ apiToken }: { userId: string; apiToken: st
       <h2 className="font-display text-lg font-bold text-gray-900 dark:text-gray-100 mb-4">Recent Activity</h2>
 
       {activity.length === 0 ? (
-        <p className="text-sm text-gray-400 dark:text-gray-500 italic">No recent activity yet</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 italic">No recent activity yet</p>
       ) : (
         <div className="space-y-4">
           {activity.map((item) => (
@@ -95,7 +95,7 @@ export function RecentActivityPanel({ apiToken }: { userId: string; apiToken: st
                 <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   {getEntityType(item.entity.collectionName)} in {item.projectName}
                 </div>
-                <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   {formatDistanceToNow(new Date(item.entity.lastEditedAt), { addSuffix: true })}
                 </div>
               </div>

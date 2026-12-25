@@ -33,7 +33,7 @@ export function ProjectWelcome({ onInstallBobbins }: ProjectWelcomeProps) {
           <h3 className="font-semibold text-blue-800 dark:text-blue-300 mb-3">Available bobbins</h3>
           <ul className="space-y-3">
             <li className="flex items-start">
-              <svg className="w-5 h-5 text-blue-500 dark:text-blue-400 mr-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+              <svg className="w-5 h-5 text-blue-600 dark:text-blue-400 mr-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <span className="text-gray-700 dark:text-gray-300">
@@ -41,7 +41,7 @@ export function ProjectWelcome({ onInstallBobbins }: ProjectWelcomeProps) {
               </span>
             </li>
             <li className="flex items-start">
-              <svg className="w-5 h-5 text-blue-500 dark:text-blue-400 mr-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+              <svg className="w-5 h-5 text-blue-600 dark:text-blue-400 mr-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <span className="text-gray-700 dark:text-gray-300">
@@ -49,7 +49,7 @@ export function ProjectWelcome({ onInstallBobbins }: ProjectWelcomeProps) {
               </span>
             </li>
             <li className="flex items-start">
-              <svg className="w-5 h-5 text-blue-500 dark:text-blue-400 mr-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+              <svg className="w-5 h-5 text-blue-600 dark:text-blue-400 mr-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <span className="text-gray-700 dark:text-gray-300">
@@ -66,7 +66,7 @@ export function ProjectWelcome({ onInstallBobbins }: ProjectWelcomeProps) {
           Browse Bobbins
         </button>
 
-        <p className="text-sm text-gray-400 dark:text-gray-500 mt-6">
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-6">
           You can always add more bobbins later from project settings
         </p>
       </div>

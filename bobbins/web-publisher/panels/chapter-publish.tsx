@@ -90,7 +90,7 @@ function Toggle({
       onClick={onClick}
       disabled={disabled}
       className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 disabled:opacity-60 ${
-        on ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'
+        on ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'
       }`}
     >
       <span
@@ -538,7 +538,7 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                         <div className="text-xs font-medium text-gray-700 dark:text-gray-300">
                           Reader URL
                           {slugInfo?.isPinned ? (
-                            <span className="ml-1.5 text-[10px] font-normal text-gray-400 dark:text-gray-500" title="Custom slug — renaming the chapter won’t change it">
+                            <span className="ml-1.5 text-[10px] font-normal text-gray-500 dark:text-gray-400" title="Custom slug — renaming the chapter won’t change it">
                               pinned
                             </span>
                           ) : null}
@@ -550,7 +550,7 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                               setSlugError(null)
                               setSlugEditing(true)
                             }}
-                            className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                            className="text-[11px] text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
                             title="Customize the URL slug"
                           >
                             Edit
@@ -579,7 +579,7 @@ export default function ChapterPublishPanel(props: ChapterPublishProps) {
                           {slugError ? (
                             <p className="text-xs text-red-600 dark:text-red-400">{slugError}</p>
                           ) : null}
-                          <p className="text-[10px] text-gray-400 dark:text-gray-500">
+                          <p className="text-[10px] text-gray-500 dark:text-gray-400">
                             The old URL keeps working and redirects here. Custom slugs stay put when the chapter is renamed.
                           </p>
                         </div>

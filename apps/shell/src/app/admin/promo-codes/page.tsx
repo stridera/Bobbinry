@@ -244,7 +244,7 @@ export default function AdminPromoCodesPage() {
       <div className="max-w-6xl mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <Link href="/admin" className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 mb-1 inline-block">&larr; Admin</Link>
+            <Link href="/admin" className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 mb-1 inline-block">&larr; Admin</Link>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Promo Codes</h1>
           </div>
         </div>
@@ -401,7 +401,7 @@ export default function AdminPromoCodesPage() {
                         </button>
                         <button
                           onClick={() => toggleActive('code', code.id, code.isActive)}
-                          className="text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                          className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                         >
                           {code.isActive ? 'Deactivate' : 'Activate'}
                         </button>
@@ -537,7 +537,7 @@ export default function AdminPromoCodesPage() {
                         </button>
                         <button
                           onClick={() => toggleActive('campaign', campaign.id, campaign.isActive)}
-                          className="text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                          className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                         >
                           {campaign.isActive ? 'Deactivate' : 'Activate'}
                         </button>
@@ -581,7 +581,7 @@ export default function AdminPromoCodesPage() {
                                 <div key={i}>{c}</div>
                               ))}
                               {generatedCodes.length > 200 && (
-                                <div className="text-gray-400 pt-1">...and {generatedCodes.length - 200} more (use Copy All)</div>
+                                <div className="text-gray-500 dark:text-gray-400 pt-1">...and {generatedCodes.length - 200} more (use Copy All)</div>
                               )}
                             </div>
                           </div>
@@ -601,12 +601,12 @@ export default function AdminPromoCodesPage() {
             <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 max-w-lg w-full max-h-[70vh] overflow-y-auto mx-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-medium text-gray-900 dark:text-gray-100">Redemptions</h3>
-                <button onClick={() => setRedemptionsFor(null)} className="text-gray-400 hover:text-gray-600">&times;</button>
+                <button onClick={() => setRedemptionsFor(null)} className="text-gray-500 dark:text-gray-400 hover:text-gray-800">&times;</button>
               </div>
               {redemptionsLoading ? (
-                <p className="text-sm text-gray-500">Loading...</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Loading...</p>
               ) : redemptions.length === 0 ? (
-                <p className="text-sm text-gray-500">No redemptions yet.</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">No redemptions yet.</p>
               ) : (
                 <div className="space-y-2">
                   {redemptions.map((r) => (

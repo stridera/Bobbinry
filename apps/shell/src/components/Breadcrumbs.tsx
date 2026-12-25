@@ -22,8 +22,8 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
         if (crumb === 'ellipsis') {
           return (
             <span key={`ellipsis-${index}`} className="flex shrink-0 items-center gap-1">
-              <span className="text-gray-400 dark:text-gray-500">&hellip;</span>
-              <span className="text-gray-300 dark:text-gray-600">&rsaquo;</span>
+              <span className="text-gray-500 dark:text-gray-400">&hellip;</span>
+              <span className="text-gray-300 dark:text-gray-400">&rsaquo;</span>
             </span>
           )
         }
@@ -42,7 +42,7 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
                 {crumb.label}
               </span>
             )}
-            {!isLast && <span className="text-gray-300 dark:text-gray-600">&rsaquo;</span>}
+            {!isLast && <span className="text-gray-300 dark:text-gray-400">&rsaquo;</span>}
           </span>
         )
       })}

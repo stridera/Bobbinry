@@ -56,11 +56,11 @@ function EmptySlotFallback({
 }) {
   return (
     <div className="h-full flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700/50 flex items-center justify-center mb-3 text-gray-400 dark:text-gray-500">
+      <div className="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700/50 flex items-center justify-center mb-3 text-gray-500 dark:text-gray-400">
         {icon}
       </div>
       <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{title}</p>
-      <p className="text-xs text-gray-400 dark:text-gray-500 mb-4 max-w-[180px] leading-relaxed">{description}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400 mb-4 max-w-[180px] leading-relaxed">{description}</p>
       {onAction && (
         <button
           onClick={onAction}
@@ -291,7 +291,7 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
             <>
               <Link
                 href="/dashboard"
-                className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-400 dark:text-gray-500 transition-colors shrink-0"
+                className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors shrink-0"
                 title="Back to dashboard"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -307,7 +307,7 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
               )}
               <Link
                 href={`/projects/${projectId}`}
-                className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-400 dark:text-gray-500 transition-colors shrink-0"
+                className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors shrink-0"
                 title="Project dashboard"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -464,10 +464,10 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
         >
           {focusMode && focusPanelOpen && (
             <div className="shrink-0 flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/80">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">Reference</span>
+              <span className="text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Reference</span>
               <button
                 onClick={() => setFocusPanelOpen(false)}
-                className="p-1 -mr-1 rounded text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                className="p-1 -mr-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                 title="Close (Esc)"
                 aria-label="Close preview"
               >

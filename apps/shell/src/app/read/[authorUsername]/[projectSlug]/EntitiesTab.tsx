@@ -191,7 +191,7 @@ export default function EntitiesTab({
                   >
                     <span className="text-base">{t.icon}</span>
                     <span className="flex-1 truncate">{t.label}</span>
-                    <span className="text-[10px] tabular-nums text-gray-400 dark:text-gray-500">
+                    <span className="text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
                       {t.entities.length}
                     </span>
                   </button>
@@ -401,7 +401,7 @@ function FocusedSection({
 
       <div className="relative">
         <svg
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500 dark:text-gray-400"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -413,7 +413,7 @@ function FocusedSection({
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder={`Search ${type.label.toLowerCase()}…`}
-          className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-blue-500 dark:focus:ring-blue-900/30"
+          className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-900/30"
           autoFocus
         />
       </div>

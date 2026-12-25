@@ -60,7 +60,7 @@ export function Toast({
   }
 
   const iconClasses = {
-    default: 'text-gray-400',
+    default: 'text-gray-500',
     success: 'text-green-400',
     warning: 'text-yellow-400',
     danger: 'text-red-400',
@@ -112,7 +112,7 @@ export function Toast({
       {dismissible && onDismiss && (
         <button
           onClick={onDismiss}
-          className="flex-shrink-0 text-gray-400 hover:text-gray-200 transition-colors"
+          className="flex-shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-200 transition-colors"
           aria-label="Dismiss"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

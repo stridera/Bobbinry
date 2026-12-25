@@ -211,7 +211,7 @@ export default function MatrixView({
                             </span>
                           )}
                           {canCreate && (
-                            <span className="text-[10px] text-gray-300 dark:text-gray-600 select-none">+</span>
+                            <span className="text-[10px] text-gray-300 dark:text-gray-400 select-none">+</span>
                           )}
                         </td>
                       )
@@ -226,7 +226,7 @@ export default function MatrixView({
 
         {/* Legend */}
         {entities.length > 0 && (
-          <div className="mt-4 flex items-center gap-4 text-xs text-gray-500">
+          <div className="mt-4 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
             <span>Strength:</span>
             <span className="flex items-center gap-1"><span className="w-3 h-3 bg-blue-200 dark:bg-blue-900/40 rounded" /> Weak</span>
             <span className="flex items-center gap-1"><span className="w-3 h-3 bg-blue-400 dark:bg-blue-700/60 rounded" /> Moderate</span>

@@ -86,7 +86,7 @@ function SocialInput({
         {label}
       </label>
       <div className="relative">
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none">
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none">
           {icon}
         </div>
         <input
@@ -236,7 +236,7 @@ function TwoFactorSection({ apiToken }: { apiToken: string }) {
             <img src={setupData.qrCode} alt="TOTP QR Code" className="w-48 h-48 rounded-lg border border-gray-200 dark:border-gray-600" />
           </div>
           <div className="text-center">
-            <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">Or enter this key manually:</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Or enter this key manually:</p>
             <code className="text-xs font-mono bg-gray-100 dark:bg-gray-900 px-3 py-1 rounded text-gray-700 dark:text-gray-300 select-all">
               {setupData.secret}
             </code>
@@ -565,7 +565,7 @@ export default function SettingsPage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-400 dark:text-gray-500">
+                      <div className="w-full h-full flex items-center justify-center text-gray-500 dark:text-gray-400">
                         <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
@@ -614,9 +614,9 @@ export default function SettingsPage() {
                         className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       />
                       {usernameError ? (
-                        <p className="text-xs text-red-500 dark:text-red-400 mt-1">{usernameError}</p>
+                        <p className="text-xs text-red-600 dark:text-red-400 mt-1">{usernameError}</p>
                       ) : (
-                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Used for your public profile URL</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Used for your public profile URL</p>
                       )}
                     </div>
                     <div>
@@ -660,7 +660,7 @@ export default function SettingsPage() {
                       Website
                     </label>
                     <div className="relative">
-                      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none">
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none">
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
                           <circle cx="12" cy="12" r="10" />
                           <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />

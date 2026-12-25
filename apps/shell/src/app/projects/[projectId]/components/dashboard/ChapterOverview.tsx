@@ -113,10 +113,10 @@ const ROW_TINTS: Record<string, string> = {
 
 const TYPE_COLORS: Record<ContentType, string> = {
   chapter: 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-800',
-  scene: 'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:ring-indigo-800',
+  scene: 'bg-woad-50 text-woad-700 ring-woad-200 dark:bg-woad-900/30 dark:text-woad-300 dark:ring-woad-800',
   prologue: 'bg-purple-50 text-purple-700 ring-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:ring-purple-800',
   epilogue: 'bg-pink-50 text-pink-700 ring-pink-200 dark:bg-pink-900/30 dark:text-pink-300 dark:ring-pink-800',
-  interlude: 'bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-900/30 dark:text-teal-300 dark:ring-teal-800',
+  interlude: 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-800',
   outline: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-800',
   supporting_doc: 'bg-stone-100 text-stone-700 ring-stone-200 dark:bg-stone-800/40 dark:text-stone-300 dark:ring-stone-700',
 }
@@ -143,13 +143,13 @@ const ROW_BUTTON_BASE =
   'whitespace-nowrap text-xs px-2 py-0.5 rounded-md border transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50'
 
 const ROW_BUTTON_VIOLET =
-  'border-violet-200 text-violet-500 dark:border-violet-400/30 dark:text-violet-400/80 ' +
-  'group-hover:border-violet-300 group-hover:text-violet-600 focus-visible:border-violet-300 focus-visible:text-violet-600 ' +
-  'dark:group-hover:border-violet-600 dark:group-hover:text-violet-400 dark:focus-visible:border-violet-600 dark:focus-visible:text-violet-400 ' +
-  'hover:bg-violet-100 hover:border-violet-400 dark:hover:bg-violet-900/50 dark:hover:border-violet-600 dark:hover:text-violet-200'
+  'border-plum-200 text-plum-600 dark:border-plum-400/30 dark:text-plum-400 ' +
+  'group-hover:border-plum-300 group-hover:text-plum-600 focus-visible:border-plum-300 focus-visible:text-plum-600 ' +
+  'dark:group-hover:border-plum-600 dark:group-hover:text-plum-400 dark:focus-visible:border-plum-600 dark:focus-visible:text-plum-400 ' +
+  'hover:bg-plum-100 hover:border-plum-400 dark:hover:bg-plum-900/50 dark:hover:border-plum-600 dark:hover:text-plum-200'
 
 const ROW_BUTTON_BLUE =
-  'border-blue-200 text-blue-500 dark:border-blue-400/30 dark:text-blue-400/80 ' +
+  'border-blue-200 text-blue-600 dark:border-blue-400/30 dark:text-blue-400 ' +
   'group-hover:border-blue-300 group-hover:text-blue-600 focus-visible:border-blue-300 focus-visible:text-blue-600 ' +
   'dark:group-hover:border-blue-600 dark:group-hover:text-blue-400 dark:focus-visible:border-blue-600 dark:focus-visible:text-blue-400 ' +
   'hover:bg-blue-100 hover:border-blue-400 dark:hover:bg-blue-900/50 dark:hover:border-blue-600 dark:hover:text-blue-200'
@@ -664,14 +664,14 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 mb-3 -mt-1">
       <p className="text-[12px] leading-relaxed text-gray-500 dark:text-gray-400">
         <span className="text-gray-700 dark:text-gray-300 font-medium">Manuscript</span>
-        <span className="text-gray-400 dark:text-gray-500"> (counts toward word total)</span>
-        <span className="mx-1.5 text-gray-300 dark:text-gray-600">·</span>
+        <span className="text-gray-500 dark:text-gray-400"> (counts toward word total)</span>
+        <span className="mx-1.5 text-gray-300 dark:text-gray-400">·</span>
         <span className="text-gray-700 dark:text-gray-300 font-medium">Outlines</span>
-        <span className="mx-1.5 text-gray-300 dark:text-gray-600">·</span>
+        <span className="mx-1.5 text-gray-300 dark:text-gray-400">·</span>
         <span className="text-gray-700 dark:text-gray-300 font-medium">Reference</span>
-        <span className="text-gray-400 dark:text-gray-500"> — change a row’s type from the </span>
+        <span className="text-gray-500 dark:text-gray-400"> — change a row’s type from the </span>
         <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded-full text-[10px] ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-800">Chapter</span>
-        <span className="text-gray-400 dark:text-gray-500"> badge.</span>
+        <span className="text-gray-500 dark:text-gray-400"> badge.</span>
       </p>
       {hasBetaAudience && !showingArchived && shareableUnreleased.length > 0 && (
         <button
@@ -680,7 +680,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
           title={allShared
             ? 'Stop sharing unpublished chapters with beta readers.'
             : "Share every unpublished chapter with your beta readers. Everyone else still can't see them."}
-          className="whitespace-nowrap text-xs px-2 py-0.5 rounded-md border transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 border-violet-300 text-violet-600 hover:bg-violet-100 hover:border-violet-400 dark:border-violet-600 dark:text-violet-400 dark:hover:bg-violet-900/50 dark:hover:text-violet-200"
+          className="whitespace-nowrap text-xs px-2 py-0.5 rounded-md border transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 border-plum-300 text-plum-600 hover:bg-plum-100 hover:border-plum-400 dark:border-plum-600 dark:text-plum-400 dark:hover:bg-plum-900/50 dark:hover:text-plum-200"
         >
           {bulkBeta !== null
             ? (bulkBeta === 'share' ? 'Sharing…' : 'Stopping…')
@@ -690,7 +690,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
       </div>
 
       {!dndEnabled && filtered.length > 1 && !showingArchived && !showingTrash && (
-        <p className="text-xs text-gray-400 dark:text-gray-500 mb-2 italic">
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 italic">
           {inBookSort
             ? 'Filter to a single content type to drag-reorder.'
             : 'Sorting only changes this view. Sort by # to drag-reorder.'}
@@ -701,7 +701,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
         <p className="text-xs text-red-600 dark:text-red-400 mb-2">{betaError}</p>
       )}
       {betaResult && (
-        <p className="text-xs text-violet-700 dark:text-violet-300 mb-2">{betaResult}</p>
+        <p className="text-xs text-plum-700 dark:text-plum-300 mb-2">{betaResult}</p>
       )}
 
       {!showingTrash && filtered.length === 0 ? (
@@ -723,7 +723,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
           ) : (
             <table className="w-full text-sm border-separate border-spacing-0">
               <thead>
-                <tr className="border-b border-gray-200 dark:border-gray-700 text-[11px] uppercase tracking-wider text-gray-400 dark:text-gray-500 font-medium">
+                <tr className="border-b border-gray-200 dark:border-gray-700 text-[11px] uppercase tracking-wider text-gray-500 dark:text-gray-400 font-medium">
                   <th className="py-2.5 pl-1 pr-1 w-9 align-middle border-b border-gray-200 dark:border-gray-700">
                     <span className="flex items-center justify-center">
                       <Checkbox
@@ -784,7 +784,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
         <div className="overflow-x-auto -mx-6 px-6">
           <table className="w-full text-sm border-separate border-spacing-0">
             <thead>
-              <tr className="text-[11px] uppercase tracking-wider text-gray-400 dark:text-gray-500 font-medium">
+              <tr className="text-[11px] uppercase tracking-wider text-gray-500 dark:text-gray-400 font-medium">
                 <th className={`${TH} w-px pl-1 pr-0.5`}>
                   <span className="flex items-center justify-center">
                     <Checkbox
@@ -913,14 +913,14 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                       onClick={() => runBulkBeta(true)}
                       disabled={bulkAction !== null || bulkBeta !== null}
                       title="Beta readers can read these chapters before they're published. Everyone else can't see them."
-                      className="cursor-pointer disabled:cursor-default text-xs bg-violet-600 hover:bg-violet-500 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
+                      className="cursor-pointer disabled:cursor-default text-xs bg-plum-600 hover:bg-plum-500 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
                     >
                       {bulkBeta === 'share' ? 'Sharing…' : 'Share with beta'}
                     </button>
                     <button
                       onClick={() => runBulkBeta(false)}
                       disabled={bulkAction !== null || bulkBeta !== null}
-                      className="cursor-pointer disabled:cursor-default text-xs bg-violet-700/70 hover:bg-violet-600 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
+                      className="cursor-pointer disabled:cursor-default text-xs bg-plum-700/70 hover:bg-plum-600 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
                     >
                       {bulkBeta === 'unshare' ? 'Stopping…' : 'Stop beta sharing'}
                     </button>
@@ -1040,7 +1040,7 @@ function ChapterRow({
           disabled={!dndEnabled}
           aria-label="Drag to reorder"
           title={dndEnabled ? 'Drag to reorder' : 'Sort by # and filter to a single content type to enable reordering'}
-          className={`flex items-center justify-center p-0.5 -m-0.5 rounded text-gray-300 dark:text-gray-600 transition-all ${dndEnabled ? 'cursor-grab opacity-50 group-hover:opacity-100 hover:text-gray-600 dark:hover:text-gray-300 active:cursor-grabbing' : 'opacity-20 cursor-not-allowed'}`}
+          className={`flex items-center justify-center p-0.5 -m-0.5 rounded text-gray-300 dark:text-gray-400 transition-all ${dndEnabled ? 'cursor-grab opacity-50 group-hover:opacity-100 hover:text-gray-800 dark:hover:text-gray-200 active:cursor-grabbing' : 'opacity-20 cursor-not-allowed'}`}
         >
           <svg className="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <circle cx="5" cy="3" r="1.3" />
@@ -1052,7 +1052,7 @@ function ChapterRow({
           </svg>
         </button>
       </td>
-      <td className="py-3 px-2 align-middle w-px text-right text-gray-400 dark:text-gray-500 tabular-nums">{bookNumber}</td>
+      <td className="py-3 px-2 align-middle w-px text-right text-gray-500 dark:text-gray-400 tabular-nums">{bookNumber}</td>
       <td className="py-3 px-2 align-middle w-full min-w-[180px] max-w-0 font-medium">
         <Link
           href={`/projects/${projectId}/manuscript/content/${chapter.id}`}
@@ -1062,7 +1062,7 @@ function ChapterRow({
           {chapter.title}
         </Link>
         {chapter.folderPath && (
-          <div className="truncate text-[11px] font-normal text-gray-400 dark:text-gray-500" title={chapter.folderPath}>{chapter.folderPath}</div>
+          <div className="truncate text-[11px] font-normal text-gray-500 dark:text-gray-400" title={chapter.folderPath}>{chapter.folderPath}</div>
         )}
       </td>
       <td className="py-3 px-2 align-middle w-px whitespace-nowrap relative">
@@ -1089,7 +1089,7 @@ function ChapterRow({
                   className={`block w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-default ${t === chapter.contentType ? 'font-semibold text-gray-900 dark:text-gray-100' : 'text-gray-700 dark:text-gray-300'}`}
                 >
                   {CONTENT_TYPE_LABELS[t]}
-                  {t === chapter.contentType && <span className="ml-1 text-blue-500">✓</span>}
+                  {t === chapter.contentType && <span className="ml-1 text-blue-600">✓</span>}
                 </button>
               ))}
             </div>
@@ -1099,13 +1099,13 @@ function ChapterRow({
       <td className="py-3 px-2 align-middle w-px whitespace-nowrap text-right tabular-nums">
         {chapter.wordCount > 0 ? (
           <span
-            className={countsForWords ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400 dark:text-gray-500 italic'}
+            className={countsForWords ? 'text-gray-700 dark:text-gray-300' : 'text-gray-500 dark:text-gray-400 italic'}
             title={countsForWords ? undefined : 'Not in manuscript total'}
           >
             {chapter.wordCount.toLocaleString()}
           </span>
         ) : (
-          <span className="text-gray-300 dark:text-gray-600">·</span>
+          <span className="text-gray-300 dark:text-gray-400">·</span>
         )}
       </td>
       <td className="py-3 pl-4 pr-1 align-middle w-px whitespace-nowrap">
@@ -1127,7 +1127,7 @@ function ChapterRow({
           )}
           {betaShared && (
             <span
-              className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
+              className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-plum-100 text-plum-700 dark:bg-plum-900/40 dark:text-plum-300"
               title="Shared with beta readers"
             >
               Beta
@@ -1165,10 +1165,10 @@ function ChapterRow({
       {showEngagement && (
         <>
           <td className="py-3 px-2 align-middle w-px text-xs text-gray-500 dark:text-gray-400 tabular-nums whitespace-nowrap">
-            {publishedAt ? new Date(publishedAt).toLocaleDateString() : <span className="text-gray-300 dark:text-gray-600">·</span>}
+            {publishedAt ? new Date(publishedAt).toLocaleDateString() : <span className="text-gray-300 dark:text-gray-400">·</span>}
           </td>
           <td className="py-3 px-2 align-middle w-px text-right text-gray-600 dark:text-gray-400 tabular-nums">
-            {chapter.reactionCount > 0 ? chapter.reactionCount.toLocaleString() : <span className="text-gray-300 dark:text-gray-600">·</span>}
+            {chapter.reactionCount > 0 ? chapter.reactionCount.toLocaleString() : <span className="text-gray-300 dark:text-gray-400">·</span>}
           </td>
           <td className="py-3 px-2 align-middle w-px text-right tabular-nums">
             {chapter.commentCount > 0 && readerUrl ? (
@@ -1178,7 +1178,7 @@ function ChapterRow({
             ) : chapter.commentCount > 0 ? (
               <span className="text-gray-600 dark:text-gray-400">{chapter.commentCount.toLocaleString()}</span>
             ) : (
-              <span className="text-gray-300 dark:text-gray-600">·</span>
+              <span className="text-gray-300 dark:text-gray-400">·</span>
             )}
           </td>
           <td className="py-3 px-2 align-middle w-px text-right tabular-nums">
@@ -1187,7 +1187,7 @@ function ChapterRow({
                 {chapter.annotationCount.toLocaleString()}
               </Link>
             ) : (
-              <span className="text-gray-300 dark:text-gray-600">·</span>
+              <span className="text-gray-300 dark:text-gray-400">·</span>
             )}
           </td>
         </>
@@ -1311,7 +1311,7 @@ function SortHeader({
       <span
         aria-label={hint}
         title={hint}
-        className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-gray-300 dark:border-gray-600 text-[9px] font-semibold text-gray-400 dark:text-gray-500 hover:text-gray-700 hover:border-gray-500 dark:hover:text-gray-200 dark:hover:border-gray-400 cursor-help transition-colors ${alignRight ? 'absolute left-full ml-0.5' : ''}`}
+        className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-gray-300 dark:border-gray-600 text-[9px] font-semibold text-gray-500 dark:text-gray-400 hover:text-gray-700 hover:border-gray-500 dark:hover:text-gray-200 dark:hover:border-gray-400 cursor-help transition-colors ${alignRight ? 'absolute left-full ml-0.5' : ''}`}
       >
         i
       </span>

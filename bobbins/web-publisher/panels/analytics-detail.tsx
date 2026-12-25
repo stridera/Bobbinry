@@ -76,11 +76,11 @@ function HorizontalBar({ value, max, color, label, count }: {
 
 function DeviceBar({ devices }: { devices: Record<string, number> }) {
   const total = Object.values(devices).reduce((s, c) => s + c, 0)
-  if (total === 0) return <p className="text-xs text-gray-400 dark:text-gray-500">No data yet</p>
+  if (total === 0) return <p className="text-xs text-gray-500 dark:text-gray-400">No data yet</p>
 
   const colors: Record<string, string> = {
     desktop: 'bg-blue-400 dark:bg-blue-500',
-    mobile: 'bg-teal-400 dark:bg-teal-500',
+    mobile: 'bg-blue-400 dark:bg-blue-500',
     tablet: 'bg-amber-400 dark:bg-amber-500',
     unknown: 'bg-gray-300 dark:bg-gray-600',
   }
@@ -212,7 +212,7 @@ export default function AnalyticsDetailPanel(props: AnalyticsDetailProps) {
       <div className="flex items-center justify-between gap-3">
         <PanelSectionTitle>Chapter Analytics</PanelSectionTitle>
         {publishedDate && (
-          <PanelPill className="bg-transparent px-0 text-gray-400 dark:bg-transparent dark:text-gray-500">
+          <PanelPill className="bg-transparent px-0 text-gray-500 dark:bg-transparent dark:text-gray-400">
             Published {publishedDate}
           </PanelPill>
         )}
@@ -285,7 +285,7 @@ export default function AnalyticsDetailPanel(props: AnalyticsDetailProps) {
                 <span className="text-xs text-gray-700 dark:text-gray-300 truncate">
                   {r.referrer}
                 </span>
-                <span className="text-[11px] text-gray-400 dark:text-gray-500 tabular-nums ml-2 flex-shrink-0">
+                <span className="text-[11px] text-gray-500 dark:text-gray-400 tabular-nums ml-2 flex-shrink-0">
                   {r.count}
                 </span>
               </div>

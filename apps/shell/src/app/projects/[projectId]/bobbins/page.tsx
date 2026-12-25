@@ -325,7 +325,7 @@ function BobbinsContent() {
                         <span className={`text-xs px-2 py-1 rounded font-medium ${
                           (bobbin as any).installedScope === 'collection'
                             ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                            : 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300'
+                            : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
                         }`}>
                           {(bobbin as any).installedScope === 'collection' ? 'Series' : 'Global'}
                         </span>
@@ -436,12 +436,12 @@ function BobbinsContent() {
                     ))
                   ) : collectionsLoaded ? (
                     <div className="p-3 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 text-center">
-                      <div className="text-sm text-gray-400 dark:text-gray-500">
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
                         No series found. Create a series on the dashboard to install bobbins across projects.
                       </div>
                     </div>
                   ) : (
-                    <div className="p-3 text-center text-sm text-gray-400 dark:text-gray-500">
+                    <div className="p-3 text-center text-sm text-gray-500 dark:text-gray-400">
                       Loading series...
                     </div>
                   )}
@@ -452,11 +452,11 @@ function BobbinsContent() {
               {((scopePickerBobbin as any).scopes as BobbinScope[] || ['project']).includes('global') && (
                 <button
                   onClick={() => installToScope(scopePickerBobbin, 'global')}
-                  className="w-full text-left p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-teal-400 dark:hover:border-teal-500 hover:bg-teal-50 dark:hover:bg-teal-900/10 transition-colors"
+                  className="w-full text-left p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/10 transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-gray-900 dark:text-gray-100">All projects</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300 font-medium">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 font-medium">
                       global
                     </span>
                   </div>

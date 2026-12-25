@@ -253,7 +253,7 @@ export default function TimelineView({
                       <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">{t.description}</p>
                     )}
                     {t.scale && (
-                      <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">{t.scale}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{t.scale}</p>
                     )}
                   </div>
                 </div>
@@ -302,7 +302,7 @@ export default function TimelineView({
             {timeline?.description && (
               <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{timeline.description}</p>
             )}
-            <p className="text-sm text-gray-500 mt-1">{events.length} event{events.length !== 1 ? 's' : ''}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{events.length} event{events.length !== 1 ? 's' : ''}</p>
           </div>
           <button
             onClick={createEvent}
@@ -352,7 +352,7 @@ export default function TimelineView({
                           {event.date_label}
                         </span>
                         {event.duration_label && (
-                          <span className="text-xs text-gray-500">{event.duration_label}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">{event.duration_label}</span>
                         )}
                       </div>
                       <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
@@ -376,7 +376,7 @@ export default function TimelineView({
                     </div>
                     <button
                       onClick={(e) => handleDeleteEvent(e, event.id)}
-                      className="text-gray-400 hover:text-red-500 text-sm ml-2 flex-shrink-0"
+                      className="text-gray-500 dark:text-gray-400 hover:text-red-500 text-sm ml-2 flex-shrink-0"
                       title="Delete event"
                     >
                       ×

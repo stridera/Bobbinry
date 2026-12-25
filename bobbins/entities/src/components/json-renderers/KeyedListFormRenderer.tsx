@@ -103,7 +103,7 @@ export function KeyedListFormRenderer({ schema, value, onChange }: KeyedListForm
               className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-800 cursor-pointer"
               onClick={() => setExpandedKey(isExpanded ? null : groupKey)}
             >
-              <span className="text-xs text-gray-400">{isExpanded ? '▼' : '▶'}</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">{isExpanded ? '▼' : '▶'}</span>
               <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                 {keyLabel}
               </span>
@@ -114,7 +114,7 @@ export function KeyedListFormRenderer({ schema, value, onChange }: KeyedListForm
                 onClick={(e) => e.stopPropagation()}
                 className="w-20 px-2 py-0.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100"
               />
-              <span className="flex-1 text-xs text-gray-400">
+              <span className="flex-1 text-xs text-gray-500 dark:text-gray-400">
                 {items.length} {items.length === 1 ? itemLabel.toLowerCase() : `${itemLabel.toLowerCase()}s`}
               </span>
               <button

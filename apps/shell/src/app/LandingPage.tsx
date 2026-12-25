@@ -275,15 +275,15 @@ export function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-gray-200 dark:border-gray-800 py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span className="font-display text-sm font-semibold text-gray-400 dark:text-gray-500">
+          <span className="font-display text-sm font-semibold text-gray-500 dark:text-gray-400">
             Bobbinry
           </span>
-          <div className="flex items-center gap-6 text-sm text-gray-400 dark:text-gray-500">
-            <Link href="/explore" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">Explore</Link>
-            <Link href="/bobbins" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">Bobbins</Link>
-            <Link href="/docs" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">Developers</Link>
-            <Link href="/ai-policy" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">AI Policy</Link>
-            <Link href="/login" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">Sign In</Link>
+          <div className="flex items-center gap-6 text-sm text-gray-500 dark:text-gray-400">
+            <Link href="/explore" className="hover:text-gray-800 dark:hover:text-gray-200 transition-colors">Explore</Link>
+            <Link href="/bobbins" className="hover:text-gray-800 dark:hover:text-gray-200 transition-colors">Bobbins</Link>
+            <Link href="/docs" className="hover:text-gray-800 dark:hover:text-gray-200 transition-colors">Developers</Link>
+            <Link href="/ai-policy" className="hover:text-gray-800 dark:hover:text-gray-200 transition-colors">AI Policy</Link>
+            <Link href="/login" className="hover:text-gray-800 dark:hover:text-gray-200 transition-colors">Sign In</Link>
           </div>
         </div>
       </footer>

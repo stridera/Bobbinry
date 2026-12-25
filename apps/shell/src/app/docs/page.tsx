@@ -204,7 +204,7 @@ ui:
               </tbody>
             </table>
           </div>
-          <p className="text-gray-500 dark:text-gray-500 text-sm mt-3">
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-3">
             For cross-bobbin coordination, prefer the SDK helpers such as <code className="text-sm bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">useMessageBus()</code> and <code className="text-sm bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">sdk.messageBus.send()</code>.
           </p>
         </section>
@@ -364,7 +364,7 @@ export default function NotesView({ sdk, projectId }: {
               >
                 {link.label}
                 <svg
-                  className="w-4 h-4 text-gray-400 dark:text-gray-500 group-hover:text-blue-500 transition-colors"
+                  className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-blue-500 transition-colors"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -375,7 +375,7 @@ export default function NotesView({ sdk, projectId }: {
             ))}
             <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg px-4 py-3">
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Study these bobbins:</p>
-              <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">bobbins/manuscript/</code>{' '}
                 <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">bobbins/corkboard/</code>{' '}
                 <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">bobbins/dictionary-panel/</code>
@@ -387,15 +387,15 @@ export default function NotesView({ sdk, projectId }: {
 
       {/* Footer */}
       <footer className="border-t border-gray-200 dark:border-gray-800 py-6">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 flex items-center justify-between text-sm text-gray-400 dark:text-gray-500">
-          <Link href="/" className="font-display font-semibold hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
+          <Link href="/" className="font-display font-semibold hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
             Bobbinry
           </Link>
           <a
             href={GITHUB_REPO}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+            className="hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
           >
             GitHub
           </a>

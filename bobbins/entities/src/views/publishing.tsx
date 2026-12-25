@@ -506,7 +506,7 @@ export default function PublishingView({ projectId, sdk }: PublishingViewProps) 
                   className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[11px] text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
                   title={t.description ?? undefined}
                 >
-                  <span className="font-mono text-gray-400 dark:text-gray-500">T{t.tierLevel}</span>
+                  <span className="font-mono text-gray-500 dark:text-gray-400">T{t.tierLevel}</span>
                   <span>{t.name}</span>
                 </span>
               ))}
@@ -617,7 +617,7 @@ export default function PublishingView({ projectId, sdk }: PublishingViewProps) 
                                     <div className="mb-2 flex items-center gap-2">
                                       <div className="relative flex-1">
                                         <svg
-                                          className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 dark:text-gray-500"
+                                          className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500 dark:text-gray-400"
                                           fill="none"
                                           stroke="currentColor"
                                           viewBox="0 0 24 24"
@@ -639,7 +639,7 @@ export default function PublishingView({ projectId, sdk }: PublishingViewProps) 
                                             }))
                                           }
                                           placeholder={`Search ${list.length} ${t.label.toLowerCase()}…`}
-                                          className="w-full rounded-md border border-gray-200 bg-white py-1.5 pl-7 pr-2 text-xs text-gray-800 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:placeholder:text-gray-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/30"
+                                          className="w-full rounded-md border border-gray-200 bg-white py-1.5 pl-7 pr-2 text-xs text-gray-800 placeholder:text-gray-500 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:placeholder:text-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500/30"
                                         />
                                       </div>
                                       {q && (
@@ -969,7 +969,7 @@ function DragHandle({
   small?: boolean
 }) {
   const size = small ? 'h-4 w-4' : 'h-5 w-5'
-  const baseClass = `${size} flex-shrink-0 text-gray-400 dark:text-gray-500 transition-colors`
+  const baseClass = `${size} flex-shrink-0 text-gray-500 dark:text-gray-400 transition-colors`
 
   if (disabled) {
     return (
@@ -988,7 +988,7 @@ function DragHandle({
       type="button"
       {...attributes}
       {...listeners}
-      className={`${baseClass} cursor-grab hover:text-gray-600 dark:hover:text-gray-300 active:cursor-grabbing`}
+      className={`${baseClass} cursor-grab hover:text-gray-800 dark:hover:text-gray-200 active:cursor-grabbing`}
       aria-label="Drag to reorder"
     >
       <GripIcon />

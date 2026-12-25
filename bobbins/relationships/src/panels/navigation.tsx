@@ -151,7 +151,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
               onClick={() => openGraph()}
               className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-gray-800 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
             >
-              <svg className="h-4 w-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="h-4 w-4 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01M7 7l10 10M17 7L7 17" />
               </svg>
               Graph view
@@ -160,7 +160,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
               onClick={openMatrix}
               className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-gray-800 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
             >
-              <svg className="h-4 w-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="h-4 w-4 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6h16M4 12h16M4 18h16M8 4v16M16 4v16" />
               </svg>
               Matrix view

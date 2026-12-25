@@ -117,12 +117,12 @@ export function FreeformKeyValueEditor({ value, onChange }: FreeformKeyValueEdit
           spellCheck={false}
         />
         {jsonError && (
-          <p className="text-xs text-red-500">{jsonError}</p>
+          <p className="text-xs text-red-600">{jsonError}</p>
         )}
         <button
           type="button"
           onClick={handleToggleRawJson}
-          className="text-xs text-blue-500 hover:text-blue-600 cursor-pointer"
+          className="text-xs text-blue-600 hover:text-blue-600 cursor-pointer"
         >
           Switch to key-value editor
         </button>
@@ -172,7 +172,7 @@ export function FreeformKeyValueEditor({ value, onChange }: FreeformKeyValueEdit
         <button
           type="button"
           onClick={handleToggleRawJson}
-          className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer"
+          className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 cursor-pointer"
         >
           Edit as JSON
         </button>

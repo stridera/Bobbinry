@@ -372,7 +372,7 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <p className="text-sm text-gray-400 dark:text-gray-500 animate-pulse">Loading...</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 animate-pulse">Loading...</p>
       </div>
     )
   }
@@ -380,7 +380,7 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
   if (!entityId || entityType !== 'content') {
     return (
       <div className="h-full flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <p className="font-display text-xl text-gray-300 dark:text-gray-600 italic">
+        <p className="font-display text-xl text-gray-300 dark:text-gray-400 italic">
           Select a scene to begin writing
         </p>
       </div>
@@ -497,7 +497,7 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
       <div className={`absolute bottom-3 right-4 flex items-center gap-3 text-xs transition-opacity duration-300 ${focusMode ? 'opacity-20 hover:opacity-50' : 'opacity-60 hover:opacity-100'}`}>
         <SaveIndicator status={saveStatus} focusMode={false} />
         <span
-          className={countsForWords ? 'text-gray-400 dark:text-gray-500' : 'text-gray-300 dark:text-gray-600 italic'}
+          className={countsForWords ? 'text-gray-500 dark:text-gray-400' : 'text-gray-300 dark:text-gray-400 italic'}
           title={countsForWords ? undefined : 'Not in manuscript total'}
         >
           {wordCount.toLocaleString()} words

@@ -471,7 +471,7 @@ export default function LibraryPage() {
               className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === tab.id
                   ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               {tab.label}
@@ -512,9 +512,9 @@ export default function LibraryPage() {
                               style={{ width: `${item.lastPositionPercent}%` }}
                             />
                           </div>
-                          <p className="text-xs text-gray-400 mt-0.5 text-right">{item.lastPositionPercent}%</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 text-right">{item.lastPositionPercent}%</p>
                         </div>
-                        <span className="text-xs text-gray-400">{formatTimeAgo(item.startedAt)}</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{formatTimeAgo(item.startedAt)}</span>
                       </div>
                     )
 
@@ -589,7 +589,7 @@ export default function LibraryPage() {
                     const publicAt = [item.publicReleaseDate, item.publishedAt]
                       .find(d => d && new Date(d).getTime() > nowMs)
                     const timestamp = item.publishedAt && (
-                      <span className="text-xs text-gray-400 flex-shrink-0">
+                      <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
                         {publicAt ? formatPublicIn(publicAt) : formatTimeAgo(item.publishedAt)}
                       </span>
                     )
@@ -706,7 +706,7 @@ export default function LibraryPage() {
             {followingError && (
               <div role="alert" className="p-3 rounded text-sm bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 flex items-center justify-between">
                 <span>{followingError}</span>
-                <button onClick={() => setFollowingError(null)} className="ml-3 text-red-500 hover:text-red-700 dark:hover:text-red-200" aria-label="Dismiss">
+                <button onClick={() => setFollowingError(null)} className="ml-3 text-red-600 hover:text-red-700 dark:hover:text-red-200" aria-label="Dismiss">
                   &times;
                 </button>
               </div>
@@ -874,7 +874,7 @@ export default function LibraryPage() {
                         : 'No chapters available yet'}
                     </p>
                     {!readerHref && (
-                      <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                         The author hasn&rsquo;t set up a reader link for this project yet.
                       </p>
                     )}
@@ -1022,7 +1022,7 @@ export default function LibraryPage() {
                       </button>
                       <button
                         onClick={() => removeBobbin(bobbin)}
-                        className="text-xs text-red-500 hover:underline"
+                        className="text-xs text-red-600 hover:underline"
                       >
                         Remove
                       </button>

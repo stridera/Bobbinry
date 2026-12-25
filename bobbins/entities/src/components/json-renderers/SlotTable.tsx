@@ -183,7 +183,7 @@ export function SlotTable({ field, value, onChange, readonly = false, showLabel 
                     onClick={() => clearOrRemove(index)}
                     aria-label={isLast ? `Remove ${label}` : `Clear ${label}`}
                     title={isLast ? `Remove ${label}` : `Clear ${label} (later slots keep their numbers)`}
-                    className="ml-auto cursor-pointer rounded px-2 py-1 text-sm text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
+                    className="ml-auto cursor-pointer rounded px-2 py-1 text-sm text-gray-500 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
                   >
                     &times;
                   </button>

@@ -12,7 +12,7 @@ export function HintTip({ children, width = 'w-56' }: { children: React.ReactNod
         tabIndex={0}
         role="img"
         aria-label="More info"
-        className="cursor-help text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 focus:outline-none focus:text-gray-600 dark:focus:text-gray-300 transition-colors"
+        className="cursor-help text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 focus:outline-none focus:text-gray-600 dark:focus:text-gray-300 transition-colors"
       >
         <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path

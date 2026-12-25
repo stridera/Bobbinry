@@ -170,15 +170,15 @@ export default function DashboardView({
             <div className="text-sm text-gray-600 dark:text-gray-400">Day Streak</div>
           </div>
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-            <div className="text-3xl font-bold text-purple-500">{streak?.longest_streak || 0}</div>
+            <div className="text-3xl font-bold text-purple-600">{streak?.longest_streak || 0}</div>
             <div className="text-sm text-gray-600 dark:text-gray-400">Best Streak</div>
           </div>
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-            <div className="text-3xl font-bold text-blue-500">{totalWords.toLocaleString()}</div>
+            <div className="text-3xl font-bold text-blue-600">{totalWords.toLocaleString()}</div>
             <div className="text-sm text-gray-600 dark:text-gray-400">Total Words</div>
           </div>
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-            <div className="text-3xl font-bold text-green-500">{totalSessions}</div>
+            <div className="text-3xl font-bold text-green-600">{totalSessions}</div>
             <div className="text-sm text-gray-600 dark:text-gray-400">Sessions</div>
           </div>
         </div>
@@ -245,7 +245,7 @@ export default function DashboardView({
                   className="bg-white dark:bg-gray-800 border border-green-200 dark:border-green-800 rounded-lg p-3 cursor-pointer hover:shadow-md transition-shadow flex items-center justify-between"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-green-500">✓</span>
+                    <span className="text-green-600">✓</span>
                     <span className="text-gray-900 dark:text-gray-100">{goal.name}</span>
                   </div>
                   <span className="text-sm text-gray-500 dark:text-gray-400">

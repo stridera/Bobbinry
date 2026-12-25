@@ -132,7 +132,7 @@ export function ProjectCard({ project, collections, currentCollectionId, searchQ
                 </p>
               )}
 
-              <div className="flex items-center gap-4 mt-2.5 text-xs text-gray-400 dark:text-gray-500">
+              <div className="flex items-center gap-4 mt-2.5 text-xs text-gray-500 dark:text-gray-400">
                 <span>Updated {formatDistanceToNow(new Date(project.updatedAt), { addSuffix: true })}</span>
               </div>
             </div>
@@ -156,7 +156,7 @@ export function ProjectCard({ project, collections, currentCollectionId, searchQ
               <button
                 ref={buttonRef}
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                className="p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                 aria-label="Project actions"
               >
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -184,7 +184,7 @@ export function ProjectCard({ project, collections, currentCollectionId, searchQ
             title={project.id}
           >
             <span>{copied ? 'Copied!' : 'Copy Project ID'}</span>
-            <code className="text-xs text-gray-400 dark:text-gray-500 truncate max-w-[10rem]">{project.id.slice(0, 8)}…</code>
+            <code className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[10rem]">{project.id.slice(0, 8)}…</code>
           </button>
 
           {hasCollectionItems && (
@@ -194,7 +194,7 @@ export function ProjectCard({ project, collections, currentCollectionId, searchQ
           {/* Add to Collection — inline list */}
           {collections && collections.length > 0 && (
             <>
-              <div className="px-3 py-1.5 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+              <div className="px-3 py-1.5 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Add to Collection
               </div>
               <div className="max-h-48 overflow-y-auto">

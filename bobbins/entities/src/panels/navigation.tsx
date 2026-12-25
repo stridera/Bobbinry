@@ -330,7 +330,7 @@ export default function NavigationView({ context }: NavigationViewProps) {
         </div>
         {entityTypes.length > 0 && (
           <div className="relative">
-            <svg className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 dark:text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden>
+            <svg className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500 dark:text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden>
               <circle cx="11" cy="11" r="7" />
               <path d="M21 21l-4.4-4.4" />
             </svg>
@@ -340,13 +340,13 @@ export default function NavigationView({ context }: NavigationViewProps) {
               onChange={(e) => setFilterQuery(e.target.value)}
               placeholder="Filter entities…"
               aria-label="Filter entities"
-              className="w-full rounded-md border border-gray-200 bg-white py-1 pl-7 pr-7 text-xs text-gray-700 placeholder-gray-400 outline-none focus:border-blue-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500 dark:focus:border-blue-500"
+              className="w-full rounded-md border border-gray-200 bg-white py-1 pl-7 pr-7 text-xs text-gray-700 placeholder-gray-500 outline-none focus:border-blue-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-400 dark:focus:border-blue-500"
             />
             {filterQuery && (
               <button
                 onClick={() => setFilterQuery('')}
                 title="Clear filter"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               >
                 <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
                   <path d="M6 6l12 12M18 6L6 18" />
@@ -358,7 +358,7 @@ export default function NavigationView({ context }: NavigationViewProps) {
         {filterQuery.trim() ? (
           <PanelCard className="px-0 py-0.5">
             {filterStillLoading && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-400 dark:text-gray-500">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400">
                 <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -367,7 +367,7 @@ export default function NavigationView({ context }: NavigationViewProps) {
               </div>
             )}
             {filterMatches.length === 0 && !filterStillLoading ? (
-              <div className="px-3 py-2 text-xs text-gray-400 dark:text-gray-500">
+              <div className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
                 No matches for &ldquo;{filterQuery.trim()}&rdquo;
               </div>
             ) : (
@@ -380,7 +380,7 @@ export default function NavigationView({ context }: NavigationViewProps) {
                   <span className="text-sm flex-shrink-0">{type.icon}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-gray-700 dark:text-gray-300">{entity.name || 'Untitled'}</span>
-                    <span className="block truncate text-[10px] text-gray-400 dark:text-gray-500">{type.label}</span>
+                    <span className="block truncate text-[10px] text-gray-500 dark:text-gray-400">{type.label}</span>
                   </span>
                 </div>
               ))
@@ -417,14 +417,14 @@ export default function NavigationView({ context }: NavigationViewProps) {
                   onClick={() => toggleType(typeId)}
                 >
                   <svg
-                    className={`w-3 h-3 flex-shrink-0 text-gray-400 dark:text-gray-500 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
+                    className={`w-3 h-3 flex-shrink-0 text-gray-500 dark:text-gray-400 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
                     fill="none" stroke="currentColor" viewBox="0 0 24 24"
                   >
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
                   </svg>
                   <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-md bg-gray-100 dark:bg-gray-700/50 text-sm">{type.icon}</span>
                   <span className="flex-1 font-medium text-gray-800 dark:text-gray-200 truncate text-[13px]">{type.label}</span>
-                  <span className="text-[10px] tabular-nums text-gray-400 dark:text-gray-500 mr-0.5">{count}</span>
+                  <span className="text-[10px] tabular-nums text-gray-500 dark:text-gray-400 mr-0.5">{count}</span>
                   <PanelIconButton
                     onClick={(e) => { e.stopPropagation(); handleNewEntity(type) }}
                     title={`New ${type.label}`}
@@ -440,7 +440,7 @@ export default function NavigationView({ context }: NavigationViewProps) {
                 {isExpanded && (
                   <div className="pb-1">
                     {isLoadingType ? (
-                      <div className="py-1.5 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1.5" style={{ paddingLeft: '36px' }}>
+                      <div className="py-1.5 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5" style={{ paddingLeft: '36px' }}>
                         <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -452,10 +452,10 @@ export default function NavigationView({ context }: NavigationViewProps) {
                         className="py-1.5 flex items-center gap-1"
                         style={{ paddingLeft: '36px' }}
                       >
-                        <span className="text-xs text-gray-400 dark:text-gray-500 italic">Empty</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 italic">Empty</span>
                         <button
                           onClick={() => handleNewEntity(type)}
-                          className="text-[11px] text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
+                          className="text-[11px] text-blue-600 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
                         >
                           + Add first
                         </button>

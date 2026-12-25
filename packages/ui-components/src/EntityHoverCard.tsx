@@ -245,7 +245,7 @@ export function EntityHoverCard() {
                 {entry.name}
               </span>
             </div>
-            <div className="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500 mt-0.5">
+            <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400 mt-0.5">
               {entry.typeLabel}
             </div>
             {hover.locked ? (
@@ -265,7 +265,7 @@ export function EntityHoverCard() {
                 className={`text-xs leading-relaxed mt-1.5 ${
                   summary
                     ? 'text-gray-600 dark:text-gray-300'
-                    : 'text-gray-400 dark:text-gray-500 italic'
+                    : 'text-gray-500 dark:text-gray-400 italic'
                 }`}
                 style={{
                   display: '-webkit-box',
@@ -280,7 +280,7 @@ export function EntityHoverCard() {
           </div>
         </div>
         {extraCount > 0 && (
-          <div className="text-[11px] text-gray-400 dark:text-gray-500 mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+          <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
             +{extraCount} other {extraCount === 1 ? 'entity shares' : 'entities share'} this name —
             click to choose
           </div>

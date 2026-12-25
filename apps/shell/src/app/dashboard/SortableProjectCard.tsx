@@ -106,7 +106,7 @@ export function SortableProjectCard({ project, searchQuery, onRemoveFromCollecti
         <button
           {...attributes}
           {...listeners}
-          className="cursor-grab active:cursor-grabbing text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 transition-colors p-1"
+          className="cursor-grab active:cursor-grabbing text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors p-1"
           aria-label="Drag to reorder"
         >
           <svg
@@ -168,7 +168,7 @@ export function SortableProjectCard({ project, searchQuery, onRemoveFromCollecti
                 </p>
               )}
 
-              <div className="flex items-center gap-4 mt-2.5 text-xs text-gray-400 dark:text-gray-500">
+              <div className="flex items-center gap-4 mt-2.5 text-xs text-gray-500 dark:text-gray-400">
                 <span>
                   Updated {formatDistanceToNow(new Date(project.updatedAt), { addSuffix: true })}
                 </span>
@@ -194,7 +194,7 @@ export function SortableProjectCard({ project, searchQuery, onRemoveFromCollecti
               <button
                 ref={buttonRef}
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                className="p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                 aria-label="Project actions"
               >
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -220,7 +220,7 @@ export function SortableProjectCard({ project, searchQuery, onRemoveFromCollecti
             title={project.id}
           >
             <span>{copied ? 'Copied!' : 'Copy Project ID'}</span>
-            <code className="text-xs text-gray-400 dark:text-gray-500 truncate max-w-[10rem]">{project.id.slice(0, 8)}…</code>
+            <code className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[10rem]">{project.id.slice(0, 8)}…</code>
           </button>
 
           {onRemoveFromCollection && (

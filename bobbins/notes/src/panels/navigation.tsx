@@ -310,7 +310,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
         >
           {hasChildren ? (
             <span
-              className="text-gray-400 text-xs w-3 flex-shrink-0 hover:text-gray-700 dark:hover:text-gray-200"
+              className="text-gray-500 dark:text-gray-400 text-xs w-3 flex-shrink-0 hover:text-gray-700 dark:hover:text-gray-200"
               onClick={(e) => { e.stopPropagation(); toggleFolder(folder.id) }}
             >
               {isExpanded ? '▼' : '▶'}
@@ -318,7 +318,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
           ) : (
             <span className="w-3 flex-shrink-0" />
           )}
-          <span className="max-w-16 flex-shrink-0 truncate text-[11px] uppercase tracking-[0.14em] text-gray-400 dark:text-gray-500">{icon}</span>
+          <span className="max-w-16 flex-shrink-0 truncate text-[11px] uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">{icon}</span>
           {isEditing ? (
             <input
               type="text"
@@ -339,7 +339,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
           )}
           <button
             onClick={(e) => { e.stopPropagation(); handleDeleteFolder(folder.id) }}
-            className="flex-shrink-0 text-gray-400 opacity-0 transition-opacity hover:text-red-500 group-hover:opacity-100 dark:text-gray-500 dark:hover:text-red-400"
+            className="flex-shrink-0 text-gray-500 opacity-0 transition-opacity hover:text-red-500 group-hover:opacity-100 dark:text-gray-400 dark:hover:text-red-400"
             title="Delete folder"
           >
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

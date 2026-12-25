@@ -119,7 +119,7 @@ export function SearchReplaceModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
             aria-label="Close"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -198,7 +198,7 @@ export function SearchReplaceModal({
                 <span className="text-gray-700 dark:text-gray-300">Whole project</span>
               </label>
               <label
-                className={`inline-flex items-center gap-1.5 ${activeChapter ? 'cursor-pointer text-gray-700 dark:text-gray-300' : 'cursor-not-allowed text-gray-400 dark:text-gray-500'}`}
+                className={`inline-flex items-center gap-1.5 ${activeChapter ? 'cursor-pointer text-gray-700 dark:text-gray-300' : 'cursor-not-allowed text-gray-500 dark:text-gray-400'}`}
               >
                 <input
                   type="radio"
@@ -265,7 +265,7 @@ export function SearchReplaceModal({
           )}
 
           {lastApply && (
-            <div className="mt-4 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-900 dark:text-emerald-100">
+            <div className="mt-4 p-3 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-sm text-green-900 dark:text-green-100">
               Replaced in {lastApply.applied.length} {lastApply.applied.length === 1 ? 'item' : 'items'}.
               {lastApply.stale.length > 0 && (
                 <span className="block mt-1 text-amber-800 dark:text-amber-200">
@@ -289,7 +289,7 @@ export function SearchReplaceModal({
             type="button"
             onClick={handleApply}
             disabled={!preview || selectedMatches.length === 0 || applying}
-            className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-700 dark:hover:bg-emerald-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 text-sm font-medium text-white bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {applying ? 'Replacing…' : `Replace ${selectedMatches.length || ''} selected`.trim()}
           </button>

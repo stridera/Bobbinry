@@ -25,13 +25,13 @@ export function SaveIndicator({ status, focusMode }: { status: SaveStatus; focus
       {status === 'auth' && (
         <span className="flex items-center gap-1" title="Signed out — changes are saved on this device only">
           <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-          <span className="text-[10px] text-red-500 font-medium">Not syncing</span>
+          <span className="text-[10px] text-red-600 font-medium">Not syncing</span>
         </span>
       )}
       {status === 'conflict' && (
         <span className="flex items-center gap-1" title="Conflict — this scene was edited elsewhere">
           <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-          <span className="text-[10px] text-red-500 font-medium">Conflict</span>
+          <span className="text-[10px] text-red-600 font-medium">Conflict</span>
         </span>
       )}
     </div>

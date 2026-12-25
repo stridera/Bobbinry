@@ -45,7 +45,7 @@ export function JsonSchemaFieldInput({ fieldKey, field, value, onChange, compact
             onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
             min={field.min}
             max={field.max}
-            className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm placeholder:italic placeholder:text-gray-400 dark:placeholder:text-gray-500"
+            className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm placeholder:italic placeholder:text-gray-500 dark:placeholder:text-gray-400"
           />
         </div>
       )
@@ -97,7 +97,7 @@ export function JsonSchemaFieldInput({ fieldKey, field, value, onChange, compact
               aria-label={compact ? label : undefined}
               onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
               rows={2}
-              className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm leading-relaxed [field-sizing:content] min-h-[3.5rem] placeholder:italic placeholder:text-gray-400 dark:placeholder:text-gray-500"
+              className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm leading-relaxed [field-sizing:content] min-h-[3.5rem] placeholder:italic placeholder:text-gray-500 dark:placeholder:text-gray-400"
             />
           </div>
         )
@@ -113,7 +113,7 @@ export function JsonSchemaFieldInput({ fieldKey, field, value, onChange, compact
             placeholder={defaultHint ?? (compact ? label : undefined)}
             aria-label={compact ? label : undefined}
             onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
-            className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm placeholder:italic placeholder:text-gray-400 dark:placeholder:text-gray-500"
+            className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm placeholder:italic placeholder:text-gray-500 dark:placeholder:text-gray-400"
           />
         </div>
       )

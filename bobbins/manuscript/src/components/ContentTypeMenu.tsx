@@ -53,9 +53,9 @@ export function ContentTypeMenu({ contentType, open, saving, onToggle, onClose, 
                 }`}
               >
                 <span>{CONTENT_TYPE_LABELS[t]}</span>
-                {t === contentType && <span className="text-blue-500">✓</span>}
+                {t === contentType && <span className="text-blue-600">✓</span>}
                 {!countsTowardWordCount(t) && t !== contentType && (
-                  <span className="text-[10px] text-gray-400">not counted</span>
+                  <span className="text-[10px] text-gray-500 dark:text-gray-400">not counted</span>
                 )}
               </button>
             ))}

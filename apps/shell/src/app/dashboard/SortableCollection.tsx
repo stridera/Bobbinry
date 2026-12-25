@@ -131,13 +131,13 @@ export function SortableCollection({ collection, searchQuery, onReorder, onDelet
           <span className="text-sm text-gray-500 dark:text-gray-400">
             {projects.length} project{projects.length !== 1 ? 's' : ''}
           </span>
-          <span className="text-xs text-gray-400 dark:text-gray-500">• Drag to reorder</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">• Drag to reorder</span>
 
           {onDeleteCollection && (
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                className="p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                 aria-label="Collection actions"
               >
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">

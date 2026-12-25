@@ -60,7 +60,7 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
   const navButtonClass =
     'absolute top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl flex items-center justify-center cursor-pointer transition-colors'
   const detailInputClass =
-    'rounded-md border border-white/20 bg-black/40 px-3 py-1.5 text-white placeholder:text-gray-400 focus:border-white/50 focus:outline-none'
+    'rounded-md border border-white/20 bg-black/40 px-3 py-1.5 text-white placeholder:text-gray-500 focus:border-white/50 focus:outline-none'
 
   return (
     <div
@@ -118,7 +118,7 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
                     ? 'text-green-400'
                     : saveStatus === 'saving'
                       ? 'text-amber-300'
-                      : 'text-gray-400'
+                      : 'text-gray-500'
                 }`}
                 aria-live="polite"
               >
@@ -139,12 +139,12 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
         ) : current.caption || current.artist ? (
           <div className="flex max-w-md flex-col items-center gap-0.5 text-center">
             {current.caption && <div className="text-sm text-gray-200">{current.caption}</div>}
-            <ImageCredit image={current} className="!text-gray-400" />
+            <ImageCredit image={current} className="!text-gray-500 dark:text-gray-400" />
           </div>
         ) : null}
 
         {images.length > 1 && (
-          <div className="text-xs tabular-nums text-gray-400">
+          <div className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
             {index + 1} / {images.length}
           </div>
         )}

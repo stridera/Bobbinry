@@ -163,7 +163,7 @@ export function EntityPreviewPanel({
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
             No entities found matching "{entityName}"
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-500">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             Try selecting a different name
           </p>
         </div>

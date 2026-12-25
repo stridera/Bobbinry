@@ -162,7 +162,7 @@ export default function GoalEditorView({
             >
               ← Dashboard
             </button>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-500 dark:text-gray-400">
               {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'unsaved' ? 'Unsaved' : 'Saved'}
             </span>
           </div>
@@ -182,7 +182,7 @@ export default function GoalEditorView({
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Progress</span>
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-gray-500 dark:text-gray-400">
                 {(goal.current_count || 0).toLocaleString()} / {(goal.target_count || 0).toLocaleString()}
               </span>
             </div>

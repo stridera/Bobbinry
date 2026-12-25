@@ -512,7 +512,7 @@ export default function BetaReadersPage() {
                           </span>
                         )}
                         {br.notes && (
-                          <span className="text-gray-400 dark:text-gray-500 text-xs" title={br.notes}>
+                          <span className="text-gray-500 dark:text-gray-400 text-xs" title={br.notes}>
                             {br.notes.length > 30 ? br.notes.slice(0, 30) + '...' : br.notes}
                           </span>
                         )}
@@ -527,7 +527,7 @@ export default function BetaReadersPage() {
                         </button>
                         <button
                           onClick={() => removeBetaReader(br.id)}
-                          className="px-2 py-1 text-xs text-red-500 hover:text-red-700"
+                          className="px-2 py-1 text-xs text-red-600 hover:text-red-700"
                         >
                           Remove
                         </button>
@@ -567,7 +567,7 @@ export default function BetaReadersPage() {
                           <p className="text-xs text-green-600 dark:text-green-400 mt-1">Found: {lookupResult.displayName}</p>
                         )}
                         {lookupError && (
-                          <p className="text-xs text-red-500 mt-1">{lookupError}</p>
+                          <p className="text-xs text-red-600 mt-1">{lookupError}</p>
                         )}
                       </div>
                       <div>
@@ -595,7 +595,7 @@ export default function BetaReadersPage() {
                         />
                       </div>
                       <div className="flex items-end">
-                        <p className="text-sm text-gray-400 dark:text-gray-500 pb-2 italic">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 pb-2 italic">
                           {selectedProjectId
                             ? <>Applies only to <em>{selectedProjectName}</em></>
                             : 'Applies to all your projects'}
@@ -659,13 +659,13 @@ export default function BetaReadersPage() {
                         <span className="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 text-xs rounded">
                           {invite.projectId ? (projectName || 'Project') : 'All projects'}
                         </span>
-                        <span className="text-gray-400 dark:text-gray-500 text-xs">
+                        <span className="text-gray-500 dark:text-gray-400 text-xs">
                           {invite.maxUses !== null
                             ? `${invite.useCount} / ${invite.maxUses} uses`
                             : `${invite.useCount} use${invite.useCount === 1 ? '' : 's'}`}
                         </span>
                         {invite.notifyOnUse && (
-                          <span className="text-gray-400 dark:text-gray-500 text-xs" title="You'll get an email when someone joins">
+                          <span className="text-gray-500 dark:text-gray-400 text-xs" title="You'll get an email when someone joins">
                             ✉ notify
                           </span>
                         )}
@@ -679,7 +679,7 @@ export default function BetaReadersPage() {
                         </button>
                         <button
                           onClick={() => revokeInvite(invite.id)}
-                          className="px-2 py-1 text-xs text-red-500 hover:text-red-700"
+                          className="px-2 py-1 text-xs text-red-600 hover:text-red-700"
                         >
                           Revoke
                         </button>
@@ -728,7 +728,7 @@ export default function BetaReadersPage() {
                         Email me when someone joins
                       </label>
                       <div className="flex items-center">
-                        <p className="text-sm text-gray-400 dark:text-gray-500 italic">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 italic">
                           {selectedProjectId
                             ? <>Applies only to <em>{selectedProjectName}</em></>
                             : 'Applies to all your projects'}
@@ -794,19 +794,19 @@ export default function BetaReadersPage() {
                           </span>
                         )}
                         {grant.expiresAt && (
-                          <span className="text-gray-400 dark:text-gray-500 text-xs">
+                          <span className="text-gray-500 dark:text-gray-400 text-xs">
                             Expires {new Date(grant.expiresAt).toLocaleDateString()}
                           </span>
                         )}
                         {grant.reason && (
-                          <span className="text-gray-400 dark:text-gray-500 text-xs" title={grant.reason}>
+                          <span className="text-gray-500 dark:text-gray-400 text-xs" title={grant.reason}>
                             {grant.reason.length > 30 ? grant.reason.slice(0, 30) + '...' : grant.reason}
                           </span>
                         )}
                       </div>
                       <button
                         onClick={() => revokeAccessGrant(grant.id)}
-                        className="px-2 py-1 text-xs text-red-500 hover:text-red-700"
+                        className="px-2 py-1 text-xs text-red-600 hover:text-red-700"
                       >
                         Revoke
                       </button>
@@ -845,7 +845,7 @@ export default function BetaReadersPage() {
                           <p className="text-xs text-green-600 dark:text-green-400 mt-1">Found: {grantLookupResult.displayName}</p>
                         )}
                         {grantLookupError && (
-                          <p className="text-xs text-red-500 mt-1">{grantLookupError}</p>
+                          <p className="text-xs text-red-600 mt-1">{grantLookupError}</p>
                         )}
                       </div>
                       <div>
@@ -883,7 +883,7 @@ export default function BetaReadersPage() {
                         />
                       </div>
                       <div className="flex items-end">
-                        <p className="text-sm text-gray-400 dark:text-gray-500 pb-2 italic">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 pb-2 italic">
                           {selectedProjectId
                             ? <>Applies only to <em>{selectedProjectName}</em></>
                             : 'Applies to all your projects'}

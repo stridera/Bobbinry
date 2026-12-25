@@ -44,7 +44,7 @@ function KindIcon({ icon }: { icon: QuickOpenGroup['icon'] }) {
     note: <><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5z" /><path d="M15 3v6h6" /></>,
   }
   return (
-    <svg className="w-4 h-4 shrink-0 text-gray-400 dark:text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg className="w-4 h-4 shrink-0 text-gray-500 dark:text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {paths[icon]}
     </svg>
   )
@@ -212,7 +212,7 @@ export function QuickOpenPalette({ projectId, apiToken }: QuickOpenPaletteProps)
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
-          <svg className="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden>
+          <svg className="w-4 h-4 shrink-0 text-gray-500 dark:text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden>
             <circle cx="11" cy="11" r="7" />
             <path d="M21 21l-4.4-4.4" />
           </svg>
@@ -226,23 +226,23 @@ export function QuickOpenPalette({ projectId, apiToken }: QuickOpenPaletteProps)
             }}
             onKeyDown={handleInputKeyDown}
             placeholder="Jump to chapter, entity, or note…"
-            className="flex-1 bg-transparent text-sm text-gray-800 placeholder-gray-400 outline-none dark:text-gray-100 dark:placeholder-gray-500"
+            className="flex-1 bg-transparent text-sm text-gray-800 placeholder-gray-500 outline-none dark:text-gray-100 dark:placeholder-gray-400"
             aria-label="Quick open search"
           />
-          <kbd className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] font-mono text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-400">esc</kbd>
+          <kbd className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] font-mono text-gray-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-400">esc</kbd>
         </div>
 
         <div ref={listRef} className="max-h-[50vh] overflow-y-auto p-1.5">
           {loading && items.length === 0 ? (
-            <div className="px-3 py-6 text-center text-sm text-gray-400 dark:text-gray-500">Loading project items…</div>
+            <div className="px-3 py-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading project items…</div>
           ) : flatResults.length === 0 ? (
-            <div className="px-3 py-6 text-center text-sm text-gray-400 dark:text-gray-500">
+            <div className="px-3 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
               {query ? <>No matches for &ldquo;{query}&rdquo;</> : 'Nothing to show yet'}
             </div>
           ) : (
             grouped.map(({ group, entries }) => (
               <div key={group.kind}>
-                <div className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400 dark:text-gray-500">
+                <div className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
                   {group.label}
                 </div>
                 {entries.map(entry => {
@@ -265,7 +265,7 @@ export function QuickOpenPalette({ projectId, apiToken }: QuickOpenPaletteProps)
                           <Highlighted text={entry.item.title} indices={entry.indices} />
                         </span>
                         {entry.item.subtitle && (
-                          <span className="block truncate text-xs text-gray-400 dark:text-gray-500">
+                          <span className="block truncate text-xs text-gray-500 dark:text-gray-400">
                             {entry.item.subtitle}
                           </span>
                         )}
@@ -278,7 +278,7 @@ export function QuickOpenPalette({ projectId, apiToken }: QuickOpenPaletteProps)
           )}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-gray-200 bg-gray-50 px-4 py-2 text-[11px] text-gray-400 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-500">
+        <div className="flex items-center gap-3 border-t border-gray-200 bg-gray-50 px-4 py-2 text-[11px] text-gray-500 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-400">
           <span><kbd className="font-mono">↑↓</kbd> navigate</span>
           <span><kbd className="font-mono">↵</kbd> open</span>
           <span><kbd className="font-mono">esc</kbd> close</span>

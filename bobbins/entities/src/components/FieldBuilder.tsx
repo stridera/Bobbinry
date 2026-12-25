@@ -113,7 +113,7 @@ export function FieldBuilder({ fields, onChange, entityTypes = [] }: FieldBuilde
           >
             {/* Field Header */}
             <div className="p-3 flex items-center gap-3">
-              <div className="cursor-move text-gray-400 hover:text-gray-600">
+              <div className="cursor-move text-gray-500 dark:text-gray-400 hover:text-gray-800">
                 ⋮⋮
               </div>
 

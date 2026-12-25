@@ -166,7 +166,7 @@ export default function ReaderBobbinsPage() {
           </p>
           <div className="space-y-3">
             {readerBobbins.length === 0 && (
-              <p className="text-sm text-gray-400 dark:text-gray-500">No reading extensions are available right now.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">No reading extensions are available right now.</p>
             )}
             {readerBobbins.map(bobbin => {
               const row = rowFor(bobbin.id)
@@ -177,7 +177,7 @@ export default function ReaderBobbinsPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="font-medium text-gray-900 dark:text-gray-100">{bobbin.name}</h3>
-                      <span className="text-[10px] text-gray-400 dark:text-gray-500">v{bobbin.version}</span>
+                      <span className="text-[10px] text-gray-500 dark:text-gray-400">v{bobbin.version}</span>
                     </div>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{bobbin.description}</p>
                   </div>
@@ -209,7 +209,7 @@ export default function ReaderBobbinsPage() {
           </p>
           <div className="space-y-3">
             {automationBobbins.length === 0 && (
-              <p className="text-sm text-gray-400 dark:text-gray-500">No automations are available yet.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">No automations are available yet.</p>
             )}
             {automationBobbins.map(bobbin => {
               const row = rowFor(bobbin.id)

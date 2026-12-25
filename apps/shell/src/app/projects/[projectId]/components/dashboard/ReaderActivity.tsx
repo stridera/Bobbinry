@@ -146,7 +146,7 @@ export function ReaderActivity({
                     key={`c-${comment.id}`}
                     href={base ? `${base}#comment-${comment.id}` : null}
                     icon={<CommentIcon />}
-                    tone="text-gray-400 dark:text-gray-500"
+                    tone="text-gray-500 dark:text-gray-400"
                     lead={
                       <>
                         <Name>{comment.authorName}</Name>
@@ -165,9 +165,9 @@ export function ReaderActivity({
                 ? `${inboxHref}?annotationId=${annotation.id}`
                 : chapterHref(annotation.chapterId)
               const tone = annotation.annotationType === 'error'
-                ? 'text-red-500 dark:text-red-400'
+                ? 'text-red-600 dark:text-red-400'
                 : annotation.annotationType === 'suggestion'
-                  ? 'text-blue-500 dark:text-blue-400'
+                  ? 'text-blue-600 dark:text-blue-400'
                   : 'text-amber-500 dark:text-amber-400'
               return (
                 <FeedRow
@@ -181,7 +181,7 @@ export function ReaderActivity({
                       {' '}{annotationVerb(annotation)}{' '}
                       <ChapterName>{chapter?.title}</ChapterName>
                       {annotation.status === 'acknowledged' && (
-                        <span className="ml-1.5 text-[11px] text-gray-400 dark:text-gray-500">acknowledged</span>
+                        <span className="ml-1.5 text-[11px] text-gray-500 dark:text-gray-400">acknowledged</span>
                       )}
                     </>
                   }
@@ -245,7 +245,7 @@ function FeedRow({
       <time
         dateTime={at}
         title={new Date(at).toLocaleString()}
-        className="shrink-0 text-xs text-gray-400 dark:text-gray-500 tabular-nums whitespace-nowrap"
+        className="shrink-0 text-xs text-gray-500 dark:text-gray-400 tabular-nums whitespace-nowrap"
       >
         {relativeTime(at)}
       </time>

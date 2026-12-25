@@ -253,7 +253,7 @@ function SchemaFieldRow({
             <button
               type="button"
               onClick={() => { setNameInput(fieldKey); setEditingName(true) }}
-              className="text-[10px] text-gray-400 hover:text-gray-600 cursor-pointer"
+              className="text-[10px] text-gray-500 dark:text-gray-400 hover:text-gray-800 cursor-pointer"
             >
               {fieldKey}
             </button>

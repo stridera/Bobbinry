@@ -244,14 +244,14 @@ export default function AnnotationPanel({ context }: AnnotationPanelProps) {
       <PanelActions>
         <PanelPill>{activeChapter.label}</PanelPill>
         {annotations.length > 0 && (
-          <span className="text-[11px] text-gray-400 dark:text-gray-500">
+          <span className="text-[11px] text-gray-500 dark:text-gray-400">
             {openAnnotations.length} open
           </span>
         )}
       </PanelActions>
       <PanelBody className="flex flex-1 flex-col p-2 space-y-2 overflow-y-auto">
         {loading ? (
-          <div className="text-xs text-gray-400 text-center py-4">Loading...</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400 text-center py-4">Loading...</div>
         ) : annotations.length === 0 ? (
           <PanelEmptyState
             title="No feedback yet"
@@ -286,7 +286,7 @@ export default function AnnotationPanel({ context }: AnnotationPanelProps) {
                   </div>
                 )}
 
-                <div className="text-[10px] text-gray-400 dark:text-gray-500 mb-1.5">
+                <div className="text-[10px] text-gray-500 dark:text-gray-400 mb-1.5">
                   {ann.authorName || 'Reader'} &middot; {new Date(ann.createdAt).toLocaleDateString()}
                 </div>
 
@@ -303,7 +303,7 @@ export default function AnnotationPanel({ context }: AnnotationPanelProps) {
                   {ann.suggestedText && (
                     <button
                       onClick={() => setConfirmingAccept(confirmingAccept === ann.id ? null : ann.id)}
-                      className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50 font-medium"
+                      className="text-[10px] px-1.5 py-0.5 rounded bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50 font-medium"
                     >
                       Accept
                     </button>
@@ -333,16 +333,16 @@ export default function AnnotationPanel({ context }: AnnotationPanelProps) {
 
                 {/* Accept confirmation */}
                 {confirmingAccept === ann.id && ann.suggestedText && (
-                  <div className="mt-1.5 p-1.5 rounded border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-900/20" onClick={e => e.stopPropagation()}>
+                  <div className="mt-1.5 p-1.5 rounded border border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-900/20" onClick={e => e.stopPropagation()}>
                     <div className="text-[10px] font-medium text-gray-600 dark:text-gray-300 mb-1">Apply this change?</div>
                     <div className="text-[11px] space-y-0.5 mb-1.5">
                       <div className="flex items-start gap-1">
-                        <span className="text-red-500 text-[10px] flex-shrink-0">-</span>
-                        <span className="line-through text-gray-400">{ann.anchorQuote}</span>
+                        <span className="text-red-600 text-[10px] flex-shrink-0">-</span>
+                        <span className="line-through text-gray-500 dark:text-gray-400">{ann.anchorQuote}</span>
                       </div>
                       <div className="flex items-start gap-1">
-                        <span className="text-emerald-600 text-[10px] flex-shrink-0">+</span>
-                        <span className="text-emerald-700 dark:text-emerald-300 font-medium">{ann.suggestedText}</span>
+                        <span className="text-green-600 text-[10px] flex-shrink-0">+</span>
+                        <span className="text-green-700 dark:text-green-300 font-medium">{ann.suggestedText}</span>
                       </div>
                     </div>
                     {acceptError && (
@@ -351,13 +351,13 @@ export default function AnnotationPanel({ context }: AnnotationPanelProps) {
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => acceptSuggestion(ann.id)}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 font-medium"
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-green-600 text-white hover:bg-green-700 font-medium"
                       >
                         Apply
                       </button>
                       <button
                         onClick={() => setConfirmingAccept(null)}
-                        className="text-[10px] px-1.5 py-0.5 text-gray-500"
+                        className="text-[10px] px-1.5 py-0.5 text-gray-500 dark:text-gray-400"
                       >
                         Cancel
                       </button>
@@ -378,7 +378,7 @@ export default function AnnotationPanel({ context }: AnnotationPanelProps) {
                     <div className="flex justify-end gap-1 mt-1">
                       <button
                         onClick={() => { setRespondingTo(null); setResponseText('') }}
-                        className="text-[10px] px-1.5 py-0.5 text-gray-500"
+                        className="text-[10px] px-1.5 py-0.5 text-gray-500 dark:text-gray-400"
                       >
                         Cancel
                       </button>
@@ -396,7 +396,7 @@ export default function AnnotationPanel({ context }: AnnotationPanelProps) {
 
             {resolvedAnnotations.length > 0 && (
               <details className="mt-2">
-                <summary className="text-[11px] text-gray-400 dark:text-gray-500 cursor-pointer select-none">
+                <summary className="text-[11px] text-gray-500 dark:text-gray-400 cursor-pointer select-none">
                   {resolvedAnnotations.length} resolved/dismissed
                 </summary>
                 <div className="mt-1 space-y-1.5">
@@ -413,17 +413,17 @@ export default function AnnotationPanel({ context }: AnnotationPanelProps) {
                           {ann.status}
                         </span>
                       </div>
-                      <div className="text-[11px] text-gray-500 italic line-clamp-1">&ldquo;{ann.anchorQuote}&rdquo;</div>
+                      <div className="text-[11px] text-gray-500 dark:text-gray-400 italic line-clamp-1">&ldquo;{ann.anchorQuote}&rdquo;</div>
                       <div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">{ann.content}</div>
                       {ann.authorResponse && (
-                        <div className="text-[11px] text-gray-500 mt-1 pl-2 border-l-2 border-blue-300 dark:border-blue-700">
+                        <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 pl-2 border-l-2 border-blue-300 dark:border-blue-700">
                           {ann.authorResponse}
                         </div>
                       )}
                       {/* Re-open */}
                       <button
                         onClick={() => updateStatus(ann.id, 'open')}
-                        className="text-[10px] text-gray-400 hover:text-gray-600 mt-1"
+                        className="text-[10px] text-gray-500 dark:text-gray-400 hover:text-gray-800 mt-1"
                       >
                         Re-open
                       </button>

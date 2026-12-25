@@ -223,7 +223,7 @@ export default function TableView({ sdk, entityId }: TableViewProps) {
     <div className="h-full flex flex-col bg-white dark:bg-gray-900">
       <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{containerTitle}</h1>
-        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
           {rows.length} {rows.length === 1 ? 'chapter' : 'chapters'}
           {rows.length > 0 && ' · click any cell to edit · Tab between cells · Esc to cancel'}
         </p>
@@ -305,7 +305,7 @@ function TableRowItem({ index, row, saving, setRowField, saveField }: TableRowIt
 
   return (
     <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50/60 dark:hover:bg-gray-800/30">
-      <td className="px-3 py-2 text-xs text-gray-400 dark:text-gray-500 align-top tabular-nums">{index}</td>
+      <td className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400 align-top tabular-nums">{index}</td>
       <td className="px-2 py-1 align-top">
         <div className="relative">
           <input
@@ -318,7 +318,7 @@ function TableRowItem({ index, row, saving, setRowField, saveField }: TableRowIt
             className="w-full px-2 py-1 text-sm font-medium bg-transparent border border-transparent rounded hover:border-gray-200 dark:hover:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-none text-gray-900 dark:text-gray-100"
           />
           {titleSaving && (
-            <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-blue-500 pointer-events-none">
+            <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-blue-600 pointer-events-none">
               Saving…
             </span>
           )}
@@ -334,10 +334,10 @@ function TableRowItem({ index, row, saving, setRowField, saveField }: TableRowIt
             onKeyDown={(e) => handleKeyDown(e, 'synopsis')}
             placeholder="Add synopsis…"
             maxLength={300}
-            className="w-full px-2 py-1 text-xs bg-transparent border border-transparent rounded resize-y hover:border-gray-200 dark:hover:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-none text-gray-600 dark:text-gray-400 placeholder:text-gray-300 dark:placeholder:text-gray-600"
+            className="w-full px-2 py-1 text-xs bg-transparent border border-transparent rounded resize-y hover:border-gray-200 dark:hover:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-none text-gray-600 dark:text-gray-400 placeholder:text-gray-300 dark:placeholder:text-gray-400"
           />
           {synopsisSaving && (
-            <span className="absolute right-1.5 top-1 text-[10px] text-blue-500 pointer-events-none">
+            <span className="absolute right-1.5 top-1 text-[10px] text-blue-600 pointer-events-none">
               Saving…
             </span>
           )}

@@ -604,7 +604,7 @@ export default function GraphView({
                     </div>
                     <button
                       onClick={() => setSelectedNode(null)}
-                      className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 -mt-1"
+                      className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 -mt-1"
                       title="Close"
                     >×</button>
                   </div>
@@ -642,7 +642,7 @@ export default function GraphView({
             })()}
 
             {/* Hint */}
-            <div className="absolute bottom-3 left-4 text-[11px] text-gray-400 dark:text-gray-500 select-none pointer-events-none">
+            <div className="absolute bottom-3 left-4 text-[11px] text-gray-500 dark:text-gray-400 select-none pointer-events-none">
               Drag nodes to arrange · drag empty space to pan · scroll to zoom
             </div>
           </>

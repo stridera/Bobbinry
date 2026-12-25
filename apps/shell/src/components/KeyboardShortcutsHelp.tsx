@@ -42,7 +42,7 @@ function KeyCombo({ keys, isMac }: { keys: string; isMac: boolean }) {
     <span className="flex items-center gap-1">
       {keys.split(' / ').map((combo, i) => (
         <span key={combo} className="flex items-center gap-1">
-          {i > 0 && <span className="text-[10px] text-gray-400 dark:text-gray-500">or</span>}
+          {i > 0 && <span className="text-[10px] text-gray-500 dark:text-gray-400">or</span>}
           {combo.split('+').map(part => (
             <kbd
               key={part}
@@ -149,13 +149,13 @@ export function KeyboardShortcutsHelp() {
       >
         <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700">
           <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">Keyboard shortcuts</h2>
-          <kbd className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] font-mono text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-400">esc</kbd>
+          <kbd className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] font-mono text-gray-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-400">esc</kbd>
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto p-3">
           {groups.map(([group, entries]) => (
             <div key={group} className="mb-3 last:mb-0">
-              <div className="px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400 dark:text-gray-500">
+              <div className="px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
                 {group}
               </div>
               {entries.map(entry => (

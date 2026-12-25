@@ -17,7 +17,7 @@ interface TagsEditorProps {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  genre: 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300',
+  genre: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
   theme: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
   trope: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300',
   setting: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
@@ -116,7 +116,7 @@ export function TagsEditor({ projectId, tags, onTagsChange }: TagsEditorProps) {
       </div>
 
       {ordered.length === 0 && !editing ? (
-        <p className="text-sm text-gray-400 dark:text-gray-500">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
           No tags yet. Tags help readers find your project.
         </p>
       ) : (

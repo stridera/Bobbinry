@@ -738,7 +738,7 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
                 </button>
                 <button
                   onClick={() => { setShowImportInput(false); setImportId('') }}
-                  className="px-3 py-2.5 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer"
+                  className="px-3 py-2.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1081,7 +1081,7 @@ export default function ConfigView({ projectId, sdk, metadata }: ConfigViewProps
                   new one supersedes it.
                 </p>
                 {inheritableFieldNames(versionableBaseFields, customFields).length === 0 ? (
-                  <p className="text-xs text-gray-400 dark:text-gray-500 italic">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 italic">
                     No versionable fields yet — check one above, or mark a custom field
                     versionable.
                   </p>
@@ -1194,7 +1194,7 @@ function EntityTypeCard({
       <div className="absolute top-2.5 right-2.5 z-10" ref={menuRef}>
         <button
           onClick={() => { setMenuOpen(!menuOpen); setConfirmDelete(false) }}
-          className="p-1 rounded-md text-gray-300 dark:text-gray-600 opacity-0 group-hover:opacity-100 hover:text-gray-500 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all cursor-pointer"
+          className="p-1 rounded-md text-gray-300 dark:text-gray-400 opacity-0 group-hover:opacity-100 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all cursor-pointer"
           title="Edit type"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1299,7 +1299,7 @@ function EntityTypeCard({
           <span className="text-3xl w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 dark:bg-gray-700/50">{type.icon}</span>
           <div className="min-w-0">
             <div className="font-semibold text-gray-900 dark:text-gray-100 truncate">{type.label}</div>
-            <div className="text-xs text-gray-400 dark:text-gray-500">{fieldCount} fields</div>
+            <div className="text-xs text-gray-500 dark:text-gray-400">{fieldCount} fields</div>
           </div>
         </div>
       </button>

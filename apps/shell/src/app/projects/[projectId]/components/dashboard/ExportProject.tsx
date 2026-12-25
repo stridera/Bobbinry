@@ -175,7 +175,7 @@ export function ExportProject({ projectId, projectName, totalChapters }: ExportP
                   className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
                     mode === opt.id
                       ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm'
-                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
                   }`}
                 >
                   {opt.label}
@@ -208,7 +208,7 @@ export function ExportProject({ projectId, projectName, totalChapters }: ExportP
                       className={`flex-shrink-0 mt-0.5 ${
                         isActive
                           ? 'text-blue-600 dark:text-blue-400'
-                          : 'text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-gray-300'
+                          : 'text-gray-500 dark:text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'
                       } transition-colors`}
                     >
                       {isActive ? (

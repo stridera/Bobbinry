@@ -735,7 +735,7 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
             onChange={(e) => setReviewFocus(e.target.value)}
             placeholder="Focus on... (e.g., pacing, dialogue, opening hook)"
             rows={2}
-            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 placeholder-gray-400 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500"
+            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 placeholder-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400"
           />
 
           {/* Existing review (loaded from DB) */}
@@ -801,7 +801,7 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
           value={namesGenre}
           onChange={(e) => setNamesGenre(e.target.value)}
           placeholder="e.g., medieval fantasy, sci-fi Japanese"
-          className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 placeholder-gray-400 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500"
+          className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 placeholder-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400"
         />
 
         {namesLoading ? (
@@ -815,7 +815,7 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
                 className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-sm text-gray-800 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
               >
                 <span>{name}</span>
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-gray-500 dark:text-gray-400">
                   {copiedName === name ? 'Copied!' : 'Click to copy'}
                 </span>
               </button>

@@ -171,18 +171,18 @@ export function ProjectBackup({ projectId }: ProjectBackupProps) {
         ) : (
           <>
             {project?.lastSyncError && (project.lastSyncStatus === 'failed' || project.lastSyncStatus === 'partial') && (
-              <p className={`mt-3 text-sm ${project.lastSyncStatus === 'partial' ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400'}`}>
+              <p className={`mt-3 text-sm ${project.lastSyncStatus === 'partial' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}`}>
                 {project.lastSyncError}
               </p>
             )}
 
             <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
               <div>
-                <dt className="text-gray-400 dark:text-gray-500">Drive account</dt>
+                <dt className="text-gray-500 dark:text-gray-400">Drive account</dt>
                 <dd className="mt-0.5 text-gray-700 dark:text-gray-300 truncate">{connection.driveEmail || '—'}</dd>
               </div>
               <div>
-                <dt className="text-gray-400 dark:text-gray-500">Last sync</dt>
+                <dt className="text-gray-500 dark:text-gray-400">Last sync</dt>
                 <dd className="mt-0.5 text-gray-700 dark:text-gray-300">
                   {project?.lastSyncedAt ? new Date(project.lastSyncedAt).toLocaleString() : 'Never'}
                 </dd>
@@ -212,7 +212,7 @@ export function ProjectBackup({ projectId }: ProjectBackupProps) {
               </Link>
             </div>
 
-            <p className="mt-4 text-xs text-gray-400 dark:text-gray-500">
+            <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
               One-way backup. Content flows from Bobbinry to Drive; edits made in Drive are overwritten.
             </p>
           </>

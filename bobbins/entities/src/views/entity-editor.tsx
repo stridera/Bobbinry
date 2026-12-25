@@ -722,7 +722,7 @@ export default function EntityEditorView({
                     'text-gray-600 dark:text-gray-400 text-sm'
                   }
                 >
-                  {saveError && <span className="text-red-500">Name is required</span>}
+                  {saveError && <span className="text-red-600">Name is required</span>}
                   {!saveError && saveStatus === 'saved' && '✓ Saved'}
                   {!saveError && saveStatus === 'saving' && 'Saving...'}
                   {!saveError && saveStatus === 'unsaved' && '• Auto-save in 2s'}
@@ -1032,7 +1032,7 @@ function AliasesField({
         <span className="text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
           Aliases
         </span>
-        <span className="text-[10px] text-gray-400 dark:text-gray-500">
+        <span className="text-[10px] text-gray-500 dark:text-gray-400">
           Alternate names that also highlight in chapters
         </span>
       </div>
@@ -1048,7 +1048,7 @@ function AliasesField({
                 type="button"
                 onClick={() => removeAlias(alias)}
                 aria-label={`Remove alias ${alias}`}
-                className="rounded-full px-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                className="rounded-full px-0.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
               >
                 ×
               </button>
@@ -1068,7 +1068,7 @@ function AliasesField({
               }
             }}
             placeholder={aliases.length === 0 ? 'Add an alias…' : 'Add another…'}
-            className="min-w-[10ch] flex-1 border-0 bg-transparent px-1 py-0.5 text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-gray-200 dark:placeholder:text-gray-500"
+            className="min-w-[10ch] flex-1 border-0 bg-transparent px-1 py-0.5 text-xs text-gray-800 placeholder:text-gray-500 focus:outline-none dark:text-gray-200 dark:placeholder:text-gray-400"
           />
         )}
       </div>
@@ -1394,7 +1394,7 @@ function PublishCheckbox({
         checked={checked}
         disabled={disabled}
         onChange={e => onChange(e.target.checked)}
-        className="h-3.5 w-3.5 accent-emerald-600"
+        className="h-3.5 w-3.5 accent-green-600"
       />
       <span className="text-[11px] text-gray-600 dark:text-gray-400">Publish</span>
     </label>

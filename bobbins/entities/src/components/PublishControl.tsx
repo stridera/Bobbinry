@@ -194,7 +194,7 @@ export function PublishControl({
         <span
           className={`text-xs font-medium ${
             isPublished
-              ? 'text-emerald-600 dark:text-emerald-400'
+              ? 'text-green-600 dark:text-green-400'
               : 'text-gray-500 dark:text-gray-400'
           }`}
         >
@@ -203,7 +203,7 @@ export function PublishControl({
 
         {hasTiers && (
           <>
-            <span className="text-xs text-gray-400 dark:text-gray-500">·</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400">·</span>
             {/* Label is a sibling with htmlFor: a <select> nested inside its
                 own <label> receives the label's forwarded activation on top of
                 its own click, which shuts the popup the moment it opens. */}
@@ -409,7 +409,7 @@ function Toggle({
       onClick={onClick}
       disabled={disabled}
       className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 disabled:opacity-60 ${
-        on ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'
+        on ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'
       }`}
     >
       <span

@@ -291,7 +291,7 @@ export function UnifiedSearch({ projectId, shellContext }: UnifiedSearchProps) {
     >
       <div className="relative group">
         <svg
-          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500 pointer-events-none"
+          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400 pointer-events-none"
           fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -307,7 +307,7 @@ export function UnifiedSearch({ projectId, shellContext }: UnifiedSearchProps) {
           }}
           placeholder={provider.placeholder}
           aria-label={provider.placeholder}
-          className={`h-8 w-56 focus:w-80 transition-[width] duration-200 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 pl-8 ${showFindCounter ? 'pr-32' : 'pr-14'} text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 dark:focus:border-blue-400 focus:bg-white dark:focus:bg-gray-800`}
+          className={`h-8 w-56 focus:w-80 transition-[width] duration-200 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 pl-8 ${showFindCounter ? 'pr-32' : 'pr-14'} text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 dark:focus:border-blue-400 focus:bg-white dark:focus:bg-gray-800`}
         />
         <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
           {showFindCounter && findState && (
@@ -315,7 +315,7 @@ export function UnifiedSearch({ projectId, shellContext }: UnifiedSearchProps) {
               <span
                 className={`px-1 text-[11px] font-mono tabular-nums ${
                   findState.total === 0
-                    ? 'text-red-500 dark:text-red-400'
+                    ? 'text-red-600 dark:text-red-400'
                     : 'text-gray-500 dark:text-gray-400'
                 }`}
                 aria-live="polite"
@@ -332,7 +332,7 @@ export function UnifiedSearch({ projectId, shellContext }: UnifiedSearchProps) {
                 disabled={findState.total === 0}
                 title="Previous match (Shift+Enter)"
                 aria-label="Previous match"
-                className="p-0.5 rounded text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                className="p-0.5 rounded text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
               >
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
@@ -345,7 +345,7 @@ export function UnifiedSearch({ projectId, shellContext }: UnifiedSearchProps) {
                 disabled={findState.total === 0}
                 title="Next match (Enter)"
                 aria-label="Next match"
-                className="p-0.5 rounded text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                className="p-0.5 rounded text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
               >
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -361,7 +361,7 @@ export function UnifiedSearch({ projectId, shellContext }: UnifiedSearchProps) {
                 className={`ml-0.5 p-0.5 rounded transition-colors ${
                   open
                     ? 'text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/50'
-                    : 'text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
               >
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
@@ -380,14 +380,14 @@ export function UnifiedSearch({ projectId, shellContext }: UnifiedSearchProps) {
               onClick={clearQuery}
               title="Clear search (Esc)"
               aria-label="Clear search"
-              className="ml-0.5 p-0.5 rounded text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              className="ml-0.5 p-0.5 rounded text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           ) : (
-            <kbd className="px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-[10px] font-mono text-gray-400 dark:text-gray-500 pointer-events-none group-focus-within:hidden">
+            <kbd className="px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-[10px] font-mono text-gray-500 dark:text-gray-400 pointer-events-none group-focus-within:hidden">
               {isMac ? '⌘F' : 'Ctrl F'}
             </kbd>
           )}

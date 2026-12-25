@@ -16,7 +16,7 @@ export function GoogleOAuthButton({
       {/* Divider */}
       <div className="flex items-center gap-4 my-6">
         <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
-        <span className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-widest font-medium">or</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-widest font-medium">or</span>
         <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
       </div>
 

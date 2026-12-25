@@ -218,7 +218,7 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
         {error ? <PanelMessage tone="error">{error}</PanelMessage> : null}
         <PanelCard className="flex items-center gap-3">
           <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800">
-            <svg className="h-4 w-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="h-4 w-4 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
           </div>
@@ -247,7 +247,7 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
           <div className="flex items-center justify-between gap-3">
             <PanelSectionTitle>Publishing Overview</PanelSectionTitle>
             {lastPublished?.publishedAt && (
-              <PanelPill className="bg-transparent px-0 text-gray-400 dark:bg-transparent dark:text-gray-500">
+              <PanelPill className="bg-transparent px-0 text-gray-500 dark:bg-transparent dark:text-gray-400">
                 Last published {formatRelativeTime(lastPublished.publishedAt, 'local')}
               </PanelPill>
             )}
@@ -261,7 +261,7 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
               <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
                 total views
                 {totalUniqueViews > 0 && totalUniqueViews !== totalViews && (
-                  <span className="text-gray-400 dark:text-gray-500"> ({formatCompactNumber(totalUniqueViews)} unique)</span>
+                  <span className="text-gray-500 dark:text-gray-400"> ({formatCompactNumber(totalUniqueViews)} unique)</span>
                 )}
               </div>
             </PanelCard>
@@ -355,11 +355,11 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
                       onSelectChapter ? 'cursor-pointer' : ''
                     } ${
                       isSelected
-                        ? 'bg-teal-50 dark:bg-teal-900/15 border-l-2 border-teal-500 pl-1.5'
+                        ? 'bg-blue-50 dark:bg-blue-900/15 border-l-2 border-blue-500 pl-1.5'
                         : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'
                     }`}
                   >
-                    <span className="text-[11px] text-gray-400 dark:text-gray-500 w-5 text-right tabular-nums flex-shrink-0">
+                    <span className="text-[11px] text-gray-500 dark:text-gray-400 w-5 text-right tabular-nums flex-shrink-0">
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -373,7 +373,7 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="flex-shrink-0 text-gray-400 hover:text-blue-500 dark:text-gray-500 dark:hover:text-blue-400 transition-colors"
+                            className="flex-shrink-0 text-gray-500 hover:text-blue-500 dark:text-gray-400 dark:hover:text-blue-400 transition-colors"
                             title="View in reader"
                           >
                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -382,7 +382,7 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
                           </a>
                         )}
                         {!isPublished && (
-                          <span className="text-[10px] text-gray-400 dark:text-gray-500 flex-shrink-0">
+                          <span className="text-[10px] text-gray-500 dark:text-gray-400 flex-shrink-0">
                             {chapter.publishStatus}
                           </span>
                         )}
@@ -398,7 +398,7 @@ export default function PublishManagerPanel(props: PublishManagerPanelProps) {
                       <span className="text-gray-600 dark:text-gray-400 w-12 text-right">
                         {chapter.viewCount > 0 ? chapter.viewCount.toLocaleString() : '-'}
                       </span>
-                      <span className="text-gray-400 dark:text-gray-500 w-8 text-right opacity-0 group-hover:opacity-100 transition-opacity" title="Completions">
+                      <span className="text-gray-500 dark:text-gray-400 w-8 text-right opacity-0 group-hover:opacity-100 transition-opacity" title="Completions">
                         {chapter.completionCount > 0 ? chapter.completionCount.toLocaleString() : ''}
                       </span>
                     </div>

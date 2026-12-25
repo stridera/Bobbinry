@@ -106,7 +106,7 @@ export function ChapterMetaMenu({ chapterColor, characters, colorClasses, povCha
                     <span>🎭</span>
                     <span>POV character</span>
                   </span>
-                  <span className="flex items-center gap-1 text-gray-400">
+                  <span className="flex items-center gap-1 text-gray-500 dark:text-gray-400">
                     {povCharacter ? (
                       <>
                         <span className={`h-2.5 w-2.5 rounded-full ${paletteClasses(povCharacter.color)?.swatchBg ?? 'bg-gray-300 dark:bg-gray-600'}`} />
@@ -127,7 +127,7 @@ export function ChapterMetaMenu({ chapterColor, characters, colorClasses, povCha
                     <span>👥</span>
                     <span>Featured characters</span>
                   </span>
-                  <span className="flex items-center gap-0.5 text-gray-400">
+                  <span className="flex items-center gap-0.5 text-gray-500 dark:text-gray-400">
                     <span>{featuredCharacters.length || '—'}</span>
                     <span className="ml-1">▸</span>
                   </span>
@@ -141,7 +141,7 @@ export function ChapterMetaMenu({ chapterColor, characters, colorClasses, povCha
                     <span>🎨</span>
                     <span>Custom color</span>
                   </span>
-                  <span className="flex items-center gap-1 text-gray-400">
+                  <span className="flex items-center gap-1 text-gray-500 dark:text-gray-400">
                     {isPaletteToken(chapterColor.manual_color) ? (
                       <>
                         <span className={`h-2.5 w-2.5 rounded-full ${paletteClasses(chapterColor.manual_color)?.swatchBg}`} />
@@ -182,7 +182,7 @@ export function ChapterMetaMenu({ chapterColor, characters, colorClasses, povCha
                     >
                       <span className={`h-3 w-3 rounded-full ${cls?.swatchBg ?? 'bg-gray-300 dark:bg-gray-600'}`} />
                       <span className="truncate flex-1 text-left">{char.name ?? 'Unnamed'}</span>
-                      {isCurrent && <span className="text-blue-500">✓</span>}
+                      {isCurrent && <span className="text-blue-600">✓</span>}
                     </button>
                   )
                 })}

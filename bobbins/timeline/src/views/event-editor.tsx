@@ -148,7 +148,7 @@ export default function EventEditorView({
             >
               ← Back
             </button>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-500 dark:text-gray-400">
               {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'unsaved' ? 'Unsaved' : 'Saved'}
             </span>
           </div>
@@ -231,7 +231,7 @@ export default function EventEditorView({
                 className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-xs"
               >
                 {tag}
-                <button onClick={() => handleRemoveTag(tag)} className="text-gray-400 hover:text-red-500">×</button>
+                <button onClick={() => handleRemoveTag(tag)} className="text-gray-500 dark:text-gray-400 hover:text-red-500">×</button>
               </span>
             ))}
           </div>

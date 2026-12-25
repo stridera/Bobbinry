@@ -255,7 +255,7 @@ export default function RelationshipEditorView({
             <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">
               {isNew ? 'New Relationship' : 'Edit Relationship'}
             </h1>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-500 dark:text-gray-400">
               {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'unsaved' ? 'Unsaved' : 'Saved'}
             </span>
           </div>

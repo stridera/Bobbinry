@@ -148,7 +148,7 @@ export default function ScheduledReleasesPanel(props: ScheduledReleasesPanelProp
             key={`${item.chapterId}:${item.scheduledFor}`}
             className="group flex items-center gap-3 rounded px-2 py-1.5 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50"
           >
-            <span className="w-4 flex-shrink-0 text-right text-[11px] tabular-nums text-gray-400 dark:text-gray-500">
+            <span className="w-4 flex-shrink-0 text-right text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
               {index + 2}
             </span>
             <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-blue-500" />
@@ -156,11 +156,11 @@ export default function ScheduledReleasesPanel(props: ScheduledReleasesPanelProp
               <span className="block truncate text-xs text-gray-800 dark:text-gray-200">
                 {item.chapterTitle}
               </span>
-              <span className="block text-[10px] text-gray-400 dark:text-gray-500">
+              <span className="block text-[10px] text-gray-500 dark:text-gray-400">
                 {formatDateTime(item.scheduledFor, 'local')}
               </span>
             </div>
-            <span className="text-[10px] text-gray-400 dark:text-gray-500">
+            <span className="text-[10px] text-gray-500 dark:text-gray-400">
               Scheduled
             </span>
           </div>

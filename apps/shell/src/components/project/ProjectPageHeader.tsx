@@ -55,7 +55,7 @@ export function ProjectPageHeader({ projectId, summary, pageTitle, actions }: Pr
             {summary?.project.coverImage ? (
               <OptimizedImage src={summary.project.coverImage} variant="thumb" alt="" className="w-full h-full object-cover" />
             ) : (
-              <span className="flex w-full h-full items-center justify-center bg-gradient-to-br from-teal-500/80 via-teal-600/60 to-amber-500/40 dark:from-teal-700/80 dark:via-teal-800/60 dark:to-amber-700/40 font-display text-lg font-bold text-white/90 select-none">
+              <span className="flex w-full h-full items-center justify-center bg-gradient-to-br from-blue-500/80 via-blue-600/60 to-amber-500/40 dark:from-blue-700/80 dark:via-blue-800/60 dark:to-amber-700/40 font-display text-lg font-bold text-white/90 select-none">
                 {summary?.project.name.charAt(0).toUpperCase() ?? ''}
               </span>
             )}
@@ -116,7 +116,7 @@ export function ProjectPageHeader({ projectId, summary, pageTitle, actions }: Pr
 
 function Chevron() {
   return (
-    <svg className="w-3.5 h-3.5 shrink-0 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="w-3.5 h-3.5 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
     </svg>
   )

@@ -89,7 +89,7 @@ export function ListFormRenderer({ schema, value, onChange }: ListFormRendererPr
               className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-800/50 cursor-pointer"
               onClick={() => setExpandedIndex(isExpanded ? null : index)}
             >
-              <span className="text-xs text-gray-400">{isExpanded ? '▼' : '▶'}</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">{isExpanded ? '▼' : '▶'}</span>
               <span className="flex-1 text-sm font-medium text-gray-800 dark:text-gray-200 truncate">
                 {title}
               </span>
@@ -98,14 +98,14 @@ export function ListFormRenderer({ schema, value, onChange }: ListFormRendererPr
                   type="button"
                   onClick={() => handleMoveUp(index)}
                   disabled={index === 0}
-                  className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                  className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-30 cursor-pointer disabled:cursor-default"
                   title="Move up"
                 >↑</button>
                 <button
                   type="button"
                   onClick={() => handleMoveDown(index)}
                   disabled={index >= items.length - 1}
-                  className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                  className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-30 cursor-pointer disabled:cursor-default"
                   title="Move down"
                 >↓</button>
                 <button

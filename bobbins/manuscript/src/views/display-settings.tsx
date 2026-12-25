@@ -302,7 +302,7 @@ export function DisplayDropdown({ state }: DisplayDropdownProps) {
       className="z-[60] w-[22rem] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl text-xs text-gray-900 dark:text-gray-100"
     >
       <div className="px-4 py-2.5 border-b border-gray-100 dark:border-gray-700">
-        <div className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-1.5">
+        <div className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
           Editing
         </div>
         <Segmented
@@ -430,7 +430,7 @@ export function DisplayDropdown({ state }: DisplayDropdownProps) {
 
       <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-700 space-y-2">
         <div className="flex items-center justify-between mb-1.5">
-          <div className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-gray-500">
+          <div className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400">
             Quick styles → {SCOPE_LABEL[scope].toLowerCase()}
           </div>
           <PopoverHint text="One-click sets the fields above to a known style. Applies to whichever scope is selected at the top." />
@@ -462,7 +462,7 @@ export function DisplayDropdown({ state }: DisplayDropdownProps) {
             })}
         </div>
         <div className="text-[10px] text-gray-500 dark:text-gray-400 leading-snug pt-1">
-          <span className="text-gray-400 dark:text-gray-500">Now showing: </span>
+          <span className="text-gray-500 dark:text-gray-400">Now showing: </span>
           {summarizeDisplaySettings(state.resolved)}
         </div>
       </div>
@@ -516,7 +516,7 @@ function FieldRow({
           {label}
           {hint && <PopoverHint text={hint} />}
         </label>
-        <span className={`text-[10px] truncate ${overriddenHere ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'}`}>
+        <span className={`text-[10px] truncate ${overriddenHere ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}>
           {overriddenHere
             ? 'set here'
             : inherited === 'default'
@@ -536,7 +536,7 @@ function PopoverHint({ text }: { text: string }) {
         tabIndex={0}
         role="img"
         aria-label="More info"
-        className="cursor-help text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 focus:outline-none transition-colors"
+        className="cursor-help text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 focus:outline-none transition-colors"
       >
         <svg className="w-3 h-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path

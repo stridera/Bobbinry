@@ -235,7 +235,7 @@ export default function EntityPreviewPanel({ context }: EntityPreviewPanelProps)
                 <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                   {entry.entity.name}
                 </div>
-                <div className="text-xs text-gray-400 truncate">
+                <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
                   {entry.typeName}
                 </div>
               </div>

@@ -127,7 +127,7 @@ export default function AdminUsersPage() {
         <div className="flex items-center gap-4 mb-6">
           <Link
             href="/admin"
-            className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+            className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
           >
             &larr; Dashboard
           </Link>
@@ -195,7 +195,7 @@ export default function AdminUsersPage() {
                           {user.name || 'Unnamed'}
                         </span>
                         {user.username && (
-                          <span className="text-xs text-gray-400 dark:text-gray-500">@{user.username}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">@{user.username}</span>
                         )}
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user.email}</p>
@@ -220,11 +220,11 @@ export default function AdminUsersPage() {
                       ) : (
                         <span className="w-2 h-2 rounded-full bg-yellow-500" title="Unverified" />
                       )}
-                      <span className="text-xs text-gray-400 dark:text-gray-500 w-20 text-right">
+                      <span className="text-xs text-gray-500 dark:text-gray-400 w-20 text-right">
                         {new Date(user.createdAt).toLocaleDateString()}
                       </span>
                       <svg
-                        className={`w-4 h-4 text-gray-400 transition-transform ${expandedUser === user.id ? 'rotate-180' : ''}`}
+                        className={`w-4 h-4 text-gray-500 transition-transform ${expandedUser === user.id ? 'rotate-180' : ''}`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"

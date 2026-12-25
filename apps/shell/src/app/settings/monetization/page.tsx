@@ -429,7 +429,7 @@ function MonetizationContent() {
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-3 h-3 rounded-full bg-green-500" />
                 <span className="text-sm text-gray-700 dark:text-gray-300">Stripe account connected</span>
-                <span className="text-xs text-gray-400 dark:text-gray-500">({paymentConfig.stripeAccountId})</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">({paymentConfig.stripeAccountId})</span>
               </div>
               <button
                 onClick={openStripeDashboard}
@@ -461,7 +461,7 @@ function MonetizationContent() {
               </p>
               <button
                 onClick={connectStripe}
-                className="px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm"
+                className="px-4 py-2.5 bg-woad-600 text-white rounded-lg hover:bg-woad-700 transition-colors font-medium text-sm"
               >
                 Connect Stripe Account
               </button>
@@ -500,7 +500,7 @@ function MonetizationContent() {
                       </span>
                       <span className="font-medium text-gray-900 dark:text-gray-100">{tier.name}</span>
                       {!tier.isActive && (
-                        <span className="text-xs text-red-500">inactive</span>
+                        <span className="text-xs text-red-600">inactive</span>
                       )}
                     </div>
                     <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -520,7 +520,7 @@ function MonetizationContent() {
                         <ul className="space-y-0.5">
                           {(tier.benefits as string[]).map((b, i) => (
                             <li key={i} className="flex items-start gap-1.5">
-                              <span className="text-gray-400 mt-0.5">•</span>
+                              <span className="text-gray-500 dark:text-gray-400 mt-0.5">•</span>
                               <span>{b}</span>
                             </li>
                           ))}
@@ -600,8 +600,8 @@ function MonetizationContent() {
                       <span className="block text-sm font-medium">Same as public</span>
                       <span className={`block text-xs mt-0.5 ${
                         editingTier.earlyAccessDays === 0
-                          ? 'text-gray-300 dark:text-gray-500'
-                          : 'text-gray-400 dark:text-gray-500'
+                          ? 'text-gray-300 dark:text-gray-400'
+                          : 'text-gray-500 dark:text-gray-400'
                       }`}>Read when everyone else does</span>
                     </button>
                     <button
@@ -636,8 +636,8 @@ function MonetizationContent() {
                       </span>
                       <span className={`block text-xs mt-0.5 ${
                         editingTier.earlyAccessDays > 0 && editingTier.earlyAccessDays < 99999
-                          ? 'text-gray-300 dark:text-gray-500'
-                          : 'text-gray-400 dark:text-gray-500'
+                          ? 'text-gray-300 dark:text-gray-400'
+                          : 'text-gray-500 dark:text-gray-400'
                       }`}>Read before the public release</span>
                     </button>
                     <button
@@ -658,7 +658,7 @@ function MonetizationContent() {
                       <span className={`block text-xs mt-0.5 ${
                         editingTier.earlyAccessDays >= 99999
                           ? 'text-purple-200'
-                          : 'text-gray-400 dark:text-gray-500'
+                          : 'text-gray-500 dark:text-gray-400'
                       }`}>Read the moment it&apos;s ready</span>
                     </button>
                   </div>
@@ -706,7 +706,7 @@ function MonetizationContent() {
                     {editingTier.benefits?.map((b, i) => (
                       <div key={i} className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                         <span>- {b}</span>
-                        <button onClick={() => removeBenefit(i)} className="text-xs text-red-500 hover:underline">remove</button>
+                        <button onClick={() => removeBenefit(i)} className="text-xs text-red-600 hover:underline">remove</button>
                       </div>
                     ))}
                   </div>
@@ -781,7 +781,7 @@ function MonetizationContent() {
                       </span>
                     )}
                   </div>
-                  <div className="text-gray-400 dark:text-gray-500 text-xs">
+                  <div className="text-gray-500 dark:text-gray-400 text-xs">
                     {code.currentUses}{code.maxUses ? `/${code.maxUses}` : ''} uses
                     {!code.isActive && ' (inactive)'}
                   </div>
@@ -892,7 +892,7 @@ function MonetizationContent() {
                 Grant specific users direct access to your projects — beta readers, ARC readers, comps, and gifts.
               </p>
             </div>
-            <span className="text-gray-400 dark:text-gray-500">&rarr;</span>
+            <span className="text-gray-500 dark:text-gray-400">&rarr;</span>
           </div>
         </Link>
       </div>
@@ -920,7 +920,7 @@ function TierUnlocksSummary({
 }) {
   if (!unlocks || (unlocks.entityCount === 0 && unlocks.variantCount === 0)) {
     return (
-      <div className="mt-2 text-xs text-gray-400 dark:text-gray-500 italic">
+      <div className="mt-2 text-xs text-gray-500 dark:text-gray-400 italic">
         Nothing gated to this tier yet — gate individual entities at Level {tierLevel} from each project's Publishing view.
       </div>
     )
@@ -930,7 +930,7 @@ function TierUnlocksSummary({
   if (unlocks.variantCount > 0) bits.push(`${unlocks.variantCount} ${unlocks.variantCount === 1 ? 'variant' : 'variants'}`)
   return (
     <div className="mt-2 text-xs">
-      <div className="font-medium text-emerald-700 dark:text-emerald-400">
+      <div className="font-medium text-green-700 dark:text-green-400">
         Unlocks at this tier: +{bits.join(', +')}
       </div>
       {unlocks.sample.length > 0 && (

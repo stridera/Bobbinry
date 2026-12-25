@@ -108,7 +108,7 @@ export function MatchPreviewList({
                 {title ? (
                   <span className="text-xs text-gray-500 dark:text-gray-400 truncate">{title}</span>
                 ) : (
-                  <span className="text-xs text-gray-500 dark:text-gray-500 font-mono">
+                  <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
                     {group.entityId.slice(0, 8)}
                   </span>
                 )}

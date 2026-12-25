@@ -256,7 +256,7 @@ export default function ChapterNotesPanel({ context }: ChapterNotesPanelProps) {
       <PanelActions>
         <PanelPill>{activeChapter.label}</PanelPill>
         {statusLabel ? (
-          <span className={`text-[11px] ${saveStatus === 'error' ? 'text-red-500' : 'text-gray-400 dark:text-gray-500'}`}>
+          <span className={`text-[11px] ${saveStatus === 'error' ? 'text-red-600' : 'text-gray-500 dark:text-gray-400'}`}>
             {statusLabel}
           </span>
         ) : null}

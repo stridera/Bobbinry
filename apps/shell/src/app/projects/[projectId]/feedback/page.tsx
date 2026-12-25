@@ -230,7 +230,7 @@ function FeedbackDashboardContent() {
         <div className="flex flex-wrap items-center gap-2 mb-5 p-3 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
           {/* Chapter filter */}
           <div className="flex items-center gap-1.5">
-            <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
             </svg>
             <select
@@ -271,7 +271,7 @@ function FeedbackDashboardContent() {
             {activeFilterCount > 0 && (
               <button
                 onClick={() => { setStatusFilter(''); setTypeFilter(''); setChapterFilter('') }}
-                className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 flex items-center gap-1"
+                className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 flex items-center gap-1"
               >
                 Clear filters
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -279,7 +279,7 @@ function FeedbackDashboardContent() {
                 </svg>
               </button>
             )}
-            <span className="text-xs text-gray-400 tabular-nums">{total} result{total !== 1 ? 's' : ''}</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">{total} result{total !== 1 ? 's' : ''}</span>
           </div>
         </div>
 
@@ -314,7 +314,7 @@ function FeedbackDashboardContent() {
             <p className="text-gray-600 dark:text-gray-400 font-medium">
               {activeFilterCount > 0 ? 'No feedback matches your filters' : 'No feedback yet'}
             </p>
-            <p className="text-sm text-gray-400 dark:text-gray-500 mt-1 max-w-sm mx-auto">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-sm mx-auto">
               {activeFilterCount > 0
                 ? 'Try adjusting or clearing your filters.'
                 : 'When readers leave annotations on your chapters, they\'ll appear here.'}
@@ -357,7 +357,7 @@ function FeedbackDashboardContent() {
                           className="text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate flex items-center gap-1"
                           title={`View "${ann.chapterTitle}" on reader page`}
                         >
-                          <svg className="w-3 h-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-3 h-3 flex-shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                           </svg>
                           {ann.chapterTitle || 'Untitled'}
@@ -376,7 +376,7 @@ function FeedbackDashboardContent() {
                         <span className={`w-1.5 h-1.5 rounded-full ${statusStyle?.dot || ''}`} />
                         {statusStyle?.label || ann.status}
                       </span>
-                      <span className="text-[11px] text-gray-400 dark:text-gray-500">
+                      <span className="text-[11px] text-gray-500 dark:text-gray-400">
                         {ann.authorName} &middot; {new Date(ann.createdAt).toLocaleDateString()}
                       </span>
                     </div>
@@ -429,7 +429,7 @@ function FeedbackDashboardContent() {
                     {/* Suggested replacement */}
                     {ann.suggestedText && (
                       <div className="mt-2 flex items-start gap-2 text-sm">
-                        <span className="text-blue-500 flex-shrink-0 mt-0.5">
+                        <span className="text-blue-600 flex-shrink-0 mt-0.5">
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
                           </svg>
@@ -443,7 +443,7 @@ function FeedbackDashboardContent() {
                     {/* Author response */}
                     {ann.authorResponse && (
                       <div className="mt-2 pl-3 border-l-2 border-green-300 dark:border-green-700">
-                        <div className="text-[11px] font-medium text-gray-400 dark:text-gray-500 mb-0.5">Your response</div>
+                        <div className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">Your response</div>
                         <p className="text-sm text-gray-600 dark:text-gray-300">{ann.authorResponse}</p>
                       </div>
                     )}
@@ -468,7 +468,7 @@ function FeedbackDashboardContent() {
                           </button>
                           <button
                             onClick={() => updateStatus(ann.id, 'dismissed')}
-                            className="text-xs px-2.5 py-1 rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                            className="text-xs px-2.5 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                           >
                             Dismiss
                           </button>
@@ -477,7 +477,7 @@ function FeedbackDashboardContent() {
                               setRespondingTo(respondingTo === ann.id ? null : ann.id)
                               setResponseText(ann.authorResponse || '')
                             }}
-                            className="text-xs px-2.5 py-1 rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                            className="text-xs px-2.5 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                           >
                             Reply
                           </button>
@@ -487,7 +487,7 @@ function FeedbackDashboardContent() {
                       {ann.suggestedText && (ann.status === 'open' || ann.status === 'acknowledged') && (
                         <button
                           onClick={() => setConfirmingAccept(confirmingAccept === ann.id ? null : ann.id)}
-                          className="text-xs px-2.5 py-1 rounded-md font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50 transition-colors flex items-center gap-1"
+                          className="text-xs px-2.5 py-1 rounded-md font-medium bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50 transition-colors flex items-center gap-1"
                         >
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -499,7 +499,7 @@ function FeedbackDashboardContent() {
                       {(ann.status === 'resolved' || ann.status === 'dismissed') && (
                         <button
                           onClick={() => updateStatus(ann.id, 'open')}
-                          className="text-xs px-2.5 py-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                          className="text-xs px-2.5 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                         >
                           Re-open
                         </button>
@@ -509,7 +509,7 @@ function FeedbackDashboardContent() {
                       <div className="flex items-center gap-1 ml-auto">
                         <Link
                           href={`/projects/${projectId}/manuscript/content/${ann.chapterId}`}
-                          className="text-xs px-2 py-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center gap-1"
+                          className="text-xs px-2 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center gap-1"
                           title="Open this chapter in the manuscript editor"
                         >
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -522,7 +522,7 @@ function FeedbackDashboardContent() {
                             href={readerUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs px-2 py-1 rounded-md text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center gap-1"
+                            className="text-xs px-2 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center gap-1"
                           >
                             Reader
                             <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -535,28 +535,28 @@ function FeedbackDashboardContent() {
 
                     {/* Accept confirmation */}
                     {confirmingAccept === ann.id && ann.suggestedText && (
-                      <div className="mt-3 p-3 rounded-md border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-900/20">
+                      <div className="mt-3 p-3 rounded-md border border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-900/20">
                         <div className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Apply this change?</div>
                         <div className="text-sm space-y-1.5 mb-3">
                           <div className="flex items-start gap-2">
-                            <span className="text-red-500 text-xs mt-0.5 flex-shrink-0">-</span>
+                            <span className="text-red-600 text-xs mt-0.5 flex-shrink-0">-</span>
                             <span className="line-through text-gray-500 dark:text-gray-400">{ann.anchorQuote}</span>
                           </div>
                           <div className="flex items-start gap-2">
-                            <span className="text-emerald-600 text-xs mt-0.5 flex-shrink-0">+</span>
-                            <span className="text-emerald-700 dark:text-emerald-300 font-medium">{ann.suggestedText}</span>
+                            <span className="text-green-600 text-xs mt-0.5 flex-shrink-0">+</span>
+                            <span className="text-green-700 dark:text-green-300 font-medium">{ann.suggestedText}</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => { acceptSuggestion(ann.id); setConfirmingAccept(null) }}
-                            className="text-xs px-3 py-1.5 rounded-md font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                            className="text-xs px-3 py-1.5 rounded-md font-medium bg-green-600 text-white hover:bg-green-700 transition-colors"
                           >
                             Apply change
                           </button>
                           <button
                             onClick={() => setConfirmingAccept(null)}
-                            className="text-xs px-3 py-1.5 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                            className="text-xs px-3 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                           >
                             Cancel
                           </button>
@@ -578,7 +578,7 @@ function FeedbackDashboardContent() {
                         <div className="flex justify-end gap-2 mt-2">
                           <button
                             onClick={() => { setRespondingTo(null); setResponseText('') }}
-                            className="text-xs px-3 py-1.5 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                            className="text-xs px-3 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                           >
                             Cancel
                           </button>

@@ -415,14 +415,14 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                     placeholder="Write a synopsis for this section..."
                     maxLength={300}
                     rows={2}
-                    className="w-full text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                    className="w-full text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 placeholder:text-gray-500 dark:placeholder:text-gray-400"
                   />
                   <div className="flex items-center justify-between mt-0.5">
-                    <span className="text-[10px] text-gray-400">
+                    <span className="text-[10px] text-gray-500 dark:text-gray-400">
                       {editText.length}/300 · Enter to save · Esc to cancel
                     </span>
                     {saving === 'header' && (
-                      <span className="text-[10px] text-blue-500">Saving...</span>
+                      <span className="text-[10px] text-blue-600">Saving...</span>
                     )}
                   </div>
                 </div>
@@ -432,16 +432,16 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                   className="text-sm cursor-text group/syn"
                 >
                   {container.synopsis ? (
-                    <span className="text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                    <span className="text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
                       {container.synopsis}
-                      <span className="inline-block ml-1.5 text-gray-300 dark:text-gray-600 opacity-0 group-hover/syn:opacity-100 transition-opacity align-middle">
+                      <span className="inline-block ml-1.5 text-gray-300 dark:text-gray-400 opacity-0 group-hover/syn:opacity-100 transition-opacity align-middle">
                         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M8.5 1.5L10.5 3.5L4 10H2V8L8.5 1.5Z" />
                         </svg>
                       </span>
                     </span>
                   ) : (
-                    <span className="text-gray-300 dark:text-gray-600 italic hover:text-gray-400 dark:hover:text-gray-500 transition-colors">
+                    <span className="text-gray-300 dark:text-gray-400 italic hover:text-gray-400 dark:hover:text-gray-500 transition-colors">
                       Add synopsis...
                     </span>
                   )}
@@ -449,7 +449,7 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
               )}
             </div>}
 
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {children.length} {children.length === 1 ? 'item' : 'items'}
               {children.length > 1 && ' · drag to reorder'}
             </p>
@@ -503,7 +503,7 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                   <div className="flex items-start gap-3">
                     {/* Drag handle */}
                     <span
-                      className="text-gray-300 dark:text-gray-600 cursor-grab active:cursor-grabbing shrink-0 mt-1"
+                      className="text-gray-300 dark:text-gray-400 cursor-grab active:cursor-grabbing shrink-0 mt-1"
                       title="Drag to reorder"
                     >
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -540,14 +540,14 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                             placeholder="Write a short synopsis..."
                             maxLength={300}
                             rows={2}
-                            className="w-full text-xs text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                            className="w-full text-xs text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 placeholder:text-gray-500 dark:placeholder:text-gray-400"
                           />
                           <div className="flex items-center justify-between mt-0.5">
-                            <span className="text-[10px] text-gray-400">
+                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
                               {editText.length}/300 · Enter to save
                             </span>
                             {saving === item.id && (
-                              <span className="text-[10px] text-blue-500">Saving...</span>
+                              <span className="text-[10px] text-blue-600">Saving...</span>
                             )}
                           </div>
                         </div>
@@ -557,16 +557,16 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                           className="mt-0.5 cursor-text group/syn"
                         >
                           {item.synopsis ? (
-                            <p className="text-xs text-gray-400 dark:text-gray-500 truncate hover:text-gray-500 dark:hover:text-gray-400 transition-colors">
+                            <p className="text-xs text-gray-500 dark:text-gray-400 truncate hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
                               {item.synopsis}
-                              <span className="inline-block ml-1 text-gray-300 dark:text-gray-600 opacity-0 group-hover/syn:opacity-100 transition-opacity align-middle">
+                              <span className="inline-block ml-1 text-gray-300 dark:text-gray-400 opacity-0 group-hover/syn:opacity-100 transition-opacity align-middle">
                                 <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
                                   <path d="M8.5 1.5L10.5 3.5L4 10H2V8L8.5 1.5Z" />
                                 </svg>
                               </span>
                             </p>
                           ) : (
-                            <p className="text-xs text-gray-300 dark:text-gray-600 italic opacity-0 group-hover:opacity-100 transition-opacity hover:text-gray-400 dark:hover:text-gray-500">
+                            <p className="text-xs text-gray-300 dark:text-gray-400 italic opacity-0 group-hover:opacity-100 transition-opacity hover:text-gray-400 dark:hover:text-gray-500">
                               Add synopsis...
                             </p>
                           )}
@@ -585,7 +585,7 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                         )}
                       </div>
                     </div>
-                    <span className="text-gray-400 dark:text-gray-500 shrink-0 mt-1">›</span>
+                    <span className="text-gray-500 dark:text-gray-400 shrink-0 mt-1">›</span>
                   </div>
                 </div>
               )

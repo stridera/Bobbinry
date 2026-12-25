@@ -80,7 +80,7 @@ function Field({
           <HintTip>{hint}</HintTip>
         </span>
         {inheritNote && (
-          <span className="text-[11px] text-gray-400 dark:text-gray-500 truncate">{inheritNote}</span>
+          <span className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{inheritNote}</span>
         )}
       </div>
       {children}
@@ -355,7 +355,7 @@ export function ManuscriptDisplaySettings({ projectId }: { projectId: string }) 
             One-click sets the fields above to a known style. The highlighted style is the one the
             current settings match; the individual controls still override.
           </HintTip>
-          <span className="text-xs text-gray-400 dark:text-gray-500">— applies to this project</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">— applies to this project</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {DISPLAY_PRESETS.map(preset => {

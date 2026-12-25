@@ -420,12 +420,12 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
           <div className="mt-4 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900/40">
             <div className="mb-2 flex items-baseline justify-between gap-3">
               <h4 className="text-xs font-medium text-gray-700 dark:text-gray-300">Next release dates</h4>
-              <span className="text-[11px] text-gray-400 dark:text-gray-500">
+              <span className="text-[11px] text-gray-500 dark:text-gray-400">
                 {releaseTimeMode === 'utc' ? 'UTC' : 'your local time'}
               </span>
             </div>
             {previewLoading ? (
-              <p className="text-xs text-gray-400 dark:text-gray-500">Working them out…</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Working them out…</p>
             ) : !previewSlots || previewSlots.length === 0 ? (
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 {scheduleConfig.autoReleaseEnabled && scheduleConfig.releaseFrequency !== 'manual'
@@ -441,7 +441,7 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
                 ))}
               </ol>
             )}
-            <p className="mt-2 text-[11px] text-gray-400 dark:text-gray-500">
+            <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
               Slots already taken by a scheduled chapter are skipped, so these are the dates the next chapters would get.
             </p>
           </div>
@@ -464,7 +464,7 @@ export default function ReleaseConfig({ sdk, projectId }: ReleaseConfigProps) {
           </div>
 
           {tierAccess.length === 0 ? (
-            <p className="text-sm italic text-gray-400 dark:text-gray-500">
+            <p className="text-sm italic text-gray-500 dark:text-gray-400">
               No active subscription tiers yet. Published chapters will be public immediately.
             </p>
           ) : (

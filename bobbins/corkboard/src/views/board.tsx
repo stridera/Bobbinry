@@ -412,7 +412,7 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
                     <h3 className="font-medium text-gray-900 dark:text-gray-100 text-sm leading-snug line-clamp-2 flex-1">
                       {card.title}
                     </h3>
-                    <span className="text-[10px] text-gray-300 dark:text-gray-600 tabular-nums shrink-0 mt-0.5">
+                    <span className="text-[10px] text-gray-300 dark:text-gray-400 tabular-nums shrink-0 mt-0.5">
                       {cards.indexOf(card) + 1}
                     </span>
                   </div>
@@ -450,17 +450,17 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
                           onKeyDown={(e) => handleSynopsisKeyDown(e, card.id)}
                           placeholder="Write a short synopsis..."
                           maxLength={300}
-                          className="w-full flex-1 text-xs leading-[20px] text-gray-700 dark:text-gray-200 bg-transparent p-2 resize-none focus:outline-none placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                          className="w-full flex-1 text-xs leading-[20px] text-gray-700 dark:text-gray-200 bg-transparent p-2 resize-none focus:outline-none placeholder:text-gray-500 dark:placeholder:text-gray-400"
                           style={{ minHeight: '60px' }}
                         />
                         <div className="flex items-center justify-between px-2 pb-1.5">
-                          <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                          <span className="text-[10px] text-gray-500 dark:text-gray-400">
                             {editText.length}/300
                           </span>
                           {isSaving ? (
-                            <span className="text-[10px] text-blue-500">Saving...</span>
+                            <span className="text-[10px] text-blue-600">Saving...</span>
                           ) : (
-                            <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
                               Enter to save
                             </span>
                           )}
@@ -473,7 +473,7 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
                             {card.synopsis}
                           </p>
                         ) : (
-                          <span className="text-xs text-gray-400/70 dark:text-gray-500/70 italic">
+                          <span className="text-xs text-gray-500/70 dark:text-gray-400/70 italic">
                             Synopsis...
                           </span>
                         )}
@@ -495,12 +495,12 @@ export default function BoardView({ projectId, sdk, entityId }: BoardViewProps) 
                       </span>
                     )}
                     {card._type === 'container' && (
-                      <span className="text-[10px] text-gray-400 dark:text-gray-500 capitalize">
+                      <span className="text-[10px] text-gray-500 dark:text-gray-400 capitalize">
                         {card.type}
                       </span>
                     )}
                     {wordCount > 0 && (
-                      <span className="text-[10px] text-gray-400 dark:text-gray-500 ml-auto tabular-nums">
+                      <span className="text-[10px] text-gray-500 dark:text-gray-400 ml-auto tabular-nums">
                         {wordCount.toLocaleString()}w
                       </span>
                     )}

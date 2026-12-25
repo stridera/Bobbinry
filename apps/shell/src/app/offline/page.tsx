@@ -6,7 +6,7 @@ export default function OfflinePage() {
       <div className="bg-white rounded-lg shadow-lg p-8 max-w-md mx-auto text-center">
         <div className="mb-6">
           <svg
-            className="w-16 h-16 mx-auto text-gray-400"
+            className="w-16 h-16 mx-auto text-gray-500 dark:text-gray-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -24,7 +24,7 @@ export default function OfflinePage() {
           You're Offline
         </h1>
 
-        <p className="text-gray-600 mb-6">
+        <p className="text-gray-600 dark:text-gray-400 mb-6">
           It looks like you've lost your internet connection. Don't worry - you can still work on your projects offline.
         </p>
 
@@ -44,7 +44,7 @@ export default function OfflinePage() {
           </button>
         </div>
 
-        <div className="mt-6 text-sm text-gray-500">
+        <div className="mt-6 text-sm text-gray-500 dark:text-gray-400">
           <p>Your work is automatically saved locally and will sync when you're back online.</p>
         </div>
       </div>

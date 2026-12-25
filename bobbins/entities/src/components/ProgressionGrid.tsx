@@ -307,7 +307,7 @@ function CellBody({
   const item = cell.item!
   if (cell.state === 'same') {
     return (
-      <span className="block text-xs italic text-gray-400 dark:text-gray-500">
+      <span className="block text-xs italic text-gray-500 dark:text-gray-400">
         Same as {sameAs}
       </span>
     )

@@ -84,7 +84,7 @@ function formatDate(dateStr: string): React.ReactNode {
     <>
       {d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
       <br />
-      <span className="text-gray-400 dark:text-gray-500">
+      <span className="text-gray-500 dark:text-gray-400">
         {d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
       </span>
     </>
@@ -333,7 +333,7 @@ export function ChapterReleaseTable({
               onClick={() => shareAllWithBeta(!allShared)}
               disabled={betaBulkBusy}
               title="Beta readers can read these chapters before they're published. Everyone else can't see them."
-              className="whitespace-nowrap rounded-md border border-violet-300 px-2.5 py-1 text-xs font-medium text-violet-600 transition-colors cursor-pointer hover:bg-violet-100 hover:border-violet-400 disabled:cursor-default disabled:opacity-50 dark:border-violet-600 dark:text-violet-400 dark:hover:bg-violet-900/50 dark:hover:text-violet-200"
+              className="whitespace-nowrap rounded-md border border-plum-300 px-2.5 py-1 text-xs font-medium text-plum-600 transition-colors cursor-pointer hover:bg-plum-100 hover:border-plum-400 disabled:cursor-default disabled:opacity-50 dark:border-plum-600 dark:text-plum-400 dark:hover:bg-plum-900/50 dark:hover:text-plum-200"
             >
               {betaBulkBusy ? 'Updating…' : allShared ? 'Stop sharing all' : 'Share all with beta'}
             </button>
@@ -349,12 +349,12 @@ export function ChapterReleaseTable({
                   className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                     filter === tab.value
                       ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                      : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+                      : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
                   }`}
                 >
                   {tab.label}
                   {count > 0 && (
-                    <span className="ml-1 text-gray-400 dark:text-gray-500">{count}</span>
+                    <span className="ml-1 text-gray-500 dark:text-gray-400">{count}</span>
                   )}
                 </button>
               )
@@ -363,7 +363,7 @@ export function ChapterReleaseTable({
           </div>
         </div>
         {betaResult && (
-          <p className="mt-2 text-xs text-violet-700 dark:text-violet-300">{betaResult}</p>
+          <p className="mt-2 text-xs text-plum-700 dark:text-plum-300">{betaResult}</p>
         )}
       </div>
 
@@ -400,7 +400,7 @@ export function ChapterReleaseTable({
               return (
                 <React.Fragment key={chapter.id}>
                   <tr className={`border-b border-gray-100 dark:border-gray-700/50 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${ROW_TINTS[chapter.status] || ''}`}>
-                    <td className="py-2.5 pr-3 text-gray-400 dark:text-gray-500 tabular-nums pl-4 whitespace-nowrap">
+                    <td className="py-2.5 pr-3 text-gray-500 dark:text-gray-400 tabular-nums pl-4 whitespace-nowrap">
                       {idx + 1}
                     </td>
                     <td className="w-full max-w-0 py-2.5 pr-3 font-medium">
@@ -413,7 +413,7 @@ export function ChapterReleaseTable({
                             href={`${readerBaseUrl}/${chapter.slug ?? chapter.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex-shrink-0 text-gray-400 hover:text-blue-500 dark:text-gray-500 dark:hover:text-blue-400 transition-colors"
+                            className="flex-shrink-0 text-gray-500 hover:text-blue-500 dark:text-gray-400 dark:hover:text-blue-400 transition-colors"
                             title="View in reader"
                           >
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -429,7 +429,7 @@ export function ChapterReleaseTable({
                       </span>
                       {chapter.betaOnly && (
                         <span
-                          className="ml-1.5 inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
+                          className="ml-1.5 inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-plum-100 text-plum-700 dark:bg-plum-900/40 dark:text-plum-300"
                           title="Shared with beta readers"
                         >
                           Beta
@@ -447,7 +447,7 @@ export function ChapterReleaseTable({
                     <td className="py-2.5 pr-4 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1">
                         {isLoading ? (
-                          <span className="text-xs text-gray-400">...</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">...</span>
                         ) : (
                           <ChapterActions
                             chapter={chapter}
@@ -546,7 +546,7 @@ function ChapterActions({
     <button
       onClick={onToggleBeta}
       title="Beta readers can read this chapter before it's published. Everyone else can't see it."
-      className={btnClass('text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-900/20')}
+      className={btnClass('text-plum-600 hover:bg-plum-50 dark:text-plum-400 dark:hover:bg-plum-900/20')}
     >
       {chapter.betaOnly ? 'Stop beta sharing' : 'Share with beta'}
     </button>
@@ -593,7 +593,7 @@ function ChapterActions({
       )
     case 'published':
       return (
-        <button onClick={onUnpublish} className={btnClass('text-red-500 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20')}>
+        <button onClick={onUnpublish} className={btnClass('text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20')}>
           Unpublish
         </button>
       )
