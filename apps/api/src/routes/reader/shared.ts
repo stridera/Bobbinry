@@ -172,7 +172,7 @@ export async function resolveViewAs(
     .limit(1)
   if (!project || project.ownerId !== userId) return { userId }
 
-  if (viewAsRaw === 'visitor') return {}
+  if (viewAsRaw === 'visitor') return { simulate: { kind: 'visitor' } }
   if (viewAsRaw === 'beta') return { userId, simulate: { kind: 'beta' } }
   if (viewAsRaw.startsWith('tier:')) {
     const tierId = viewAsRaw.slice('tier:'.length)
@@ -205,33 +205,37 @@ export async function resolveViewAs(
 }
 
 /**
- * Whether a viewer may see a project at all. Public and unlisted projects are
- * open to everyone (unlisted just isn't discoverable); private projects admit
- * only the owner, active beta readers, and active access grantees.
+ * Whether a viewer may see a project at all. Trashed projects are closed to
+ * everyone. A live project that is public or unlisted is open to everyone
+ * (unlisted just isn't discoverable). A private project, or one that is not
+ * live (draft, scheduled, or no publish config), admits only the owner, active
+ * beta readers, and active access grantees. Owner preview ignores the
+ * publishing mode so drafts can be previewed.
  */
 export async function canViewProject(
   projectId: string,
   userId: string | undefined,
   simulate?: ViewSimulation
 ): Promise<boolean> {
-  const [config] = await db
-    .select({ projectVisibility: projectPublishConfig.projectVisibility })
-    .from(projectPublishConfig)
-    .where(eq(projectPublishConfig.projectId, projectId))
-    .limit(1)
-
-  if ((config?.projectVisibility ?? 'public') !== 'private') return true
-  if (!userId) return false
-
-  // Owner previewing as another audience: only a beta reader would get in.
-  if (simulate) return simulate.kind === 'beta'
-
   const [project] = await db
-    .select({ ownerId: projects.ownerId })
+    .select({
+      ownerId: projects.ownerId,
+      publishingMode: projectPublishConfig.publishingMode,
+      projectVisibility: projectPublishConfig.projectVisibility,
+    })
     .from(projects)
-    .where(eq(projects.id, projectId))
+    .leftJoin(projectPublishConfig, eq(projectPublishConfig.projectId, projects.id))
+    .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
     .limit(1)
-  if (project?.ownerId === userId) return true
+  if (!project) return false
+
+  const isPrivate = project.projectVisibility === 'private'
+  // Owner previewing as another audience: of a private project, only a beta reader would get in.
+  if (simulate) return !isPrivate || simulate.kind === 'beta'
+
+  if (!isPrivate && project.publishingMode === 'live') return true
+  if (!userId) return false
+  if (project.ownerId === userId) return true
 
   if (await isActiveBetaReader(projectId, userId)) return true
 
@@ -239,6 +243,7 @@ export async function canViewProject(
     .select({ id: accessGrants.id })
     .from(accessGrants)
     .where(and(
+      eq(accessGrants.authorId, project.ownerId),
       or(eq(accessGrants.projectId, projectId), isNull(accessGrants.projectId)),
       eq(accessGrants.grantedTo, userId),
       eq(accessGrants.isActive, true),

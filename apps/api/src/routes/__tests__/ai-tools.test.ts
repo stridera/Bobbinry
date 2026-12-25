@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach, jest } from '@jest/globals'
 import { eq, and } from 'drizzle-orm'
 import { db } from '../../db/connection'
-import { users, entities, userBobbinsInstalled, provenanceEvents, entityChanges } from '../../db/schema'
+import { users, entities, userBobbinsInstalled, provenanceEvents, entityChanges, entityRevisions } from '../../db/schema'
+import { serverEventBus } from '../../lib/event-bus'
 import { decryptSecret } from '../../lib/secret-storage'
 import {
   createTestApp,
@@ -459,7 +460,7 @@ describe('AI Tools routes', () => {
         projectId: project.id, entityId: chapter.id, synopsis: '  A concise synopsis.  ', model: 'claude-sonnet-4-20250514',
       })
       expect(res.statusCode).toBe(200)
-      expect(JSON.parse(res.payload)).toEqual({ success: true })
+      expect(JSON.parse(res.payload)).toEqual({ success: true, version: chapter.version + 1, previousVersion: chapter.version })
 
       const [row] = await db.select().from(entities).where(eq(entities.id, chapter.id))
       expect((row!.entityData as any).synopsis).toBe('A concise synopsis.')
@@ -486,6 +487,57 @@ describe('AI Tools routes', () => {
 
       const [prov] = await db.select().from(provenanceEvents).where(eq(provenanceEvents.projectId, project.id))
       expect((prov!.metaJson as any).aiModel).toBe('unknown')
+    })
+
+    it('writes like an editor save: version, restore point, one feed row, content:edited', async () => {
+      const { user, token } = await verifiedUser()
+      const project = await createTestProject(user.id)
+      const chapter = await createChapterEntity(project.id, LONG_BODY, { synopsis: 'Old synopsis.' })
+      const fired: string[] = []
+      const listener = (event: { entityId?: string }) => { fired.push(event.entityId!) }
+      const unsubscribe = serverEventBus.on('content:edited', listener)
+
+      try {
+        await inject(token, 'POST', '/api/ai-tools/synopsis/save', {
+          projectId: project.id, entityId: chapter.id, synopsis: 'New synopsis.',
+        })
+      } finally {
+        unsubscribe()
+      }
+
+      const [row] = await db.select().from(entities).where(eq(entities.id, chapter.id))
+      expect(row!.version).toBe(chapter.version + 1)
+      expect(row!.lastEditedBy).toBe(user.id)
+
+      const revisions = await db.select().from(entityRevisions).where(eq(entityRevisions.entityId, chapter.id))
+      expect(revisions).toHaveLength(1)
+      expect((revisions[0]!.snapshot as any).synopsis).toBe('Old synopsis.')
+
+      const changes = await db.select().from(entityChanges).where(eq(entityChanges.entityId, chapter.id))
+      expect(changes).toHaveLength(1)
+      expect(changes[0]!.revisionId).toBe(revisions[0]!.id)
+      expect(fired).toEqual([chapter.id])
+
+      // An editor still holding the old version must be told it is stale.
+      const stale = await inject(token, 'PUT', `/api/entities/${chapter.id}`, {
+        collection: 'content', projectId: project.id, data: { body: LONG_BODY }, expectedVersion: chapter.version,
+      })
+      expect(stale.statusCode).toBe(409)
+    })
+
+    it('refuses a target that is not manuscript content', async () => {
+      const { user, token } = await verifiedUser()
+      const project = await createTestProject(user.id)
+      const note = await createNoteEntity(project.id, LONG_NOTE)
+
+      const res = await inject(token, 'POST', '/api/ai-tools/synopsis/save', {
+        projectId: project.id, entityId: note.id, synopsis: 'A synopsis.',
+      })
+
+      expect(res.statusCode).toBe(400)
+      const [row] = await db.select().from(entities).where(eq(entities.id, note.id))
+      expect((row!.entityData as any).synopsis).toBeUndefined()
+      expect(row!.version).toBe(note.version)
     })
   })
 
@@ -580,6 +632,55 @@ describe('AI Tools routes', () => {
 
       const [change] = await db.select().from(entityChanges).where(eq(entityChanges.entityId, chapter.id))
       expect(change!.fieldsChanged).toEqual(['last_review'])
+    })
+
+    it('auto-save bumps the version, returns it, and does not count as an author edit', async () => {
+      const { user, token } = await verifiedUser()
+      const project = await createTestProject(user.id)
+      const chapter = await createChapterEntity(project.id, LONG_BODY)
+      await configureAI(token)
+      mockAnthropicSuccess('Solid.')
+
+      const res = await inject(token, 'POST', '/api/ai-tools/review', { projectId: project.id, entityId: chapter.id })
+
+      expect(res.statusCode).toBe(200)
+      expect(JSON.parse(res.payload)).toMatchObject({ saved: true, version: chapter.version + 1, previousVersion: chapter.version })
+      const [row] = await db.select().from(entities).where(eq(entities.id, chapter.id))
+      expect(row!.version).toBe(chapter.version + 1)
+      expect(row!.lastEditedBy).toBeNull()
+      expect(await db.select().from(entityChanges).where(eq(entityChanges.entityId, chapter.id))).toHaveLength(1)
+    })
+
+    it('returns the review with saved: false when it cannot be written', async () => {
+      const { user, token } = await verifiedUser()
+      const project = await createTestProject(user.id)
+      const chapter = await createChapterEntity(project.id, LONG_BODY)
+      await configureAI(token)
+      mockAnthropicSuccess('Solid.')
+      const answer = global.fetch
+      global.fetch = jest.fn(async (url: any, init: any) => {
+        await db.update(entities).set({ deletedAt: new Date() }).where(eq(entities.id, chapter.id))
+        return answer(url, init)
+      }) as any
+
+      const res = await inject(token, 'POST', '/api/ai-tools/review', { projectId: project.id, entityId: chapter.id })
+
+      expect(res.statusCode).toBe(200)
+      expect(JSON.parse(res.payload)).toMatchObject({ saved: false, review: 'Solid.' })
+      expect(await db.select().from(entityChanges).where(eq(entityChanges.entityId, chapter.id))).toHaveLength(0)
+    })
+
+    it('refuses a non-content target before calling the model', async () => {
+      const { user, token } = await verifiedUser()
+      const project = await createTestProject(user.id)
+      const note = await createNoteEntity(project.id, LONG_NOTE, { body: LONG_BODY })
+      await configureAI(token)
+      const calls = mockAnthropicSuccess('Unused.')
+
+      const res = await inject(token, 'POST', '/api/ai-tools/review', { projectId: project.id, entityId: note.id })
+
+      expect(res.statusCode).toBe(400)
+      expect(calls).toHaveLength(0)
     })
 
     it('a malformed model response is a 502 and leaves no half-written lastReview/provenance/entity-changes rows', async () => {

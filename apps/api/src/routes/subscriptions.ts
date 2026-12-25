@@ -17,6 +17,7 @@ import { eq, and, or, desc, sql, isNull } from 'drizzle-orm'
 import { requireAuth, requireSelf, requireOwner, denyApiKeyAuth } from '../middleware/auth'
 import { sendEmail } from '../lib/email'
 import { isUuid as isValidUUID } from '../lib/slugs'
+import { downgradeAfterSubscriptionsEnd } from '../lib/author-subscriptions'
 
 const subscriptionsPlugin: FastifyPluginAsync = async (fastify) => {
   // ============================================================================
@@ -484,6 +485,8 @@ const subscriptionsPlugin: FastifyPluginAsync = async (fastify) => {
       if (!canceled) {
         return reply.status(404).send({ error: 'Subscription not found' })
       }
+
+      await downgradeAfterSubscriptionsEnd([canceled.authorId])
 
       return reply.status(200).send({
         subscription: canceled,
@@ -1000,6 +1003,22 @@ const subscriptionsPlugin: FastifyPluginAsync = async (fastify) => {
 
       if (projectId && !isValidUUID(projectId)) {
         return reply.status(400).send({ error: 'Invalid project ID format' })
+      }
+
+      if (!['gift', 'comp', 'beta', 'promotional'].includes(grantType)) {
+        return reply.status(400).send({ error: 'Invalid grant type' })
+      }
+
+      // A grant can only name one of the granting author's own projects.
+      if (projectId) {
+        const [project] = await db
+          .select({ id: projects.id })
+          .from(projects)
+          .where(and(eq(projects.id, projectId), eq(projects.ownerId, authorId), isNull(projects.deletedAt)))
+          .limit(1)
+        if (!project) {
+          return reply.status(404).send({ error: 'Project not found' })
+        }
       }
 
       const [grant] = await db

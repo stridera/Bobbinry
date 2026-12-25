@@ -20,7 +20,7 @@ import { serverEventBus, subscriptionChanged } from '../lib/event-bus'
 import { getStripe, getSubscriptionPeriod, createExpressAccount, createOnboardingLink } from '../lib/stripe'
 import { isUuid as isValidUUID } from '../lib/slugs'
 import { env } from '../lib/env'
-import { notifyStripePaymentsPaused } from '../lib/author-subscriptions'
+import { notifyStripePaymentsPaused, downgradeAfterSubscriptionsEnd } from '../lib/author-subscriptions'
 
 const PLATFORM_FEE_PERCENT = env.PLATFORM_FEE_PERCENT
 
@@ -847,6 +847,10 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription, fast
       serverEventBus.fire(subscriptionChanged(sub.authorId, sub.subscriberId, newTierId, newTier?.tierLevel ?? 0, action))
     }
 
+    if (subscription.status === 'canceled' || subscription.status === 'unpaid') {
+      await downgradeAfterSubscriptionsEnd([sub.authorId])
+    }
+
     fastify.log.info({ subscriptionId: sub.id, status: subscription.status }, 'Subscription updated')
   } catch (error) {
     fastify.log.error(error, 'Failed to handle subscription updated')
@@ -870,6 +874,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription, fast
       const [tier] = await db.select({ tierLevel: subscriptionTiers.tierLevel })
         .from(subscriptionTiers).where(eq(subscriptionTiers.id, sub.tierId)).limit(1)
       serverEventBus.fire(subscriptionChanged(sub.authorId, sub.subscriberId, sub.tierId, tier?.tierLevel ?? 0, 'canceled'))
+      await downgradeAfterSubscriptionsEnd([sub.authorId])
     }
 
     fastify.log.info({ stripeSubId: subscription.id }, 'Subscription canceled')

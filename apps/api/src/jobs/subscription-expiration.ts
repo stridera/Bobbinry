@@ -12,6 +12,7 @@
 import { db } from '../db/connection'
 import { subscriptions, siteMemberships } from '../db/schema'
 import { eq, and, lt, inArray, isNotNull } from 'drizzle-orm'
+import { downgradeAfterSubscriptionsEnd, strandedAuthorIds } from '../lib/author-subscriptions'
 import { getStripe, getSubscriptionPeriod } from '../lib/stripe'
 import { moduleLogger } from '../lib/logger'
 
@@ -114,6 +115,9 @@ async function reconcileAuthorSubscriptions(now: Date): Promise<void> {
       }
     }))
   }
+
+  // Runs after the reconciliation above, so it sees this run's endings too.
+  await downgradeAfterSubscriptionsEnd(await strandedAuthorIds())
 
   if (expired.length > 0) {
     log.info(`Reconciled ${expired.length} expired author subscriptions`)

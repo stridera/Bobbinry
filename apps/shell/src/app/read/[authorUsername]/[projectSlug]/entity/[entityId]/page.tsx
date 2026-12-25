@@ -33,7 +33,7 @@ function EntitySubpageContent() {
   const projectSlug = params.projectSlug as string
   // Slug, old-slug alias, or legacy UUID — the API resolves all three.
   const entityId = params.entityId as string
-  const { data: session } = useSession()
+  const { data: session, status: sessionStatus } = useSession()
   const apiToken = session?.apiToken as string | undefined
   const userId = session?.user?.id
   // Owner-only audience preview, carried in from the codex tab. Without it the
@@ -53,12 +53,19 @@ function EntitySubpageContent() {
 
   // Resolve project from slug/author first so we can hit the entities endpoint
   useEffect(() => {
+    // Private and draft projects need the bearer token on the first lookup.
+    if (sessionStatus === 'loading') return
     let cancelled = false
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
+    setError(null)
+    const headers: Record<string, string> = {}
+    if (apiToken) headers['Authorization'] = `Bearer ${apiToken}`
     fetch(
       withViewAs(
         `${config.apiUrl}/api/public/projects/by-author-and-slug/${encodeURIComponent(authorUsername)}/${encodeURIComponent(projectSlug)}`,
         viewAs
-      )
+      ),
+      { headers }
     )
       .then(async r => (r.ok ? r.json() : Promise.reject(new Error(`Project not found (${r.status})`))))
       .then(data => {
@@ -69,16 +76,19 @@ function EntitySubpageContent() {
         setOwnerId(data.project?.ownerId || data.author?.userId || '')
       })
       .catch(err => {
-        if (!cancelled) setError(err?.message ?? 'Project not found')
+        if (cancelled) return
+        setError(err?.message ?? 'Project not found')
+        setLoading(false)
       })
     return () => { cancelled = true }
-  }, [authorUsername, projectSlug, viewAs])
+  }, [authorUsername, projectSlug, viewAs, apiToken, sessionStatus])
 
   useEffect(() => {
     if (!projectId) return
     let cancelled = false
     /* eslint-disable react-hooks/set-state-in-effect -- initial fetch */
     setLoading(true)
+    setError(null)
     setTierRequired(null)
     /* eslint-enable react-hooks/set-state-in-effect */
     const headers: Record<string, string> = {}

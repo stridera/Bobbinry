@@ -81,19 +81,8 @@ function LoginForm() {
     setLoading(true)
 
     try {
-      // Verify TOTP code directly with API first
-      const verifyRes = await fetch(`${config.apiUrl}/api/auth/totp/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: twoFactorUserId, code: totpCode, challengeToken }),
-      })
-
-      if (!verifyRes.ok) {
-        setError('Invalid verification code')
-        return
-      }
-
-      // TOTP verified — create NextAuth session
+      // authorize() does the only verification: backup codes are single-use, so
+      // checking the code here first would consume it before sign-in sees it.
       const result = await signIn('credentials', {
         email,
         password,
@@ -104,7 +93,7 @@ function LoginForm() {
       })
 
       if (result?.error) {
-        setError('Verification failed. Please try again.')
+        setError('Invalid verification code')
       } else if (result?.ok) {
         router.push(callbackUrl)
         router.refresh()

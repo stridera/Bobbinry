@@ -18,18 +18,37 @@ import {
   users,
   userProfiles,
   projectFollows,
+  projectPublishConfig,
   userNotificationPreferences,
   embargoSchedules,
   subscriptions,
 } from '../db/schema'
 import { liveEntity } from '../lib/entity-scope'
 import { buildPublishedChapterTitler } from '../lib/chapter-numbering'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, isNull } from 'drizzle-orm'
+import { filterViewersWithChapterAccess } from '../lib/project-access'
 import { serverEventBus, DomainEvent } from '../lib/event-bus'
 import { sendNewChapterEmail } from '../lib/email'
 import { moduleLogger } from '../lib/logger'
 
 const log = moduleLogger('notifications')
+
+/** The project (unless trashed) with the publish settings that decide who can open it. */
+function selectNotifiableProject(projectId: string) {
+  return db.select({
+    id: projects.id,
+    name: projects.name,
+    ownerId: projects.ownerId,
+    shortUrl: projects.shortUrl,
+    publishingMode: projectPublishConfig.publishingMode,
+    projectVisibility: projectPublishConfig.projectVisibility,
+    defaultVisibility: projectPublishConfig.defaultVisibility,
+  })
+    .from(projects)
+    .leftJoin(projectPublishConfig, eq(projectPublishConfig.projectId, projects.id))
+    .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
+    .limit(1)
+}
 
 async function handleContentPublished(event: DomainEvent): Promise<void> {
   const { isPublished } = event.payload
@@ -41,12 +60,7 @@ async function handleContentPublished(event: DomainEvent): Promise<void> {
 
   // Fetch project + chapter + author info
   const [[project], [chapter]] = await Promise.all([
-    db.select({
-      id: projects.id,
-      name: projects.name,
-      ownerId: projects.ownerId,
-      shortUrl: projects.shortUrl,
-    }).from(projects).where(eq(projects.id, projectId)).limit(1),
+    selectNotifiableProject(projectId),
     db.select({
       id: entities.id,
       entityData: entities.entityData,
@@ -111,11 +125,14 @@ async function handleContentPublished(event: DomainEvent): Promise<void> {
     followerIdsToNotify = new Set(followers.map(f => f.followerId))
   }
 
+  // Only tell followers who can actually open the chapter.
+  const canOpen = await filterViewersWithChapterAccess(project, chapterId, [...followerIdsToNotify])
+
   // Build muted set for skipping emails
   const mutedFollowerIds = new Set(followers.filter(f => f.muted).map(f => f.followerId))
 
   // Batch insert notification records for followers who should be notified
-  const notifyFollowers = followers.filter(f => followerIdsToNotify.has(f.followerId))
+  const notifyFollowers = followers.filter(f => canOpen.has(f.followerId))
   if (notifyFollowers.length > 0) {
     const notificationValues = notifyFollowers.map(f => ({
       recipientId: f.followerId,
@@ -185,12 +202,7 @@ async function handleContentAvailable(event: DomainEvent): Promise<void> {
 
   // Fetch project + chapter + author
   const [[project], [chapter]] = await Promise.all([
-    db.select({
-      id: projects.id,
-      name: projects.name,
-      ownerId: projects.ownerId,
-      shortUrl: projects.shortUrl,
-    }).from(projects).where(eq(projects.id, projectId)).limit(1),
+    selectNotifiableProject(projectId),
     db.select({
       id: entities.id,
       entityData: entities.entityData,
@@ -227,8 +239,10 @@ async function handleContentAvailable(event: DomainEvent): Promise<void> {
 
   const alreadyNotifiedIds = new Set(activeSubs.map(s => s.subscriberId))
 
-  // Free followers who haven't been notified yet
-  const freeFollowers = followers.filter(f => !alreadyNotifiedIds.has(f.followerId))
+  // Free followers who haven't been notified yet and can open the chapter
+  const unnotified = followers.filter(f => !alreadyNotifiedIds.has(f.followerId))
+  const canOpen = await filterViewersWithChapterAccess(project, chapterId, unnotified.map(f => f.followerId))
+  const freeFollowers = unnotified.filter(f => canOpen.has(f.followerId))
   if (freeFollowers.length === 0) return
 
   const authorName = author.name || 'An author'

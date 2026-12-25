@@ -14,7 +14,7 @@ import {
   createTestApp,
   createTestToken,
   createTestUser,
-  createTestProject,
+  createLiveTestProject,
   cleanupAllTestData,
 } from '../../__tests__/test-helpers'
 
@@ -126,7 +126,7 @@ describe('Public Reader — Entities', () => {
     it('returns installed:false when the entities bobbin is not installed', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
 
       const res = await app.inject({
         method: 'GET',
@@ -141,7 +141,7 @@ describe('Public Reader — Entities', () => {
     it('returns published types + entities in publishOrder for an anonymous reader', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'races', { isPublished: true, publishOrder: 1, label: 'Races' })
@@ -175,7 +175,7 @@ describe('Public Reader — Entities', () => {
     it('hides tier-gated types and entities from anonymous readers but counts them in lockedPreviews', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'characters', { isPublished: true })
@@ -209,7 +209,7 @@ describe('Public Reader — Entities', () => {
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
       const subscriber = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, subscriber.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedActiveSubscription(subscriber.id, author.id, 1)
@@ -234,7 +234,7 @@ describe('Public Reader — Entities', () => {
     it('hides individual published variants whose effective tier exceeds the caller', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'characters', { isPublished: true, label: 'Characters' })
@@ -281,7 +281,7 @@ describe('Public Reader — Entities', () => {
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
       const subscriber = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, subscriber.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
       await seedActiveSubscription(subscriber.id, author.id, 1)
 
@@ -325,7 +325,7 @@ describe('Public Reader — Entities', () => {
     it('strips hidden variant content and unpublished fields out of entityData', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       // Type with a versionable custom field so variants can override it
@@ -392,7 +392,7 @@ describe('Public Reader — Entities', () => {
     it('drops base values of versionable fields that every visible variant overrides when the base is hidden', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await db.insert(entities).values({
@@ -517,7 +517,7 @@ describe('Public Reader — Entities', () => {
       it('drops the base value when the earliest visible era covers a forward field', async () => {
         const author = await createTestUser()
         await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-        const project = await createTestProject(author.id)
+        const project = await createLiveTestProject(author.id)
         await installEntitiesBobbin(project.id)
         await seedForwardType(project.id, { backstory: 'forward' })
         await seedForwardEntity(project.id, { publishBase: false, published: ['book1', 'book3', 'book5'] })
@@ -534,7 +534,7 @@ describe('Public Reader — Entities', () => {
       it('keeps the base value when the earliest visible era does not cover it', async () => {
         const author = await createTestUser()
         await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-        const project = await createTestProject(author.id)
+        const project = await createLiveTestProject(author.id)
         await installEntitiesBobbin(project.id)
         await seedForwardType(project.id, { backstory: 'forward' })
         // Only book5 published: it has no override and nothing earlier is
@@ -549,7 +549,7 @@ describe('Public Reader — Entities', () => {
       it('never inherits through an era gated above the caller tier', async () => {
         const author = await createTestUser()
         await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-        const project = await createTestProject(author.id)
+        const project = await createLiveTestProject(author.id)
         await installEntitiesBobbin(project.id)
         await seedForwardType(project.id, { backstory: 'forward' })
         // book3 is early-access (tier 2). A tier-0 reader viewing book5 must
@@ -572,7 +572,7 @@ describe('Public Reader — Entities', () => {
       it('leaves base-mode fields falling back to base', async () => {
         const author = await createTestUser()
         await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-        const project = await createTestProject(author.id)
+        const project = await createLiveTestProject(author.id)
         await installEntitiesBobbin(project.id)
         await seedForwardType(project.id, {}) // backstory defaults to 'base'
         await seedForwardEntity(project.id, { publishBase: false, published: ['book1', 'book3', 'book5'] })
@@ -587,7 +587,7 @@ describe('Public Reader — Entities', () => {
       it('projects the card name from the first era in axis order, not toggle order', async () => {
         const author = await createTestUser()
         await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-        const project = await createTestProject(author.id)
+        const project = await createLiveTestProject(author.id)
         await installEntitiesBobbin(project.id)
         await db.insert(entities).values({
           id: crypto.randomUUID(),
@@ -641,7 +641,7 @@ describe('Public Reader — Entities', () => {
     it('returns an empty entityData when no view of the entity is visible', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'characters', { isPublished: true })
@@ -673,7 +673,7 @@ describe('Public Reader — Entities', () => {
     it('keeps the full raw entityData for the owner', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'characters', { isPublished: true })
@@ -709,7 +709,7 @@ describe('Public Reader — Entities', () => {
     it('grants the owner visibility regardless of publish/tier state', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'characters', { isPublished: true })
@@ -733,7 +733,7 @@ describe('Public Reader — Entities', () => {
     it('strips hidden variant content out of entityData for the single-entity view', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'characters', { isPublished: true })
@@ -771,7 +771,7 @@ describe('Public Reader — Entities', () => {
 
     it('returns 404 rather than a paywall for an entity whose type is unpublished', async () => {
       const author = await createTestUser()
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'factions', { isPublished: false })
@@ -790,7 +790,7 @@ describe('Public Reader — Entities', () => {
     it('hides name overrides of tier-gated variants from lower-tier callers', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await db.insert(entities).values({
@@ -859,7 +859,7 @@ describe('Public Reader — Entities', () => {
     it('returns the EntityEntry-shaped list, tier-filtered', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'characters', { isPublished: true, label: 'Characters', icon: '👤' })
@@ -886,7 +886,7 @@ describe('Public Reader — Entities', () => {
     it('returns installed:false when bobbin not installed', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
 
       const res = await app.inject({
         method: 'GET',
@@ -899,7 +899,7 @@ describe('Public Reader — Entities', () => {
     it('emits one alias per published variant when the name field is versionable', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       // Type with versionable_base_fields=['name'] — character forms use case
@@ -957,7 +957,7 @@ describe('Public Reader — Entities', () => {
     it('includes collection-scoped entities when the project belongs to the collection', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
 
       // Create a collection and add the project to it
       const [collection] = await db.insert(projectCollections).values({
@@ -1020,7 +1020,7 @@ describe('Public Reader — Entities', () => {
     it('emits both names when both variants with versionable names are published', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await db.insert(entities).values({
@@ -1077,7 +1077,7 @@ describe('Public Reader — Entities', () => {
     async function seedPreviewProject() {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
 
       await seedType(project.id, 'characters', { isPublished: true })
@@ -1190,7 +1190,7 @@ describe('Public Reader — Entities', () => {
     it('hides a locked variant name from published-names under viewAs=visitor', async () => {
       const author = await createTestUser()
       await db.update(users).set({ emailVerified: new Date() }).where(eq(users.id, author.id))
-      const project = await createTestProject(author.id)
+      const project = await createLiveTestProject(author.id)
       await installEntitiesBobbin(project.id)
       // `name` must be versionable for a variant's name override to resolve.
       await db.insert(entities).values({

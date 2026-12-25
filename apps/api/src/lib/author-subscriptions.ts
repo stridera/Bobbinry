@@ -13,7 +13,7 @@
  *  - `acceptsSubscriptionsSql`     — an EXISTS fragment for list queries.
  */
 import { db } from '../db/connection'
-import { userPaymentConfig, subscriptionTiers, projectPublishConfig, projects, notifications, users } from '../db/schema'
+import { userPaymentConfig, subscriptionTiers, subscriptions, projectPublishConfig, projects, notifications, users } from '../db/schema'
 import { sendSubscribersDowngradedEmail, sendStripePaymentsPausedEmail } from './email'
 import { moduleLogger } from './logger'
 
@@ -80,7 +80,11 @@ export function listableForAuthor(defaultVisibilityColumn: AnyColumn, authorIdCo
  * take subscriptions (last active tier deactivated or deleted, Stripe
  * disconnected), move their subscribers-only projects to "beta readers only".
  * Same transformation as migration 0051, scoped to one author. A no-op while
- * the author still accepts subscriptions.
+ * the author still accepts subscriptions, or while any subscription to them is
+ * still inside its paid period: those subscribers keep reading until it ends,
+ * and the projects stay unlisted to everyone else in the meantime. Whatever
+ * ends a subscription calls `downgradeAfterSubscriptionsEnd`; the expiry job
+ * retries anything that missed via `strandedAuthorIds`.
  *
  * When at least one project moves, the author gets one in-app notification
  * (which also marks those projects as auto-downgraded for the dashboard
@@ -90,6 +94,17 @@ export async function downgradeUnpayableSubscriberProjects(
   authorId: string,
 ): Promise<Array<{ id: string; name: string }>> {
   if (await authorAcceptsSubscriptions(authorId)) return []
+
+  const [running] = await db
+    .select({ id: subscriptions.id })
+    .from(subscriptions)
+    .where(and(
+      eq(subscriptions.authorId, authorId),
+      eq(subscriptions.status, 'active'),
+      sql`${subscriptions.currentPeriodEnd} > NOW()`,
+    ))
+    .limit(1)
+  if (running) return []
 
   const moved = await db.execute(sql`
     UPDATE ${projectPublishConfig} AS c
@@ -134,6 +149,63 @@ export async function downgradeUnpayableSubscriberProjects(
     log.error({ err: (err as Error).message, authorId }, 'Failed to notify author of automatic access downgrade')
   }
   return list
+}
+
+/**
+ * Authors with a subscribers-only project that nobody can pay for and nobody is
+ * still inside, judged from current state so a failed downgrade is retried.
+ *
+ * Stripe-billed subscriptions that are past their period or past_due may still
+ * recover, so they count as running. Stripe pausing charges leaves projects
+ * subscribers-only on purpose, so an author with a Stripe account and an active
+ * tier who never had a subscriber is left alone.
+ */
+export async function strandedAuthorIds(): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ authorId: projects.ownerId })
+    .from(projects)
+    .innerJoin(projectPublishConfig, eq(projectPublishConfig.projectId, projects.id))
+    .where(and(
+      eq(projectPublishConfig.defaultVisibility, 'subscribers_only'),
+      sql`NOT ${acceptsSubscriptionsSql(projects.ownerId)}`,
+      sql`NOT EXISTS (
+        SELECT 1 FROM ${subscriptions}
+        WHERE ${subscriptions.authorId} = ${projects.ownerId}
+          AND (
+            (${subscriptions.status} = 'active'
+              AND (${subscriptions.currentPeriodEnd} > NOW() OR ${subscriptions.stripeSubscriptionId} IS NOT NULL))
+            OR (${subscriptions.status} = 'past_due' AND ${subscriptions.stripeSubscriptionId} IS NOT NULL)
+          )
+      )`,
+      sql`NOT (
+        EXISTS (
+          SELECT 1 FROM ${userPaymentConfig}
+          WHERE ${userPaymentConfig.userId} = ${projects.ownerId} AND ${userPaymentConfig.stripeAccountId} <> ''
+        )
+        AND EXISTS (
+          SELECT 1 FROM ${subscriptionTiers}
+          WHERE ${subscriptionTiers.authorId} = ${projects.ownerId} AND ${subscriptionTiers.isActive} = true
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM ${subscriptions} WHERE ${subscriptions.authorId} = ${projects.ownerId}
+        )
+      )`,
+    ))
+  return rows.map(r => r.authorId)
+}
+
+/**
+ * `downgradeUnpayableSubscriberProjects` for each author whose subscriptions
+ * just ended. Never throws: the job or webhook that ended them must not fail.
+ */
+export async function downgradeAfterSubscriptionsEnd(authorIds: Iterable<string>): Promise<void> {
+  for (const authorId of new Set(authorIds)) {
+    try {
+      await downgradeUnpayableSubscriberProjects(authorId)
+    } catch (err) {
+      log.error({ err: (err as Error).message, authorId }, 'Failed to downgrade access after subscriptions ended')
+    }
+  }
 }
 
 /**

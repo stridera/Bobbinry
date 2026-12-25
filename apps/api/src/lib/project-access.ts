@@ -26,8 +26,8 @@ export interface ProjectAccessInput {
  * - subscribers_only: subscribers-only and the viewer is not one, but the
  *   author takes subscriptions — worth showing as a locked teaser.
  * - beta_only: private and the viewer has no access.
- * - hidden: subscribers-only but the author cannot take subscriptions, so the
- *   viewer has no way in. Never shown.
+ * - hidden: subscribers-only but the author cannot take subscriptions, so there
+ *   is nothing to offer the viewer. Only individually granted chapters show.
  */
 export type ProjectAccessStatus = 'ok' | 'subscribers_only' | 'beta_only' | 'hidden'
 
@@ -143,8 +143,9 @@ export async function resolveProjectAccess(
   for (const p of projectList) {
     const isOwner = p.ownerId === viewerId
     const isBeta = betaRows.some(b => b.authorId === p.ownerId && (b.projectId === null || b.projectId === p.id))
+    // A grant covers only its author's projects, project-specific or not.
     const ownGrants = grantRows.filter(g =>
-      g.projectId === p.id || (g.projectId === null && g.authorId === p.ownerId))
+      g.authorId === p.ownerId && (g.projectId === null || g.projectId === p.id))
     // Private gate matches canViewProject: any active, unexpired grant admits.
     const hasAnyGrant = ownGrants.length > 0
     // Project-wide grant: opens every chapter.
@@ -171,4 +172,62 @@ export async function resolveProjectAccess(
     })
   }
   return out
+}
+
+/**
+ * The mirror of `resolveProjectAccess` for fan-outs such as notifications: many
+ * viewers, one chapter, a fixed number of queries. Returns the viewers who can
+ * open the chapter, embargo aside (callers own release timing). A project that
+ * is private or not live is open only to its beta readers and grantees.
+ */
+export async function filterViewersWithChapterAccess(
+  project: {
+    id: string
+    ownerId: string
+    publishingMode: string | null
+    projectVisibility: string | null
+    defaultVisibility: string | null
+  },
+  chapterId: string,
+  viewerIds: string[],
+): Promise<Set<string>> {
+  const closed = project.publishingMode !== 'live' || project.projectVisibility === 'private'
+  const subscribersOnly = project.defaultVisibility === 'subscribers_only'
+  if (viewerIds.length === 0 || (!closed && !subscribersOnly)) return new Set(viewerIds)
+
+  const [betaRows, grantRows, subRows] = await Promise.all([
+    db
+      .select({ viewerId: betaReaders.readerId })
+      .from(betaReaders)
+      .where(and(
+        eq(betaReaders.authorId, project.ownerId),
+        eq(betaReaders.isActive, true),
+        inArray(betaReaders.readerId, viewerIds),
+        or(isNull(betaReaders.projectId), eq(betaReaders.projectId, project.id)),
+      )),
+    db
+      .select({ viewerId: accessGrants.grantedTo })
+      .from(accessGrants)
+      .where(and(
+        eq(accessGrants.authorId, project.ownerId),
+        eq(accessGrants.isActive, true),
+        inArray(accessGrants.grantedTo, viewerIds),
+        or(isNull(accessGrants.expiresAt), sql`${accessGrants.expiresAt} > NOW()`),
+        or(isNull(accessGrants.projectId), eq(accessGrants.projectId, project.id)),
+        or(isNull(accessGrants.chapterId), eq(accessGrants.chapterId, chapterId)),
+      )),
+    // A subscription opens subscribers-only chapters, never a closed project.
+    closed ? Promise.resolve([]) : db
+      .select({ viewerId: subscriptions.subscriberId })
+      .from(subscriptions)
+      .where(and(
+        eq(subscriptions.authorId, project.ownerId),
+        eq(subscriptions.status, 'active'),
+        inArray(subscriptions.subscriberId, viewerIds),
+        sql`${subscriptions.currentPeriodEnd} > NOW()`,
+      )),
+  ])
+
+  const allowed = new Set([...betaRows, ...grantRows, ...subRows].map(r => r.viewerId))
+  return new Set(viewerIds.filter(id => id === project.ownerId || allowed.has(id)))
 }

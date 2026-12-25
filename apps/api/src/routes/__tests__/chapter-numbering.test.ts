@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, afterEach } from '@jest/glob
 import { eq } from 'drizzle-orm'
 import { db } from '../../db/connection'
 import { entities, chapterPublications } from '../../db/schema'
-import { createTestApp, createTestToken, createTestUser, createTestProject, cleanupAllTestData } from '../../__tests__/test-helpers'
+import { createTestApp, createTestToken, createTestUser, createLiveTestProject, cleanupAllTestData } from '../../__tests__/test-helpers'
 
 /**
  * Automatic chapter numbering: a display-only transform derived from manuscript
@@ -76,7 +76,7 @@ describe('automatic chapter numbering', () => {
   async function scenario() {
     const author = await createTestUser()
     const token = await createTestToken(author.id)
-    const project = await createTestProject(author.id)
+    const project = await createLiveTestProject(author.id)
     return { author, token, project }
   }
 

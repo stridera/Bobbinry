@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, afterEach } from '@jest/glob
 import { eq, and } from 'drizzle-orm'
 import { db } from '../../db/connection'
 import { users, entities, chapterPublications, projectPublishConfig, subscriptionTiers, betaReaders, betaReaderInvites } from '../../db/schema'
-import { createTestApp, createTestToken, createTestUser, createTestProject, cleanupAllTestData } from '../../__tests__/test-helpers'
+import { createTestApp, createTestToken, createTestUser, createTestProject, createLiveTestProject, cleanupAllTestData } from '../../__tests__/test-helpers'
 
 /**
  * Per-chapter "Share with beta readers" (chapter_publications.beta_shared).
@@ -82,7 +82,7 @@ describe('beta-shared chapters', () => {
   /** Author + project with one published chapter and one draft shared with beta readers. */
   async function seedScenario() {
     const author = await createTestUser()
-    const project = await createTestProject(author.id)
+    const project = await createLiveTestProject(author.id)
     const published = await seedChapter(project.id, 'Published One', { published: true })
     const shared = await seedChapter(project.id, 'Beta Only', { betaShared: true })
     return { author, project, published, shared }
@@ -307,7 +307,7 @@ describe('beta-shared chapters', () => {
   describe('author-wide beta readers stay inside their own author', () => {
     async function seedPublished(ownerId: string, config: Record<string, unknown>, pub: { publicReleaseDate?: Date } = {}) {
       const project = await createTestProject(ownerId)
-      await db.insert(projectPublishConfig).values({ projectId: project.id, ...config })
+      await db.insert(projectPublishConfig).values({ projectId: project.id, publishingMode: 'live', ...config })
       const chapter = await seedChapter(project.id, 'Live Chapter', { published: true })
       if (pub.publicReleaseDate) {
         await db.update(chapterPublications).set({ publicReleaseDate: pub.publicReleaseDate })

@@ -6,7 +6,7 @@
  * Config stored in user_bobbins_installed, provenance logged on synopsis/review save.
  */
 
-import { FastifyPluginAsync } from 'fastify'
+import { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { eq, and } from 'drizzle-orm'
 import { db } from '../db/connection'
 import { entities, userBobbinsInstalled, provenanceEvents } from '../db/schema'
@@ -15,6 +15,8 @@ import { requireAuth, ownsProject } from '../middleware/auth'
 import { ApiError } from '../lib/errors'
 import { encryptSecret, decryptSecret } from '../lib/secret-storage'
 import { extractTitle, recordEntityChangesSafe } from '../lib/entity-changes'
+import { actorKeyFor, captureRevisionSafe, touchesRestorableField } from '../lib/entity-revisions'
+import { serverEventBus, contentEdited } from '../lib/event-bus'
 
 // --- AI Provider types and constants (inlined to stay within rootDir) ---
 
@@ -306,6 +308,68 @@ async function getUserAIBobbin(userId: string) {
 
 // --- Plugin ---
 
+/**
+ * Merge `patch` into a manuscript row's entityData with the same guarantees as
+ * PUT /entities/:id: version bump guarded against concurrent writers, restore
+ * point, and content:edited. The caller records the change-feed row.
+ *
+ * `authorEdit` controls lastEditedAt/By, which mean "someone changed the
+ * writing"; metadata such as a saved review must not move them.
+ *
+ * Returns null if the row is gone or keeps changing underneath us.
+ */
+async function patchContentEntity(
+  request: FastifyRequest,
+  projectId: string,
+  entityId: string,
+  patch: Record<string, unknown>,
+  { authorEdit }: { authorEdit: boolean }
+) {
+  const userId = request.user!.id
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const [current] = await db
+      .select()
+      .from(entities)
+      .where(liveProjectEntity(projectId, entityId))
+      .limit(1)
+    if (!current) return null
+
+    const currentData = current.entityData as Record<string, unknown>
+    const now = new Date()
+    const [updated] = await db
+      .update(entities)
+      .set({
+        entityData: { ...currentData, ...patch, updated_at: now.toISOString() },
+        version: current.version + 1,
+        updatedAt: now,
+        ...(authorEdit ? { lastEditedAt: now, lastEditedBy: userId } : {}),
+      })
+      .where(and(liveProjectEntity(projectId, entityId), eq(entities.version, current.version)))
+      .returning()
+    if (!updated) continue
+
+    const fieldsChanged = Object.keys(patch).filter(key => currentData[key] !== patch[key])
+    const revisionId = touchesRestorableField(fieldsChanged)
+      ? await captureRevisionSafe(db, {
+          projectId,
+          entityId,
+          collection: updated.collectionName,
+          contentType: updated.contentType,
+          snapshot: currentData,
+          entityVersion: current.version,
+          entityVersionEnd: updated.version,
+          actorKey: actorKeyFor(request),
+        })
+      : null
+
+    serverEventBus.fire(contentEdited(projectId, entityId, userId, updated.collectionName))
+    return { row: updated, previousVersion: current.version, revisionId }
+  }
+
+  return null
+}
+
 const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
   /**
    * GET /ai-tools/config
@@ -518,15 +582,14 @@ const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
         return reply.status(404).send({ error: 'Entity not found' })
       }
 
-      const currentData = entity.entityData as any
+      if (entity.collectionName !== 'content') {
+        return reply.status(400).send({ error: 'Synopses can only be saved on manuscript content' })
+      }
 
-      await db
-        .update(entities)
-        .set({
-          entityData: { ...currentData, synopsis: synopsis.trim() },
-          updatedAt: new Date(),
-        })
-        .where(eq(entities.id, entityId))
+      const saved = await patchContentEntity(request, projectId, entityId, { synopsis: synopsis.trim() }, { authorEdit: true })
+      if (!saved) {
+        return reply.status(409).send({ error: 'Conflict: entity was modified by another session' })
+      }
 
       await db.insert(provenanceEvents).values({
         projectId,
@@ -543,15 +606,16 @@ const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
       await recordEntityChangesSafe(db, [{
         projectId,
         entityId,
-        collection: entity.collectionName,
-        contentType: entity.contentType,
-        title: extractTitle(currentData),
+        collection: saved.row.collectionName,
+        contentType: saved.row.contentType,
+        title: extractTitle(saved.row.entityData as Record<string, unknown>),
         action: 'updated',
         fieldsChanged: ['synopsis'],
+        revisionId: saved.revisionId,
         actor: userId,
       }])
 
-      return reply.send({ success: true })
+      return reply.send({ success: true, version: saved.row.version, previousVersion: saved.previousVersion })
     }
   )
 
@@ -586,6 +650,11 @@ const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
         return reply.status(404).send({ error: 'Entity not found' })
       }
 
+      // Checked before the model call so a refused target costs no tokens.
+      if (entity.collectionName !== 'content') {
+        return reply.status(400).send({ error: 'Reviews can only be run on manuscript content' })
+      }
+
       const data = entity.entityData as any
       const title = data?.title || 'Untitled'
       const body = data?.body || ''
@@ -606,31 +675,21 @@ const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
 
         const generatedAt = new Date().toISOString()
 
-        // Re-fetch entity to avoid stale data, then auto-save review
-        const [freshEntity] = await db
-          .select()
-          .from(entities)
-          .where(liveProjectEntity(projectId, entityId))
-          .limit(1)
+        // Re-reads the row, so edits made while the model was running survive.
+        const saved = await patchContentEntity(request, projectId, entityId, {
+          lastReview: {
+            text: result.text.trim(),
+            model: result.model,
+            focus: focus?.trim() || null,
+            generatedAt,
+          },
+        }, { authorEdit: false }).catch(error => {
+          // The model call is already paid for: a failed save still returns the text.
+          fastify.log.error({ error, entityId }, 'Failed to save review')
+          return null
+        })
 
-        if (freshEntity) {
-          const currentData = freshEntity.entityData as any
-          await db
-            .update(entities)
-            .set({
-              entityData: {
-                ...currentData,
-                lastReview: {
-                  text: result.text.trim(),
-                  model: result.model,
-                  focus: focus?.trim() || null,
-                  generatedAt,
-                },
-              },
-              updatedAt: new Date(),
-            })
-            .where(eq(entities.id, entityId))
-
+        if (saved) {
           await db.insert(provenanceEvents).values({
             projectId,
             entityRef: `${projectId}:manuscript:content:${entityId}`,
@@ -647,9 +706,9 @@ const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
           await recordEntityChangesSafe(db, [{
             projectId,
             entityId,
-            collection: freshEntity.collectionName,
-            contentType: freshEntity.contentType,
-            title: extractTitle(currentData),
+            collection: saved.row.collectionName,
+            contentType: saved.row.contentType,
+            title: extractTitle(saved.row.entityData as Record<string, unknown>),
             action: 'updated',
             fieldsChanged: ['last_review'],
             actor: userId,
@@ -662,6 +721,9 @@ const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
           model: result.model,
           focus: focus?.trim() || null,
           generatedAt,
+          saved: !!saved,
+          version: saved?.row.version,
+          previousVersion: saved?.previousVersion,
           inputTokens: result.inputTokens,
           outputTokens: result.outputTokens,
         })

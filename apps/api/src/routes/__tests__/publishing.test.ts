@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from '@jest/globals'
 import { db } from '../../db/connection'
-import { entities, bobbinsInstalled, users, subscriptionTiers, subscriptions, chapterPublications } from '../../db/schema'
+import { entities, bobbinsInstalled, users, subscriptionTiers, subscriptions, chapterPublications, projectPublishConfig } from '../../db/schema'
 import { eq } from 'drizzle-orm'
 import { processScheduledReleases } from '../../jobs/trigger-scheduler'
 import {
@@ -123,6 +123,7 @@ describe('Publishing API', () => {
 
     it('blocks subscriber access until the scheduled release date', async () => {
       const { user, project, token, chapter } = await setupPublishingScenario()
+      await db.insert(projectPublishConfig).values({ projectId: project.id, publishingMode: 'live' })
       const subscriber = await createTestUser({ name: 'Scheduled Subscriber' })
 
       const [tier] = await db.insert(subscriptionTiers).values({
@@ -198,6 +199,7 @@ describe('Publishing API', () => {
 
     it('enforces early access by subscription tier for scheduled chapters', async () => {
       const { user, project, token, chapter } = await setupPublishingScenario()
+      await db.insert(projectPublishConfig).values({ projectId: project.id, publishingMode: 'live' })
       const earlyReader = await createTestUser({ name: 'Early Access Reader' })
       const basicReader = await createTestUser({ name: 'Basic Reader' })
       const publicReader = await createTestUser({ name: 'Public Reader' })
@@ -826,6 +828,7 @@ describe('Publishing API', () => {
   describe('Chapter views and analytics', () => {
     it('tracks a view and returns analytics', async () => {
       const { project, token, chapter } = await setupPublishingScenario()
+      await db.insert(projectPublishConfig).values({ projectId: project.id, publishingMode: 'live' })
 
       // Publish first
       await app.inject({

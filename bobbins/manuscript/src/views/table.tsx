@@ -191,7 +191,7 @@ export default function TableView({ sdk, entityId }: TableViewProps) {
       // pick up the change without a full reload.
       if (typeof newVersion === 'number') {
         window.dispatchEvent(new CustomEvent('bobbinry:entity-version-changed', {
-          detail: { entityId: row.id, version: newVersion }
+          detail: { entityId: row.id, version: newVersion, previousVersion: newVersion - 1 }
         }))
       }
       window.dispatchEvent(new CustomEvent('bobbinry:entity-updated', {

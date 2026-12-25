@@ -659,8 +659,19 @@ export function useChapterPersistence({
   // Listen for version changes from other panels (e.g. chapter notes saving to the same entity)
   useEffect(() => {
     function handleVersionChanged(e: Event) {
-      const detail = (e as CustomEvent<{ entityId: string; version: number }>).detail
+      const detail = (e as CustomEvent<{ entityId: string; version: number; previousVersion?: number }>).detail
       if (!detail || detail.entityId !== activeEntityRef.current) return
+      // The writer built on a version we don't hold, so our body is stale. Keep
+      // our version: the next save must hit the conflict path, not overwrite.
+      if (detail.previousVersion !== undefined && detail.previousVersion !== versionRef.current) {
+        versionDebug('version-event', {
+          eid: detail.entityId,
+          branch: 'ignored: stale',
+          previousVersion: detail.previousVersion,
+          prevVersionRef: versionRef.current,
+        }, 'debug')
+        return
+      }
 
       versionDebug('version-event', {
         eid: detail.entityId,

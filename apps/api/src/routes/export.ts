@@ -19,6 +19,7 @@ import {
 import { notDeleted } from '../lib/entity-scope'
 import { getManuscriptOrder, manuscriptPosition } from '../lib/manuscript-order'
 import { buildChapterTitler } from '../lib/chapter-numbering'
+import { narrativeContent } from '../lib/word-totals'
 
 const DOCX_MIME =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -84,7 +85,8 @@ async function getSnapshot(projectId: string): Promise<ExportSnapshot> {
         containerId: sql<string | null>`COALESCE(${entities.entityData}->>'container_id', ${entities.entityData}->>'containerId')`,
         order: sql<number>`COALESCE((${entities.entityData}->>'order')::bigint, 0)`,
         status: sql<string>`COALESCE(${entities.entityData}->>'status', 'draft')`,
-        wordCount: sql<number>`COALESCE((${entities.entityData}->>'word_count')::int, 0)`,
+        // Consumers total this field, so outlines and reference docs report 0.
+        wordCount: sql<number>`CASE WHEN ${narrativeContent()} THEN COALESCE((${entities.entityData}->>'word_count')::int, 0) ELSE 0 END`,
       })
       .from(entities)
       .where(

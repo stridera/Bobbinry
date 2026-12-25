@@ -10,6 +10,7 @@ import { notDeleted } from '../../lib/entity-scope'
 import { checkChapterAccess, checkChaptersAccess, isBetaAudience } from '../../lib/chapter-access'
 import { resolveSlug, getSlugsForEntities } from '../../lib/slugs'
 import { buildChapterTitler } from '../../lib/chapter-numbering'
+import { countsInWordTotals } from '../../lib/word-totals'
 import { sortInReaderOrder, resolveViewAs, canViewProject, resolveReadableChapter } from './shared'
 
 const chaptersRoutes: FastifyPluginAsync = async (fastify) => {
@@ -64,7 +65,8 @@ const chaptersRoutes: FastifyPluginAsync = async (fastify) => {
           publishedAt: chapterPublications.publishedAt,
           publicReleaseDate: chapterPublications.publicReleaseDate,
           viewCount: chapterPublications.viewCount,
-          wordCount: sql<number>`COALESCE((${entities.entityData}->>'word_count')::int, 0)`
+          wordCount: sql<number>`COALESCE((${entities.entityData}->>'word_count')::int, 0)`,
+          contentType: entities.contentType
         })
         .from(chapterPublications)
         .innerJoin(entities, eq(entities.id, chapterPublications.chapterId))
@@ -81,7 +83,10 @@ const chaptersRoutes: FastifyPluginAsync = async (fastify) => {
       // whether the caller can read each chapter, so the project's overall
       // scope is honestly represented (helps with subscribe-conversion intent:
       // "this serial is X words, you've got access to Y").
-      const totalWords = publishedChapters.reduce((sum, ch) => sum + (ch.wordCount || 0), 0)
+      const totalWords = publishedChapters.reduce(
+        (sum, ch) => sum + (countsInWordTotals(ch.contentType) ? ch.wordCount || 0 : 0),
+        0
+      )
 
       // Batch access check: 3-4 queries total instead of 3-5 per chapter
       const accessMap = await checkChaptersAccess(
@@ -129,7 +134,9 @@ const chaptersRoutes: FastifyPluginAsync = async (fastify) => {
             embargoUntil: access.embargoUntil,
             order: index,
             locked: true,
-            lockReason: access.reason === 'Subscription required' ? 'subscription_required' : 'embargo'
+            lockReason: access.reason === 'Subscription required' ? 'subscription_required'
+              : access.reason === 'Chapter not shared with you' ? 'not_shared'
+              : 'embargo'
           }
         }
       })

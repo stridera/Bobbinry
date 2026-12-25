@@ -144,20 +144,23 @@ const lookupRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.send({ projects: [], correlationId })
       }
 
-      // Drop private projects the requester can't view (visibility is checked
-      // per row; only 'private' rows incur the access lookup).
+      // Drop projects the requester can't view (only rows that are private or
+      // not live incur the access lookup; trashed rows are already excluded).
       const configRows = await db
         .select({
           projectId: projectPublishConfig.projectId,
+          publishingMode: projectPublishConfig.publishingMode,
           projectVisibility: projectPublishConfig.projectVisibility
         })
         .from(projectPublishConfig)
         .where(inArray(projectPublishConfig.projectId, projectRows.map(r => r.projectId)))
-      const visibilityByProject = new Map(configRows.map(c => [c.projectId, c.projectVisibility]))
+      const openProjects = new Set(configRows
+        .filter(c => c.publishingMode === 'live' && c.projectVisibility !== 'private')
+        .map(c => c.projectId))
 
       const visibleRows: typeof projectRows = []
       for (const row of projectRows) {
-        if ((visibilityByProject.get(row.projectId) ?? 'public') !== 'private') {
+        if (openProjects.has(row.projectId)) {
           visibleRows.push(row)
         } else if (await canViewProject(row.projectId, request.user?.id)) {
           visibleRows.push(row)

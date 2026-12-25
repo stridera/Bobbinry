@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from '@jest/globals'
 import { eq, and, sql } from 'drizzle-orm'
 import { db } from '../../db/connection'
-import { entities, users } from '../../db/schema'
+import { entities, users, entityChanges, bobbinsInstalled } from '../../db/schema'
 import {
   createTestApp,
   createTestToken,
@@ -283,5 +283,60 @@ describe('Entity Types API — detach from template', () => {
       expect(data.custom_fields).toHaveLength(2)
       expect(data.custom_fields[1].name).toBe('hometown')
     })
+  })
+})
+
+describe('Entity Types API — change feed', () => {
+  let app: any
+
+  beforeAll(async () => {
+    app = await createTestApp()
+  })
+
+  afterAll(async () => {
+    await app.close()
+  })
+
+  afterEach(async () => {
+    await cleanupAllTestData()
+  })
+
+  it('records create, update, detach and delete, and nothing for a no-op save', async () => {
+    const user = await createTestUser()
+    const project = await createTestProject(user.id)
+    const headers = { authorization: `Bearer ${await createTestToken(user.id)}` }
+    await db.insert(bobbinsInstalled).values({ projectId: project.id, bobbinId: BOBBIN_ID, version: '1.0.0', manifestJson: { id: BOBBIN_ID } })
+    const url = `/api/projects/${project.id}/entity-types`
+    const type = {
+      type_id: 'relics',
+      label: 'Relics',
+      custom_fields: [],
+      editor_layout: { template: 'compact-card', imagePosition: 'none', imageSize: 'small', headerFields: ['name'], sections: [] },
+      list_layout: { display: 'list', showFields: ['name'] },
+    }
+
+    const created = await app.inject({ method: 'POST', url, headers, payload: type })
+    expect(created.statusCode).toBe(201)
+    await app.inject({ method: 'PUT', url: `${url}/relics`, headers, payload: { label: 'Old Relics' } })
+    await app.inject({ method: 'PUT', url: `${url}/relics`, headers, payload: { label: 'Old Relics' } })
+    const [row] = await db.select().from(entities).where(eq(entities.collectionName, COLLECTION))
+    await db.update(entities)
+      .set({ entityData: { ...(row!.entityData as object), template_id: 'official-items', template_version: 1 } })
+      .where(eq(entities.id, row!.id))
+    await app.inject({ method: 'POST', url: `${url}/relics/detach`, headers })
+    const deleted = await app.inject({ method: 'DELETE', url: `${url}/relics`, headers })
+    expect(deleted.statusCode).toBe(200)
+
+    const changes = await db.select().from(entityChanges)
+      .where(eq(entityChanges.entityId, row!.id))
+      .orderBy(entityChanges.seq)
+    expect(changes.map(c => [c.action, c.collection, c.title])).toEqual([
+      ['created', COLLECTION, 'Relics'],
+      ['updated', COLLECTION, 'Old Relics'],
+      ['updated', COLLECTION, 'Old Relics'],
+      ['deleted', COLLECTION, 'Old Relics'],
+    ])
+    expect(changes[1]!.fieldsChanged).toEqual(['label'])
+    expect(changes[2]!.fieldsChanged).toEqual(['template_id', 'template_version'])
   })
 })
