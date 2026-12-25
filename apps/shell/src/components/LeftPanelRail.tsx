@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useState, memo, ReactNode, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, memo, ReactNode } from 'react'
 import { PanelActionsProvider } from '@bobbinry/sdk'
-import { extensionRegistry, resolveBobbinHome, RegisteredExtension } from '@/lib/extensions'
+import { resolveBobbinHome, RegisteredExtension } from '@/lib/extensions'
 import { getShellPref, useShellPref } from '@/lib/shell-prefs'
-import { useExtensions } from './ExtensionProvider'
+import { useSlotExtensions } from '@/hooks/useSlotExtensions'
+import type { CompactRail } from './CompactPanelBar'
+import { SheetCloseButton } from './SheetCloseButton'
 import { PanelIcon } from './icons/PanelIcon'
 
 export const RAIL_WIDTH = 44
@@ -19,9 +21,9 @@ interface LeftPanelRailProps {
   onToggleCollapse: () => void
   onOpenMarketplace?: (() => void) | undefined
   emptyFallback?: ReactNode
+  /** Show one chosen panel full width, without the icon rail. */
+  compact?: CompactRail | undefined
 }
-
-const noopSubscribe = () => () => {}
 
 const PanelContent = memo(function PanelContent({
   extension,
@@ -56,20 +58,13 @@ export function LeftPanelRail({
   onToggleCollapse,
   onOpenMarketplace,
   emptyFallback,
+  compact,
 }: LeftPanelRailProps) {
-  const extensionContext = useExtensions()
-  const registeredCount = extensionContext?.extensions?.length ?? 0
-  const [slotChangeVersion, setSlotChangeVersion] = useState(0)
-  const isHydrated = useSyncExternalStore(noopSubscribe, () => true, () => false)
 
   const [activeId, setActiveId] = useShellPref<string | null>('leftRail', 'active', null)
   const [actionsEl, setActionsEl] = useState<HTMLDivElement | null>(null)
 
-  const extensions = useMemo(() => {
-    if (!isHydrated) return []
-    return extensionRegistry.getExtensionsForSlot(SLOT_ID, context)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [context, isHydrated, registeredCount, slotChangeVersion])
+  const extensions = useSlotExtensions(SLOT_ID, context)
 
   // Contributions without an `entry` are launchers: a rail icon that opens
   // the bobbin's main view (its `home`) without owning the panel column —
@@ -78,13 +73,6 @@ export function LeftPanelRail({
     () => extensions.filter(ext => ext.contribution.entry),
     [extensions]
   )
-
-  useEffect(() => {
-    const unsubscribe = extensionRegistry.onSlotChange(SLOT_ID, () => {
-      setSlotChangeVersion(v => v + 1)
-    })
-    return unsubscribe
-  }, [])
 
   // One-time cleanup of the obsolete stacked-layout state for this slot.
   // Right-slot keys (panelLayout:shell.rightPanel*) must survive.
@@ -102,8 +90,9 @@ export function LeftPanelRail({
   // condition is currently false — fall back to the first (priority-sorted)
   // panel extension without overwriting the saved preference.
   const activeExtension = useMemo(() => {
-    return panelExtensions.find(ext => ext.id === activeId) ?? panelExtensions[0] ?? null
-  }, [panelExtensions, activeId])
+    const wantedId = compact?.panelId ?? activeId
+    return panelExtensions.find(ext => ext.id === wantedId) ?? panelExtensions[0] ?? null
+  }, [panelExtensions, activeId, compact?.panelId])
 
   // Track which bobbin owns the main view: launcher icons highlight from it,
   // and panel icons follow it so the rail never points at a different module
@@ -116,12 +105,12 @@ export function LeftPanelRail({
       if (!bobbinId) return
       setNavBobbinId(bobbinId)
       const match = panelExtensions.find(ext => ext.bobbinId === bobbinId)
-      if (!match || match.id === activeExtension?.id) return
+      if (compact || !match || match.id === activeExtension?.id) return
       setActiveId(match.id)
     }
     window.addEventListener('bobbinry:view-context-change', handler)
     return () => window.removeEventListener('bobbinry:view-context-change', handler)
-  }, [panelExtensions, activeExtension, setActiveId])
+  }, [panelExtensions, activeExtension, setActiveId, compact])
 
   // The bobbin's last-visited location if we have one, else its
   // manifest-declared home.
@@ -162,7 +151,7 @@ export function LeftPanelRail({
     <div className="flex h-full">
       {/* Icon rail */}
       <div
-        className={`flex flex-col items-center shrink-0 border-r bg-gray-50 dark:bg-gray-800 py-1 ${
+        className={`${compact ? 'hidden' : 'flex'} flex-col items-center shrink-0 border-r bg-gray-50 dark:bg-gray-800 py-1 ${
           collapsed ? 'border-transparent' : 'border-gray-200 dark:border-gray-700'
         }`}
         style={{ width: RAIL_WIDTH }}
@@ -221,9 +210,9 @@ export function LeftPanelRail({
       {/* Active panel column */}
       <div
         className={`overflow-hidden ${animate ? 'transition-all duration-300' : ''}`}
-        style={{ width: collapsed ? 0 : columnWidth }}
+        style={{ width: compact ? '100%' : collapsed ? 0 : columnWidth }}
       >
-        <div className="flex h-full flex-col" style={{ width: columnWidth }}>
+        <div className="flex h-full flex-col" style={{ width: compact ? '100%' : columnWidth }}>
           {activeExtension ? (
             <>
               <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-gray-200 bg-gray-50 px-3 select-none dark:border-gray-600 dark:bg-gray-700">
@@ -234,6 +223,7 @@ export function LeftPanelRail({
                   ref={setActionsEl}
                   className="flex flex-1 items-center justify-end gap-1"
                 />
+                {compact && <SheetCloseButton onClick={compact.onClose} />}
               </div>
               <div className="flex-1 overflow-hidden">
                 <PanelActionsProvider value={actionsEl}>

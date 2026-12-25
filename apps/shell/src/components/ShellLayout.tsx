@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { ExtensionSlot } from './ExtensionSlot'
 import { LeftPanelRail, RAIL_WIDTH } from './LeftPanelRail'
 import { RightPanelRail } from './RightPanelRail'
+import { CompactPanelBar, type CompactSheet } from './CompactPanelBar'
+import { useCompactLayout } from '@/hooks/useCompactLayout'
 import { QuickOpenPalette } from './QuickOpenPalette'
 import { KeyboardShortcutsHelp } from './KeyboardShortcutsHelp'
 import { Breadcrumbs } from './Breadcrumbs'
@@ -14,13 +16,13 @@ import { BobbinManagerPopover } from './bobbins'
 import { UnifiedSearch } from './search/UnifiedSearch'
 import { extensionRegistry, panelsRevealedBy, revealEventNames } from '@/lib/extensions'
 import { startShellPrefsSync, useShellPref } from '@/lib/shell-prefs'
+import type { PanelBadge } from '@bobbinry/sdk'
 
 const DEFAULT_LEFT_WIDTH = 256   // current w-64
 const DEFAULT_RIGHT_WIDTH = 320  // current w-80
 const MIN_PANEL_WIDTH = 200
 const MAX_PANEL_WIDTH = 600
 const RESIZE_HANDLE_WIDTH = 4
-/** The one panel focus mode will float, and only on an editor gesture. */
 
 interface InstalledBobbin {
   id: string
@@ -66,7 +68,7 @@ function EmptySlotFallback({
           onClick={onAction}
           className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
         >
-          Browse Bobbins &rarr;
+          Browse bobbins
         </button>
       )}
     </div>
@@ -80,6 +82,13 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
   const [rightPanelCollapsed, setRightPanelCollapsed] = useShellPref('panelCollapsed', 'right', false)
   const [breadcrumb, setBreadcrumb] = useState<Crumb[]>([])
   const [isHydrated, setIsHydrated] = useState(false)
+  // Narrow windows give the page the whole width and open one panel at a time
+  // over it. That state is per visit: the saved desktop layout is untouched.
+  const compact = useCompactLayout()
+  const compactRef = useRef(compact)
+  const [sheet, setSheet] = useState<CompactSheet | null>(null)
+  const closeSheet = useCallback(() => setSheet(null), [])
+  const [badges, setBadges] = useState<Map<string, PanelBadge>>(() => new Map())
   const [dynamicContext, setDynamicContext] = useState<Record<string, any>>({})
   const [focusMode, setFocusMode] = useState(false)
   const [showFocusHint, setShowFocusHint] = useState(false)
@@ -184,6 +193,16 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
     }
   }, [])
 
+  useEffect(() => {
+    compactRef.current = compact
+  }, [compact])
+
+  // Choosing something in a panel brings the page back.
+  useEffect(() => {
+    window.addEventListener('bobbinry:navigate', closeSheet)
+    return () => window.removeEventListener('bobbinry:navigate', closeSheet)
+  }, [closeSheet])
+
   // Keep focus mode refs in sync
   useEffect(() => {
     focusModeRef.current = focusMode
@@ -207,9 +226,10 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
         const detail = (event as CustomEvent).detail
         const targets = panelsRevealedBy(eventName).filter(e => e.contribution.slot === 'shell.rightPanel')
         if (targets.length === 0) return
-        setRightPanelCollapsed(false)
         const panelId = targets[0]!.id
-        if (focusModeRef.current && detail?.source === 'editor') {
+        if (compactRef.current) setSheet({ slot: 'right', panelId })
+        else setRightPanelCollapsed(false)
+        if (!compactRef.current && focusModeRef.current && detail?.source === 'editor') {
           setFocusPanelId(panelId)
           setFocusPanelOpen(true)
         }
@@ -272,61 +292,68 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
     ...dynamicContext
   }), [currentView, context, dynamicContext])
 
+  const leftPanelId = sheet?.slot === 'left' ? sheet.panelId : null
+  const rightPanelId = sheet?.slot === 'right' ? sheet.panelId : null
+  const leftCompact = useMemo(() => (compact ? { panelId: leftPanelId, onClose: closeSheet } : undefined), [compact, leftPanelId, closeSheet])
+  const rightCompact = useMemo(() => (compact ? { panelId: rightPanelId, onClose: closeSheet } : undefined), [compact, rightPanelId, closeSheet])
+  const compactAside = (slot: 'left' | 'right') =>
+    sheet?.slot === slot ? 'absolute inset-0 z-30 flex flex-col' : 'hidden'
+
   return (
-    <div className="h-screen flex flex-col bg-gray-50 dark:bg-gray-950">
+    <div className="relative h-screen supports-[height:100dvh]:h-dvh flex flex-col bg-gray-50 dark:bg-gray-950">
       {/* Top Bar */}
       <header className={`bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center px-3 gap-1 transition-all duration-300 ${focusMode ? 'h-0 border-b-0 opacity-0 overflow-hidden' : 'h-12'}`}>
         {/* Left: navigation + breadcrumb */}
-        <div className="flex items-center gap-1 min-w-0">
-          <button
-            onClick={() => setLeftPanelCollapsed(!leftPanelCollapsed)}
-            className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors shrink-0"
-            title="Toggle left panel"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
+        <div className={`flex items-center gap-1 min-w-0 ${compact ? 'flex-1' : ''}`}>
+          {!compact && (
+            <button
+              onClick={() => setLeftPanelCollapsed(!leftPanelCollapsed)}
+              className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors shrink-0"
+              title="Toggle left panel"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          )}
           {projectId && (
             <>
               <Link
-                href="/dashboard"
-                className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors shrink-0"
-                title="Back to dashboard"
+                href={compact ? `/projects/${projectId}` : '/dashboard'}
+                className={`${compact ? 'p-3 -ml-2' : 'p-1.5'} hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors shrink-0`}
+                title={compact ? 'Back to the project' : 'Back to dashboard'}
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
               </Link>
               {breadcrumb.length > 0 ? (
-                <Breadcrumbs crumbs={breadcrumb} />
+                <Breadcrumbs crumbs={compact ? breadcrumb.slice(-1) : breadcrumb} />
               ) : (
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-200 truncate">
                   {projectName || 'Project'}
                 </span>
               )}
-              <Link
-                href={`/projects/${projectId}`}
-                className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors shrink-0"
-                title="Project dashboard"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
-                </svg>
-              </Link>
+              {!compact && (
+                <Link
+                  href={`/projects/${projectId}`}
+                  className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors shrink-0"
+                  title="Project dashboard"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                  </svg>
+                </Link>
+              )}
             </>
           )}
         </div>
 
         {/* Center: unified search + topBar extensions */}
-        <div className="flex-1 flex items-center justify-center gap-2 min-w-0">
+        <div className={`${compact ? 'hidden sm:flex' : 'flex'} flex-1 items-center justify-center gap-2 min-w-0`}>
           {projectId && shellContext.apiToken && (
-            <>
-              <UnifiedSearch projectId={projectId} shellContext={shellContext} />
-              <QuickOpenPalette projectId={projectId} apiToken={shellContext.apiToken} />
-            </>
+            <UnifiedSearch projectId={projectId} shellContext={shellContext} />
           )}
-          <KeyboardShortcutsHelp />
           <ExtensionSlot
             slotId="shell.topBar"
             context={shellContext}
@@ -337,17 +364,30 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
 
         {/* Right: user, panel toggle */}
         <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            onClick={() => window.dispatchEvent(new CustomEvent('bobbinry:open-shortcuts-help'))}
-            className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors"
-            title="Keyboard shortcuts (?)"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <rect x="3" y="6" width="18" height="12" rx="2" strokeWidth={2} />
-              <path strokeLinecap="round" strokeWidth={2} d="M7 10h.01M11 10h.01M15 10h.01M17 14H7" />
-            </svg>
-          </button>
-          {projectId && (
+          {compact ? projectId && (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('bobbinry:quick-open'))}
+              className="p-3 rounded text-gray-500 dark:text-gray-400"
+              aria-label="Go to a chapter or entry"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                <path strokeLinecap="round" strokeWidth={2} d="M21 21l-5-5m1-6a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </button>
+          ) : (
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent('bobbinry:open-shortcuts-help'))}
+              className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors"
+              title="Keyboard shortcuts (?)"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <rect x="3" y="6" width="18" height="12" rx="2" strokeWidth={2} />
+                <path strokeLinecap="round" strokeWidth={2} d="M7 10h.01M11 10h.01M15 10h.01M17 14H7" />
+              </svg>
+            </button>
+          )}
+          {projectId && !compact && (
             <BobbinManagerPopover
               projectId={projectId}
               installedBobbins={installedBobbins}
@@ -355,15 +395,17 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
             />
           )}
           {user && <UserMenu user={user} />}
-          <button
-            onClick={() => setRightPanelCollapsed(!rightPanelCollapsed)}
-            className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors"
-            title="Toggle right panel"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zM12 13a1 1 0 110-2 1 1 0 010 2zM12 20a1 1 0 110-2 1 1 0 010 2z" />
-            </svg>
-          </button>
+          {!compact && (
+            <button
+              onClick={() => setRightPanelCollapsed(!rightPanelCollapsed)}
+              className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400 transition-colors"
+              title="Toggle right panel"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zM12 13a1 1 0 110-2 1 1 0 010 2zM12 20a1 1 0 110-2 1 1 0 010 2z" />
+              </svg>
+            </button>
+          )}
         </div>
       </header>
 
@@ -373,8 +415,8 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
         <aside
           className={`bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 ${
             resizingPanel === 'left' ? '' : 'transition-all duration-300'
-          } overflow-hidden`}
-          style={{
+          } overflow-hidden ${compact ? compactAside('left') : ''}`}
+          style={compact ? undefined : {
             width: focusMode
               ? 0
               : isHydrated && leftPanelCollapsed
@@ -384,7 +426,8 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
         >
           <LeftPanelRail
             context={shellContext}
-            collapsed={isHydrated && leftPanelCollapsed}
+            collapsed={!compact && isHydrated && leftPanelCollapsed}
+            compact={leftCompact}
             columnWidth={leftPanelWidth}
             animate={resizingPanel !== 'left'}
             onToggleCollapse={() => setLeftPanelCollapsed(prev => !prev)}
@@ -405,7 +448,7 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
         </aside>
 
         {/* Left resize handle */}
-        {!focusMode && !(isHydrated && leftPanelCollapsed) && (
+        {!compact && !focusMode && !(isHydrated && leftPanelCollapsed) && (
           <div
             className="shrink-0 cursor-col-resize bg-transparent hover:bg-blue-400 active:bg-blue-500 transition-colors"
             style={{ width: RESIZE_HANDLE_WIDTH }}
@@ -415,7 +458,7 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
         )}
 
         {/* Main Content */}
-        <main className="flex-1 flex flex-col overflow-hidden">
+        <main inert={compact && sheet !== null} className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-auto relative">
             {children}
             {/* Editor overlay slot (focus tools, ambient sound) */}
@@ -427,17 +470,19 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
             />
           </div>
           {/* Editor footer slot (session stats, progress bars) */}
-          <ExtensionSlot
-            slotId="shell.editorFooter"
-            context={shellContext}
-            className="flex items-center justify-end border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 h-7 text-xs text-gray-500 dark:text-gray-400 gap-4"
-            fallback={null}
-            layout="inline"
-          />
+          {!compact && (
+            <ExtensionSlot
+              slotId="shell.editorFooter"
+              context={shellContext}
+              className="flex items-center justify-end border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 h-7 text-xs text-gray-500 dark:text-gray-400 gap-4"
+              fallback={null}
+              layout="inline"
+            />
+          )}
         </main>
 
         {/* Right resize handle */}
-        {!focusMode && !(isHydrated && rightPanelCollapsed) && (
+        {!compact && !focusMode && !(isHydrated && rightPanelCollapsed) && (
           <div
             className="shrink-0 cursor-col-resize bg-transparent hover:bg-blue-400 active:bg-blue-500 transition-colors"
             style={{ width: RESIZE_HANDLE_WIDTH }}
@@ -451,10 +496,12 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
         <aside
           className={`bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 ${
             resizingPanel === 'right' ? '' : 'transition-all duration-300'
-          } overflow-hidden flex flex-col ${
-            focusMode && focusPanelOpen ? 'absolute right-0 top-0 bottom-0 z-30 shadow-2xl' : ''
+          } overflow-hidden ${
+            compact ? compactAside('right') : 'flex flex-col'
+          } ${
+            !compact && focusMode && focusPanelOpen ? 'absolute right-0 top-0 bottom-0 z-30 shadow-2xl' : ''
           }`}
-          style={{
+          style={compact ? undefined : {
             width: focusMode
               ? (focusPanelOpen ? rightPanelWidth : 0)
               : isHydrated && rightPanelCollapsed
@@ -462,7 +509,7 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
                 : RAIL_WIDTH + rightPanelWidth
           }}
         >
-          {focusMode && focusPanelOpen && (
+          {!compact && focusMode && focusPanelOpen && (
             <div className="shrink-0 flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/80">
               <span className="text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Reference</span>
               <button
@@ -480,12 +527,14 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
           <div className="flex-1 min-h-0">
             <RightPanelRail
               context={shellContext}
-              collapsed={isHydrated && rightPanelCollapsed}
+              collapsed={!compact && isHydrated && rightPanelCollapsed}
+              compact={rightCompact}
+              onBadgesChange={setBadges}
               columnWidth={rightPanelWidth}
               animate={resizingPanel !== 'right'}
               onToggleCollapse={() => setRightPanelCollapsed(prev => !prev)}
               onOpenMarketplace={onOpenMarketplace ? () => onOpenMarketplace('shell.rightPanel') : undefined}
-              soloPanelId={focusMode && focusPanelOpen && focusPanelId ? focusPanelId : undefined}
+              soloPanelId={!compact && focusMode && focusPanelOpen && focusPanelId ? focusPanelId : undefined}
               emptyFallback={
                 <EmptySlotFallback
                   icon={
@@ -511,8 +560,32 @@ export function ShellLayout({ children, currentView = 'default', context = {}, o
         fallback={null}
         layout="inline"
       />
+      {/* Dialogs live outside the header, which narrow windows and focus mode hide */}
+      {projectId && shellContext.apiToken && (
+        <QuickOpenPalette projectId={projectId} apiToken={shellContext.apiToken} />
+      )}
+      <KeyboardShortcutsHelp />
+      {compact && !focusMode && (
+        <CompactPanelBar
+          context={shellContext}
+          sheet={sheet}
+          onSheetChange={setSheet}
+          badges={badges}
+          onOpenMarketplace={onOpenMarketplace ? () => onOpenMarketplace() : undefined}
+        />
+      )}
+      {/* Phones have no Esc key */}
+      {compact && focusMode && sheet === null && (
+        <button
+          type="button"
+          onClick={() => setFocusMode(false)}
+          className="absolute bottom-4 right-4 z-30 min-h-10 rounded-full border border-gray-200 bg-white px-4 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+        >
+          Exit focus mode
+        </button>
+      )}
       {/* Focus mode exit hint */}
-      {showFocusHint && (
+      {!compact && showFocusHint && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-gray-800/80 dark:bg-gray-200/80 text-xs text-gray-200 dark:text-gray-800 pointer-events-none z-50 animate-fade-in select-none">
           Press <kbd className="px-1.5 py-0.5 rounded bg-gray-700 dark:bg-gray-300 text-gray-300 dark:text-gray-700 font-mono text-[10px] mx-0.5">Esc</kbd> to exit focus mode
         </div>

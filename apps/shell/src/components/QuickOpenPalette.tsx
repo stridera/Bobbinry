@@ -92,8 +92,13 @@ export function QuickOpenPalette({ projectId, apiToken }: QuickOpenPaletteProps)
         setOpen(prev => !prev)
       }
     }
+    const show = () => setOpen(true)
     window.addEventListener('keydown', handler, { capture: true })
-    return () => window.removeEventListener('keydown', handler, { capture: true })
+    window.addEventListener('bobbinry:quick-open', show)
+    return () => {
+      window.removeEventListener('keydown', handler, { capture: true })
+      window.removeEventListener('bobbinry:quick-open', show)
+    }
   }, [])
 
   // While open: Esc closes the palette only (capture + stopPropagation keeps
