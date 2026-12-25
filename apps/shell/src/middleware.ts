@@ -30,7 +30,7 @@ export default auth((req) => {
 
   if (!isLoggedIn && !isPublicRoute && !isPublicReader && !isLandingPage && !isOgImage && !isSeoFile) {
     // Redirect to login, preserving the intended destination
-    const callbackUrl = encodeURIComponent(pathname)
+    const callbackUrl = encodeURIComponent(pathname + req.nextUrl.search)
     return NextResponse.redirect(new URL(`/login?callbackUrl=${callbackUrl}`, req.url))
   }
 

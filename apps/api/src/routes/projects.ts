@@ -10,6 +10,7 @@ import { checkAndUpgradeBobbin, type UpgradeResult } from '../lib/bobbin-upgrade
 import { loadDiskManifests, loadManifestFromBobbinsPath } from '../lib/disk-manifests'
 import { getEffectiveBobbins } from '../lib/effective-bobbins'
 import { pickDefined } from '../lib/pick'
+import { resolveContentTypeColumn } from './entities'
 import { isChapterNumbering, type ChapterNumbering } from '@bobbinry/types'
 import { moduleLogger } from '../lib/logger'
 
@@ -306,7 +307,8 @@ const projectsPlugin: FastifyPluginAsync = async (fastify) => {
                 projectId,
                 bobbinId: manifest.id,
                 collectionName: seedItem.collection,
-                entityData: data
+                entityData: data,
+                contentType: resolveContentTypeColumn(seedItem.collection, data)
               }).returning()
 
               if (seedItem.ref && entity) {

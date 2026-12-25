@@ -15,6 +15,7 @@ import { entities } from '../db/schema'
 import { eq, and, sql } from 'drizzle-orm'
 import { requireAuth, requireScope , ownsProject } from '../middleware/auth'
 import { getEffectiveBobbins, getCollectionIdsForProject, buildScopeCondition } from '../lib/effective-bobbins'
+import { changeEventFromRow, diffEntityData, recordEntityChangesSafe, type EntityChangeAction } from '../lib/entity-changes'
 
 const COLLECTION = 'entity_type_definitions'
 const BOBBIN_ID = 'entities'
@@ -155,6 +156,20 @@ function sendZodError(reply: any, error: z.ZodError) {
       message: issue.message,
     })),
   })
+}
+
+/** Change-feed row for a type def, whose display name is `label` rather than title/name. */
+async function recordTypeChange(
+  action: EntityChangeAction,
+  projectId: string,
+  actor: string,
+  row: typeof entities.$inferSelect,
+  fieldsChanged?: string[]
+): Promise<void> {
+  await recordEntityChangesSafe(db, [changeEventFromRow(action, { projectId, actor }, row, {
+    title: (row.entityData as Record<string, any>).label ?? null,
+    ...(fieldsChanged ? { fieldsChanged } : {}),
+  })])
 }
 
 const entityTypesPlugin: FastifyPluginAsync = async (fastify) => {
@@ -309,6 +324,8 @@ const entityTypesPlugin: FastifyPluginAsync = async (fastify) => {
         .values(insertValues as any)
         .returning()
 
+      await recordTypeChange('created', projectId, userId, result[0]!, diffEntityData(null, entityData).fieldsChanged)
+
       return reply.status(201).send(formatTypeResponse(result[0]!))
     } catch (error) {
       if (error instanceof z.ZodError) return sendZodError(reply, error)
@@ -412,6 +429,12 @@ const entityTypesPlugin: FastifyPluginAsync = async (fastify) => {
         return reply.status(409).send({ error: 'Conflict: entity type was modified concurrently' })
       }
 
+      // updated_at is ignored by the diff, so a no-op save stays off the feed.
+      const { fieldsChanged } = diffEntityData(existingData, merged)
+      if (fieldsChanged.length > 0) {
+        await recordTypeChange('updated', projectId, userId, result[0]!, fieldsChanged)
+      }
+
       return formatTypeResponse(result[0]!)
     } catch (error) {
       if (error instanceof z.ZodError) return sendZodError(reply, error)
@@ -492,6 +515,8 @@ const entityTypesPlugin: FastifyPluginAsync = async (fastify) => {
         return reply.status(409).send({ error: 'Conflict: entity type was modified concurrently' })
       }
 
+      await recordTypeChange('updated', projectId, userId, result[0]!, diffEntityData(existingData, merged).fieldsChanged)
+
       return {
         detached: true,
         was_linked: true,
@@ -536,6 +561,8 @@ const entityTypesPlugin: FastifyPluginAsync = async (fastify) => {
       }
 
       await db.delete(entities).where(eq(entities.id, rows[0]!.id))
+
+      await recordTypeChange('deleted', projectId, userId, rows[0]!)
 
       return { success: true, deleted: typeId }
     } catch (error) {

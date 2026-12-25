@@ -13,13 +13,6 @@ No v10 typings on DefinitelyTyped yet; compiles because the API is
 compatible. Check `npm view @types/html-to-text version` occasionally and
 bump `apps/api/package.json` when 10.x appears.
 
-### D3. Official template versions drift between seed and code
-`apps/api/src/lib/seed-templates.ts` registers Characters at v7 while
-`bobbins/entities/src/templates/characters.ts` is v8. The picker reads the
-version from the API row, so types created from it record v7 and may be
-offered a "sync" to v8 forever. Bump the seed entry (or derive the registry
-from the built-in templates) and check `typeNeedsTemplateSync` afterwards.
-
 ## E. Power Progressions follow-ups
 
 ### E1. Characters don't link back to their progression
@@ -39,24 +32,10 @@ Found while designing Codex Sync; the full notes are in the Daily-Sync repo's
 field type, the CLI's phantom `totalWords` and the stale scope docs from that
 list have landed.
 
-### F1. ai-tools writes skip optimistic locking, revisions and events
-`POST /ai-tools/synopsis/save` and the review auto-save to
-`entityData.lastReview` (`routes/ai-tools.ts`) update `entities` without
-bumping `version`, so they can clobber an open editor or be clobbered
-silently. They capture no revision and emit no `content:edited`, so Drive
-backup misses them, and neither checks that the target is a chapter. Route
-them through the same write path as `PUT /entities/:id`.
-
-### F2. `/entity-types` writes are missing from the change feed
-`routes/entity-types.ts` never calls `recordEntityChange`, so schema changes
-are invisible to feed consumers.
-
-### F3. Word totals count non-narrative content
-Reader TOC `totalWords` (`routes/reader/chapters.ts`), public profile
-`wordCount` (`routes/users/public-profile.ts`) and export word counts sum every
-content row. Filter with `countsTowardWordCount`; this rides with the
-folder-level content type work. Also decide whether publishing should refuse
-or warn on `outline` / `supporting_doc` rows.
+### F3. Publishing accepts non-narrative content
+Word totals now skip `outline` / `supporting_doc` rows, but they can still be
+published and appear in the TOC. Decide whether publishing should refuse or
+warn on them.
 
 ### F4. Content type and the feed disagree
 `PATCH /entities/:id/content-type` emits an event with no word delta, so
@@ -65,9 +44,12 @@ clients summing deltas drift when a chapter moves in or out of the narrative.
 not the column. Emit a narrative-membership delta, and sync or reject the key.
 
 ### F5. NULL `content_type` rows in production
-dr-c-hobbs (`8c7f1950-89b9-4997-be20-fafd95010497`) has 27 content rows with
-`contentType = NULL` despite migration 0032's backfill. Find the create path
-that bypasses `resolveContentTypeColumn`, fix it, then re-run the backfill.
+dr-c-hobbs (`8c7f1950-89b9-4997-be20-fafd95010497`) had 27 content rows with
+`contentType = NULL` despite migration 0032's backfill. Migration 0052
+backfills them, but the create path behind those 27 rows is still unidentified:
+the bobbin-install seed insert also omitted the column (fixed), but it writes
+one content row per install, which does not account for them. If NULL rows
+reappear, find that path.
 
 ### F6. Change feed: per-page coalescing and the filtered cursor
 Coalescing happens per page, not per window as the route header says, so one
@@ -101,11 +83,6 @@ profile (`users/public-profile.ts`), `reader/lookup.ts` and `reader/collections.
 list projects without it. Migration 0051 clears existing cases, but an author who
 later deactivates their last tier leaves a subscribers-only project in place.
 Decide whether losing the last tier should also flip the project to beta only.
-
-### G2. Per-chapter access grants in the feed
-`resolveProjectAccess` (`lib/project-access.ts`) treats a chapter-specific grant on a
-subscribers-only project as "not privileged", so the feed shows a locked teaser for
-every chapter even when one is individually granted.
 
 ## Test coverage log
 

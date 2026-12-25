@@ -61,6 +61,14 @@ function getToolContext(bobbinId?: string, entityType?: string): ToolContext {
   return 'unsupported'
 }
 
+/** A save bumped the entity version; an open editor must adopt it or its next autosave 409s. */
+function announceVersion(entityId: string, version: unknown) {
+  if (typeof version !== 'number') return
+  window.dispatchEvent(new CustomEvent('bobbinry:entity-version-changed', {
+    detail: { entityId, version }
+  }))
+}
+
 /** Simple markdown-to-HTML for AI output (bold, bullets, line breaks) */
 function renderMarkdown(text: string): string {
   return text
@@ -312,6 +320,7 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
         return
       }
 
+      announceVersion(activeEntity.entityId, data.version)
       setSynopsisSaved(true)
       setExistingSynopsis(synopsisResult)
     } catch {
@@ -341,6 +350,7 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
         return
       }
 
+      announceVersion(activeEntity.entityId, data.version)
       setReviewResult(data.review)
       setExistingReview({
         review: data.review,
