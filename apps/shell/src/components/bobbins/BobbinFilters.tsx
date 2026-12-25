@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { field, focusRing } from '@/lib/ui'
 import { CATEGORIES } from './types'
 import type { BobbinMetadata } from './types'
 
@@ -45,8 +46,10 @@ export function BobbinFilters({
         {visibleCategories.map(cat => (
           <button
             key={cat.id}
+            type="button"
+            aria-pressed={selectedCategory === cat.id}
             onClick={() => onCategoryChange(cat.id)}
-            className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
+            className={`min-h-10 sm:min-h-8 px-3 text-sm rounded-full transition-colors ${focusRing} ${
               selectedCategory === cat.id
                 ? 'bg-blue-600 text-white'
                 : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700'
@@ -57,50 +60,37 @@ export function BobbinFilters({
         ))}
       </div>
 
-      <div className={`grid grid-cols-1 gap-4 ${
-        showStatusFilter ? 'md:grid-cols-3' : 'md:grid-cols-1'
-      }`}>
-        {/* Search */}
-        <div className={showStatusFilter ? 'md:col-span-2' : ''}>
-          <input
-            type="text"
-            placeholder="Search bobbins by name, description, author, or tags..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
-
-        {/* Filter by Status */}
+      <div className="flex flex-wrap gap-2">
+        <input
+          type="search"
+          aria-label="Search bobbins"
+          placeholder="Search bobbins"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          className={`${field} min-w-0 flex-1 basis-64`}
+        />
         {showStatusFilter && (
           <select
+            aria-label="Show"
             value={filterMode}
-            onChange={(e) => onFilterModeChange(e.target.value as any)}
-            className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            onChange={(e) => onFilterModeChange(e.target.value as BobbinFiltersProps['filterMode'])}
+            className={field}
           >
-            <option value="all">All Bobbins</option>
-            <option value="installed">Installed Only</option>
-            <option value="available">Available Only</option>
+            <option value="all">All bobbins</option>
+            <option value="installed">Installed</option>
+            <option value="available">Not installed</option>
           </select>
         )}
-      </div>
-
-      {/* Sort */}
-      <div className="flex items-center gap-2 text-sm">
-        <span className="text-gray-500 dark:text-gray-400">Sort by:</span>
-        {(['name', 'author', 'recent'] as const).map(s => (
-          <button
-            key={s}
-            onClick={() => onSortChange(s)}
-            className={`px-3 py-1 rounded transition-colors ${
-              sortBy === s
-                ? 'bg-blue-600 text-white'
-                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-            }`}
-          >
-            {s === 'recent' ? 'Recently Installed' : s.charAt(0).toUpperCase() + s.slice(1)}
-          </button>
-        ))}
+        <select
+          aria-label="Sort by"
+          value={sortBy}
+          onChange={(e) => onSortChange(e.target.value as BobbinFiltersProps['sortBy'])}
+          className={field}
+        >
+          <option value="name">By name</option>
+          <option value="author">By author</option>
+          <option value="recent">Recently installed</option>
+        </select>
       </div>
     </div>
   )

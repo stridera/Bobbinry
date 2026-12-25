@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, Suspense } from 'react'
 import { ModalFrame } from '@bobbinry/ui-components'
+import { SiteNav } from '@/components/SiteNav'
+import { buttonPrimary, buttonSecondary } from '@/lib/ui'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { BobbinrySDK } from '@bobbinry/sdk'
@@ -245,21 +247,19 @@ function BobbinsContent() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <SiteNav />
       <ProjectPageHeader projectId={projectId} summary={summary} pageTitle="Bobbins" />
-      {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">Bobbins</h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-              {availableBobbins.length} available, {installedBobbins.length} installed
-            </p>
-          </div>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">Bobbins</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            {availableBobbins.length} to choose from, {installedBobbins.length} installed
+          </p>
         </div>
 
         {actionMessage && (
-          <div className={`mt-4 p-3 rounded-md text-sm ${
+          <div role="status" className={`p-3 rounded-md text-sm ${
             actionMessage.type === 'success'
               ? 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200'
               : 'bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200'
@@ -267,13 +267,12 @@ function BobbinsContent() {
             {actionMessage.text}
           </div>
         )}
-      </div>
 
       {/* Slot filter banner */}
       {slotFilter && (
-        <div className="bg-blue-50 dark:bg-blue-900/20 border-b border-blue-200 dark:border-blue-800 px-6 py-2 flex items-center justify-between">
+        <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 px-4 py-2 flex items-center justify-between">
           <span className="text-sm text-blue-800 dark:text-blue-200">
-            Showing bobbins for: <strong>{slotFilter === 'shell.rightPanel' ? 'Right Panel' : slotFilter === 'shell.leftPanel' ? 'Left Panel' : slotFilter}</strong>
+            {slotFilter === 'shell.rightPanel' ? 'Showing bobbins that sit beside the page' : slotFilter === 'shell.leftPanel' ? 'Showing bobbins that add navigation' : `Showing bobbins for ${slotFilter}`}
           </span>
           <button
             onClick={() => router.replace(`/projects/${projectId}/bobbins`)}
@@ -285,7 +284,7 @@ function BobbinsContent() {
       )}
 
       {/* Filters */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
+      <div>
         <BobbinFilters
           bobbins={availableBobbins}
           searchQuery={searchQuery}
@@ -300,10 +299,10 @@ function BobbinsContent() {
       </div>
 
       {/* Bobbin Grid */}
-      <div className="flex-1 overflow-auto p-6">
+      <div>
         {filteredBobbins.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-500 dark:text-gray-400">No bobbins found matching your filters.</p>
+            <p className="text-gray-500 dark:text-gray-400">No bobbins match. Try another word or category.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -334,18 +333,18 @@ function BobbinsContent() {
                       <button
                         onClick={() => uninstallBobbin(bobbin.id)}
                         disabled={actionInProgress === bobbin.id}
-                        className="px-4 py-2 text-sm bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-50"
+                        className={`${buttonSecondary} text-red-700 dark:text-red-400`}
                       >
-                        {actionInProgress === bobbin.id ? 'Removing...' : 'Uninstall'}
+                        {actionInProgress === bobbin.id ? 'Uninstalling…' : 'Uninstall'}
                       </button>
                     </div>
                   ) : (
                     <button
                       onClick={() => handleInstallClick(bobbin)}
                       disabled={actionInProgress === bobbin.id}
-                      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+                      className={buttonPrimary}
                     >
-                      {actionInProgress === bobbin.id ? 'Installing...' : 'Install'}
+                      {actionInProgress === bobbin.id ? 'Installing…' : 'Install'}
                     </button>
                   )
                 }
@@ -354,6 +353,7 @@ function BobbinsContent() {
           </div>
         )}
       </div>
+      </main>
 
       {/* Detail Modal */}
       {selectedBobbin && (
@@ -371,14 +371,14 @@ function BobbinsContent() {
             ) : selectedBobbin.isInstalled ? (
               <button
                 onClick={() => { uninstallBobbin(selectedBobbin.id); setSelectedBobbin(null) }}
-                className="px-4 py-2 text-sm bg-red-600 text-white rounded-md hover:bg-red-700"
+                className={`${buttonSecondary} text-red-700 dark:text-red-400`}
               >
                 Uninstall
               </button>
             ) : (
               <button
                 onClick={() => { handleInstallClick(selectedBobbin); setSelectedBobbin(null) }}
-                className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                className={buttonPrimary}
               >
                 Install
               </button>

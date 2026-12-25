@@ -308,7 +308,7 @@ export function BobbinManagerPopover({ projectId, installedBobbins, onOpenFullMa
                 onClick={() => { onOpenFullMarketplace(); setIsOpen(false) }}
                 className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
               >
-                Open full marketplace &rarr;
+                See all bobbins
               </button>
             </div>
           )}
