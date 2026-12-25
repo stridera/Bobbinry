@@ -90,23 +90,23 @@ const unsubscribeRoutes: FastifyPluginAsync = async (fastify) => {
           <input type="hidden" name="token" value="${escapeHtml(token!)}">
           <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
             <tr>
-              <td style="background-color:#33706b;border-radius:6px;padding:14px 28px;">
+              <td style="background-color:#1e716b;border-radius:6px;padding:14px 28px;">
                 <button type="submit" style="background:none;border:none;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;cursor:pointer;">Unsubscribe</button>
               </td>
             </tr>
           </table>
         </form>
-        <p style="font-size:13px;color:#888;">You can re-enable notifications anytime in your <a href="https://bobbinry.com/settings/notifications" style="color:#33706b;">notification settings</a>.</p>
+        <p style="font-size:13px;color:#888;">You can re-enable notifications anytime in your <a href="https://bobbinry.com/settings/notifications" style="color:#1e716b;">notification settings</a>.</p>
       `
     }
 
     const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Unsubscribe — Bobbinry</title></head>
-<body style="margin:0;padding:0;background-color:#faf8f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#faf8f4;">
+<body style="margin:0;padding:0;background-color:#f5f7f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f7f5;">
     <tr><td align="center" style="padding:48px 16px;">
       <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;">
-        <tr><td style="background-color:#33706b;padding:20px 32px;border-radius:8px 8px 0 0;">
+        <tr><td style="background-color:#1e716b;padding:20px 32px;border-radius:8px 8px 0 0;">
           <span style="font-family:Georgia,serif;font-size:22px;font-weight:bold;color:#fff;">Bobbinry</span>
         </td></tr>
         <tr><td style="background-color:#fff;padding:32px;border:1px solid #e8e4de;border-top:none;border-radius:0 0 8px 8px;">

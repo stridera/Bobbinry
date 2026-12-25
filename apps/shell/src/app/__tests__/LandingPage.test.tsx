@@ -1,18 +1,22 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { LandingPage } from '../LandingPage'
 
 describe('LandingPage', () => {
-  it('does not hide major sections when IntersectionObserver is unavailable', () => {
-    const originalObserver = global.IntersectionObserver
-
-    delete (global as typeof globalThis & { IntersectionObserver?: typeof IntersectionObserver }).IntersectionObserver
-
+  it('leads to signup and to reading', () => {
     render(<LandingPage />)
+    expect(screen.getAllByRole('link', { name: 'Start writing for free' })[0]).toHaveAttribute('href', '/signup')
+    expect(screen.getByRole('link', { name: 'Read something first' })).toHaveAttribute('href', '/explore')
+  })
 
-    expect(screen.getByText('One platform, three pillars').closest('.opacity-0')).toBeNull()
-    expect(screen.getByText('Powered by Bobbins').closest('.opacity-0')).toBeNull()
-    expect(screen.getByText('Ready to start your story?').closest('.opacity-0')).toBeNull()
+  it('swaps the demo panel and stitches the matching words', () => {
+    render(<LandingPage />)
+    expect(screen.getByText('Lira', { selector: 'span' })).toHaveClass('underline')
 
-    global.IntersectionObserver = originalObserver
+    fireEvent.click(screen.getByRole('button', { name: 'Dictionary' }))
+
+    expect(screen.getByRole('button', { name: 'Dictionary' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('slacken, undo, unbind, ease')).toBeInTheDocument()
+    expect(screen.getByText('loosened')).toHaveClass('underline')
+    expect(screen.getByText('Lira', { selector: 'span' })).not.toHaveClass('underline')
   })
 })

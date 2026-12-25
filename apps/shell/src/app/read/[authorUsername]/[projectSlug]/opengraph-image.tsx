@@ -52,7 +52,7 @@ export default async function Image({
           height: '100%',
           display: 'flex',
           background:
-            'linear-gradient(145deg, #1a1917 0%, #231f1b 40%, #1a2423 100%)',
+            'linear-gradient(145deg, #0f1514 0%, #161e1d 40%, #161e1d 100%)',
           fontFamily: 'Georgia, serif',
           position: 'relative',
           overflow: 'hidden',
@@ -68,7 +68,7 @@ export default async function Image({
             bottom: 0,
             opacity: 0.04,
             backgroundImage:
-              'repeating-linear-gradient(0deg, transparent, transparent 39px, #d0c5b7 39px, #d0c5b7 40px)',
+              'repeating-linear-gradient(0deg, transparent, transparent 39px, #c0c8c3 39px, #c0c8c3 40px)',
           }}
         />
 
@@ -80,7 +80,7 @@ export default async function Image({
             left: 0,
             right: 0,
             height: '4px',
-            background: 'linear-gradient(90deg, #33706b, #5ba69f, #33706b)',
+            background: 'linear-gradient(90deg, #1e716b, #66b3ab, #1e716b)',
           }}
         />
 
@@ -117,7 +117,7 @@ export default async function Image({
                 height: '400px',
                 borderRadius: '12px',
                 flexShrink: 0,
-                background: 'linear-gradient(135deg, #2a2725 0%, #33706b 100%)',
+                background: 'linear-gradient(135deg, #2a2725 0%, #1e716b 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -152,7 +152,7 @@ export default async function Image({
               style={{
                 fontSize: projectName.length > 40 ? '40px' : '52px',
                 fontWeight: 700,
-                color: '#f3ede5',
+                color: '#ebefec',
                 letterSpacing: '-1.5px',
                 lineHeight: 1.1,
                 marginBottom: '16px',
@@ -168,7 +168,7 @@ export default async function Image({
               style={{
                 display: 'flex',
                 fontSize: '22px',
-                color: '#5ba69f',
+                color: '#66b3ab',
                 marginBottom: '24px',
               }}
             >
@@ -180,7 +180,7 @@ export default async function Image({
               <div
                 style={{
                   fontSize: '18px',
-                  color: '#968778',
+                  color: '#8c9691',
                   lineHeight: 1.5,
                   maxWidth: '500px',
                 }}
@@ -204,8 +204,8 @@ export default async function Image({
                   width: '28px',
                   height: '28px',
                   borderRadius: '6px',
-                  background: '#33706b',
-                  color: '#faf8f4',
+                  background: '#1e716b',
+                  color: '#f5f7f5',
                   fontSize: '16px',
                   fontWeight: 700,
                   display: 'flex',

@@ -17,7 +17,7 @@ interface ThreadCoverProps {
 }
 
 /** [ground, thread, highlight], after traditional dyes. */
-const DYES = [
+export const DYES = [
   ['#14514c', '#1f6f68', '#2f8a81'], // verdigris
   ['#7e2433', '#a83445', '#c4505f'], // madder
   ['#93670f', '#c08a1c', '#d9a63a'], // weld
@@ -67,11 +67,8 @@ export function wrapTitle(title: string, chars: number): string[] {
 /** Rounded so server and client markup agree. */
 const n = (value: number) => value.toFixed(1)
 
-export function ThreadCover({ title, shape = 'book', decorative = false, className }: ThreadCoverProps) {
-  const { w, h, labelTop, chars, fontSize, step } = FRAMES[shape]
-  const seed = hash(title)
-  const [ground, thread, highlight] = DYES[seed % DYES.length]!
-
+/** Path data for thread wound across a w × h area, split into plain and lit strands. */
+export function windThread(w: number, h: number, step: number, seed: number): { base: string; light: string } {
   let base = ''
   let light = ''
   let state = seed
@@ -79,11 +76,19 @@ export function ThreadCover({ title, shape = 'book', decorative = false, classNa
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0
     const random = state / 4294967296
     const drop = 3 + random * 3
-    const strand = `M-2 ${n(y + drop)}Q${w / 2} ${n(y + drop / 2 + 1.5)} ${w + 2} ${n(y)}`
+    const strand = `M-2 ${n(y + drop)}Q${n(w / 2)} ${n(y + drop / 2 + 1.5)} ${w + 2} ${n(y)}`
     if (random > 0.66) light += strand
     else base += strand
   }
+  return { base, light }
+}
 
+export function ThreadCover({ title, shape = 'book', decorative = false, className }: ThreadCoverProps) {
+  const { w, h, labelTop, chars, fontSize, step } = FRAMES[shape]
+  const seed = hash(title)
+  const [ground, thread, highlight] = DYES[seed % DYES.length]!
+
+  const { base, light } = windThread(w, h, step, seed)
   const lines = chars > 0 ? wrapTitle(title, chars) : []
   const lineHeight = fontSize * 1.2
 

@@ -31,15 +31,15 @@ function getClient(): Resend | null {
 // Design tokens
 // ---------------------------------------------------------------------------
 const COLORS = {
-  bg: '#faf8f4',
+  bg: '#f5f7f5',
   card: '#ffffff',
-  headerBar: '#33706b',
+  headerBar: '#1e716b',
   headerText: '#ffffff',
-  accent: '#de8c2b',
+  accent: '#aa7404',
   text: '#333333',
   muted: '#888888',
-  divider: '#d0c5b7',
-  buttonBg: '#33706b',
+  divider: '#c0c8c3',
+  buttonBg: '#1e716b',
   buttonText: '#ffffff',
 } as const
 
