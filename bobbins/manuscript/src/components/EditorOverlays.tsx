@@ -43,7 +43,7 @@ export function ConflictDialog({ onDismiss, onReload, onSaveAsNew, onOverwrite }
           <button
             type="button"
             onClick={onDismiss}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 -mt-1 -mr-1 p-1"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 -mt-1 -mr-1 p-1"
             title="Dismiss (conflict will resurface on next save)"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

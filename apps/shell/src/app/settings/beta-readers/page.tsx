@@ -405,12 +405,12 @@ export default function BetaReadersPage() {
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-1">
-            <Link href="/settings" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">Settings</Link>
+            <Link href="/settings" className="max-sm:inline-flex max-sm:items-center max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">Settings</Link>
             <span>/</span>
             <span className="text-gray-900 dark:text-gray-100">Beta Readers & Access</span>
           </div>
           <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">
-            Beta Readers & Access Grants
+            Beta readers and access grants
           </h1>
         </div>
       </header>
@@ -431,10 +431,10 @@ export default function BetaReadersPage() {
         {projects.length > 0 && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Project</label>
-            <select
+            <select aria-label="Project"
               value={selectedProjectId}
               onChange={e => setSelectedProjectId(e.target.value)}
-              className="px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
             >
               <option value="">All projects</option>
               {projects.map(p => (
@@ -454,18 +454,18 @@ export default function BetaReadersPage() {
             </span>
             <Link
               href={`/publish/${selectedProjectId}`}
-              className="font-medium text-amber-900 dark:text-amber-200 underline hover:no-underline flex-shrink-0"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 font-medium text-amber-900 dark:text-amber-200 underline hover:no-underline flex-shrink-0"
             >
-              Set up publishing &rarr;
+              Set up publishing
             </Link>
           </div>
         )}
 
             {/* Beta Readers */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-              <div className="flex items-start justify-between gap-4 mb-4">
+            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+              <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4 mb-4">
                 <div className="min-w-0">
-                  <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Beta Readers</h2>
+                  <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Beta readers</h2>
                   <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                     Beta readers get instant access to all published chapters, regardless of embargo schedules.
                     Projects appear in a beta reader&rsquo;s Library once the project has a reader URL &mdash; claim
@@ -476,9 +476,9 @@ export default function BetaReadersPage() {
                   onClick={() => setShowBetaForm(!showBetaForm)}
                   disabled={selectedProjectNotSetUp}
                   title={selectedProjectNotSetUp ? 'Set up publishing for this project first' : undefined}
-                  className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex-shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex-shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  + Add
+                  Add
                 </button>
               </div>
 
@@ -512,7 +512,7 @@ export default function BetaReadersPage() {
                           </span>
                         )}
                         {br.notes && (
-                          <span className="text-gray-400 dark:text-gray-500 text-xs" title={br.notes}>
+                          <span className="text-gray-500 dark:text-gray-400 text-xs" title={br.notes}>
                             {br.notes.length > 30 ? br.notes.slice(0, 30) + '...' : br.notes}
                           </span>
                         )}
@@ -520,14 +520,14 @@ export default function BetaReadersPage() {
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => toggleBetaReaderActive(br.id, br.isActive)}
-                          className="px-2 py-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-2 py-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                           title={br.isActive ? 'Deactivate' : 'Activate'}
                         >
                           {br.isActive ? 'Pause' : 'Resume'}
                         </button>
                         <button
                           onClick={() => removeBetaReader(br.id)}
-                          className="px-2 py-1 text-xs text-red-500 hover:text-red-700"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-2 py-1 text-xs text-red-600 hover:text-red-700"
                         >
                           Remove
                         </button>
@@ -540,11 +540,11 @@ export default function BetaReadersPage() {
               {showBetaForm && (
                 <div className="border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50/30 dark:bg-blue-950/10">
                   <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <div>
                         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Username</label>
                         <div className="flex gap-2">
-                          <input
+                          <input aria-label="Username"
                             type="text"
                             value={betaForm.username}
                             onChange={e => {
@@ -552,13 +552,13 @@ export default function BetaReadersPage() {
                               setLookupResult(null)
                               setLookupError(null)
                             }}
-                            className="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                            className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                             placeholder="username"
                           />
                           <button
                             onClick={() => lookupUser(betaForm.username, setLookupResult, setLookupError)}
                             disabled={!betaForm.username.trim()}
-                            className="px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50"
+                            className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50"
                           >
                             Find
                           </button>
@@ -567,15 +567,15 @@ export default function BetaReadersPage() {
                           <p className="text-xs text-green-600 dark:text-green-400 mt-1">Found: {lookupResult.displayName}</p>
                         )}
                         {lookupError && (
-                          <p className="text-xs text-red-500 mt-1">{lookupError}</p>
+                          <p className="text-xs text-red-600 mt-1">{lookupError}</p>
                         )}
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Access Level</label>
-                        <select
+                        <select aria-label="Access Level"
                           value={betaForm.accessLevel}
                           onChange={e => setBetaForm({ ...betaForm, accessLevel: e.target.value as any })}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                         >
                           <option value="beta">Beta Reader</option>
                           <option value="arc">ARC Reader</option>
@@ -583,19 +583,19 @@ export default function BetaReadersPage() {
                         </select>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <div>
                         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Notes (optional)</label>
-                        <input
+                        <input aria-label="Notes (optional)"
                           type="text"
                           value={betaForm.notes}
                           onChange={e => setBetaForm({ ...betaForm, notes: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                           placeholder="e.g. editor, sensitivity reader"
                         />
                       </div>
                       <div className="flex items-end">
-                        <p className="text-sm text-gray-400 dark:text-gray-500 pb-2 italic">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 pb-2 italic">
                           {selectedProjectId
                             ? <>Applies only to <em>{selectedProjectName}</em></>
                             : 'Applies to all your projects'}
@@ -603,11 +603,11 @@ export default function BetaReadersPage() {
                       </div>
                     </div>
                     <div className="flex justify-end gap-2">
-                      <button onClick={() => { setShowBetaForm(false); setLookupResult(null); setLookupError(null) }} className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400">Cancel</button>
+                      <button onClick={() => { setShowBetaForm(false); setLookupResult(null); setLookupError(null) }} className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 text-sm text-gray-600 dark:text-gray-400">Cancel</button>
                       <button
                         onClick={addBetaReader}
                         disabled={saving || !lookupResult}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
+                        className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
                       >
                         {saving ? 'Adding...' : 'Add Beta Reader'}
                       </button>
@@ -618,10 +618,10 @@ export default function BetaReadersPage() {
             </div>
 
             {/* Invite Links */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-              <div className="flex items-start justify-between gap-4 mb-4">
+            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+              <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4 mb-4">
                 <div className="min-w-0">
-                  <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Invite Links</h2>
+                  <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Invite links</h2>
                   <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                     Share a link that lets anyone join as a beta reader &mdash; no username lookup needed.
                     Cap the number of uses to keep it from spreading.
@@ -631,9 +631,9 @@ export default function BetaReadersPage() {
                   onClick={() => setShowInviteForm(!showInviteForm)}
                   disabled={selectedProjectNotSetUp}
                   title={selectedProjectNotSetUp ? 'Set up publishing for this project first' : undefined}
-                  className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex-shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex-shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  + New Link
+                  New link
                 </button>
               </div>
 
@@ -659,27 +659,27 @@ export default function BetaReadersPage() {
                         <span className="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 text-xs rounded">
                           {invite.projectId ? (projectName || 'Project') : 'All projects'}
                         </span>
-                        <span className="text-gray-400 dark:text-gray-500 text-xs">
+                        <span className="text-gray-500 dark:text-gray-400 text-xs">
                           {invite.maxUses !== null
                             ? `${invite.useCount} / ${invite.maxUses} uses`
                             : `${invite.useCount} use${invite.useCount === 1 ? '' : 's'}`}
                         </span>
                         {invite.notifyOnUse && (
-                          <span className="text-gray-400 dark:text-gray-500 text-xs" title="You'll get an email when someone joins">
-                            ✉ notify
+                          <span className="text-gray-500 dark:text-gray-400 text-xs" title="You'll get an email when someone joins">
+                            Emails you on join
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button
                           onClick={() => copyInviteLink(invite.id, invite.token)}
-                          className="px-2 py-1 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-2 py-1 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
                         >
-                          {copiedInviteId === invite.id ? 'Copied!' : 'Copy Link'}
+                          {copiedInviteId === invite.id ? 'Copied!' : 'Copy link'}
                         </button>
                         <button
                           onClick={() => revokeInvite(invite.id)}
-                          className="px-2 py-1 text-xs text-red-500 hover:text-red-700"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-2 py-1 text-xs text-red-600 hover:text-red-700"
                         >
                           Revoke
                         </button>
@@ -692,13 +692,13 @@ export default function BetaReadersPage() {
               {showInviteForm && (
                 <div className="border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50/30 dark:bg-blue-950/10">
                   <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <div>
                         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Access Level</label>
-                        <select
+                        <select aria-label="Access Level"
                           value={inviteForm.accessLevel}
                           onChange={e => setInviteForm({ ...inviteForm, accessLevel: e.target.value as any })}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                         >
                           <option value="beta">Beta Reader</option>
                           <option value="arc">ARC Reader</option>
@@ -707,28 +707,28 @@ export default function BetaReadersPage() {
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Max uses (optional)</label>
-                        <input
+                        <input aria-label="Max uses (optional)"
                           type="number"
                           min={1}
                           value={inviteForm.maxUses}
                           onChange={e => setInviteForm({ ...inviteForm, maxUses: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                           placeholder="Unlimited"
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                         <input
                           type="checkbox"
                           checked={inviteForm.notifyOnUse}
                           onChange={e => setInviteForm({ ...inviteForm, notifyOnUse: e.target.checked })}
-                          className="rounded border-gray-300"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 rounded border-gray-300"
                         />
                         Email me when someone joins
                       </label>
                       <div className="flex items-center">
-                        <p className="text-sm text-gray-400 dark:text-gray-500 italic">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 italic">
                           {selectedProjectId
                             ? <>Applies only to <em>{selectedProjectName}</em></>
                             : 'Applies to all your projects'}
@@ -736,11 +736,11 @@ export default function BetaReadersPage() {
                       </div>
                     </div>
                     <div className="flex justify-end gap-2">
-                      <button onClick={() => setShowInviteForm(false)} className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400">Cancel</button>
+                      <button onClick={() => setShowInviteForm(false)} className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 text-sm text-gray-600 dark:text-gray-400">Cancel</button>
                       <button
                         onClick={createInvite}
                         disabled={saving}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
+                        className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
                       >
                         {saving ? 'Creating...' : 'Create Link'}
                       </button>
@@ -751,10 +751,10 @@ export default function BetaReadersPage() {
             </div>
 
             {/* Access Grants */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-              <div className="flex items-start justify-between gap-4 mb-4">
+            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+              <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4 mb-4">
                 <div className="min-w-0">
-                  <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Access Grants</h2>
+                  <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Access grants</h2>
                   <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                     Grant specific users access to your content. Use for gifts, comps, or promotional access.
                   </p>
@@ -763,9 +763,9 @@ export default function BetaReadersPage() {
                   onClick={() => setShowGrantForm(!showGrantForm)}
                   disabled={selectedProjectNotSetUp}
                   title={selectedProjectNotSetUp ? 'Set up publishing for this project first' : undefined}
-                  className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex-shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex-shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  + Grant Access
+                  Grant access
                 </button>
               </div>
 
@@ -794,19 +794,19 @@ export default function BetaReadersPage() {
                           </span>
                         )}
                         {grant.expiresAt && (
-                          <span className="text-gray-400 dark:text-gray-500 text-xs">
+                          <span className="text-gray-500 dark:text-gray-400 text-xs">
                             Expires {new Date(grant.expiresAt).toLocaleDateString()}
                           </span>
                         )}
                         {grant.reason && (
-                          <span className="text-gray-400 dark:text-gray-500 text-xs" title={grant.reason}>
+                          <span className="text-gray-500 dark:text-gray-400 text-xs" title={grant.reason}>
                             {grant.reason.length > 30 ? grant.reason.slice(0, 30) + '...' : grant.reason}
                           </span>
                         )}
                       </div>
                       <button
                         onClick={() => revokeAccessGrant(grant.id)}
-                        className="px-2 py-1 text-xs text-red-500 hover:text-red-700"
+                        className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-2 py-1 text-xs text-red-600 hover:text-red-700"
                       >
                         Revoke
                       </button>
@@ -818,11 +818,11 @@ export default function BetaReadersPage() {
               {showGrantForm && (
                 <div className="border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50/30 dark:bg-blue-950/10">
                   <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <div>
                         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Username</label>
                         <div className="flex gap-2">
-                          <input
+                          <input aria-label="Username"
                             type="text"
                             value={grantForm.username}
                             onChange={e => {
@@ -830,13 +830,13 @@ export default function BetaReadersPage() {
                               setGrantLookupResult(null)
                               setGrantLookupError(null)
                             }}
-                            className="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                            className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                             placeholder="username"
                           />
                           <button
                             onClick={() => lookupUser(grantForm.username, setGrantLookupResult, setGrantLookupError)}
                             disabled={!grantForm.username.trim()}
-                            className="px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50"
+                            className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50"
                           >
                             Find
                           </button>
@@ -845,15 +845,15 @@ export default function BetaReadersPage() {
                           <p className="text-xs text-green-600 dark:text-green-400 mt-1">Found: {grantLookupResult.displayName}</p>
                         )}
                         {grantLookupError && (
-                          <p className="text-xs text-red-500 mt-1">{grantLookupError}</p>
+                          <p className="text-xs text-red-600 mt-1">{grantLookupError}</p>
                         )}
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Grant Type</label>
-                        <select
+                        <select aria-label="Grant Type"
                           value={grantForm.grantType}
                           onChange={e => setGrantForm({ ...grantForm, grantType: e.target.value as any })}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                         >
                           <option value="comp">Comp (complimentary)</option>
                           <option value="gift">Gift</option>
@@ -862,28 +862,28 @@ export default function BetaReadersPage() {
                         </select>
                       </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-3">
                       <div>
                         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Expires (optional)</label>
-                        <input
+                        <input aria-label="Expires (optional)"
                           type="date"
                           value={grantForm.expiresAt}
                           onChange={e => setGrantForm({ ...grantForm, expiresAt: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Reason (optional)</label>
-                        <input
+                        <input aria-label="Reason (optional)"
                           type="text"
                           value={grantForm.reason}
                           onChange={e => setGrantForm({ ...grantForm, reason: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                           placeholder="e.g. review copy"
                         />
                       </div>
                       <div className="flex items-end">
-                        <p className="text-sm text-gray-400 dark:text-gray-500 pb-2 italic">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 pb-2 italic">
                           {selectedProjectId
                             ? <>Applies only to <em>{selectedProjectName}</em></>
                             : 'Applies to all your projects'}
@@ -891,11 +891,11 @@ export default function BetaReadersPage() {
                       </div>
                     </div>
                     <div className="flex justify-end gap-2">
-                      <button onClick={() => { setShowGrantForm(false); setGrantLookupResult(null); setGrantLookupError(null) }} className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400">Cancel</button>
+                      <button onClick={() => { setShowGrantForm(false); setGrantLookupResult(null); setGrantLookupError(null) }} className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 text-sm text-gray-600 dark:text-gray-400">Cancel</button>
                       <button
                         onClick={addAccessGrant}
                         disabled={saving || !grantLookupResult}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
+                        className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
                       >
                         {saving ? 'Granting...' : 'Grant Access'}
                       </button>

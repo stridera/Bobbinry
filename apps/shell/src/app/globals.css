@@ -7,79 +7,116 @@
 
 /* =============================================
    BOBBINRY DESIGN SYSTEM
-   A warm, literary aesthetic for writers
+   Bobbins hold thread: neutrals are undyed cotton, accents are plant dyes.
+   Serif (font-story) is the author's work: titles and prose.
+   Sans (font-display and body) is the app around it.
+   Picker colours in ui-components/palette.ts are chosen by authors and use
+   Tailwind's own families, which this theme must not override.
    ============================================= */
 
 @theme {
-  /* --- Warm Grays (Paper & Ink) --- */
-  --color-gray-50: #faf8f4;
-  --color-gray-100: #f3ede5;
-  --color-gray-200: #e5ddd2;
-  --color-gray-300: #d0c5b7;
-  --color-gray-400: #b3a594;
-  --color-gray-500: #968778;
-  --color-gray-600: #7a6c5e;
-  --color-gray-700: #5e5247;
-  --color-gray-800: #3b342d;
-  --color-gray-900: #231f1b;
-  --color-gray-950: #141210;
+  --font-sans: var(--font-dm-sans, "DM Sans"), system-ui, -apple-system, sans-serif;
+  /* --- Neutrals: undyed cotton. 500 and up are text on light surfaces, 400 and down on dark --- */
+  --color-gray-50: #f5f7f5;
+  --color-gray-100: #ebefec;
+  --color-gray-200: #dce1dd;
+  --color-gray-300: #c0c8c3;
+  --color-gray-400: #8c9691;
+  --color-gray-500: #5c6863;
+  --color-gray-600: #4b5651;
+  --color-gray-700: #34403d;
+  --color-gray-800: #1e2726;
+  --color-gray-900: #161e1d;
+  --color-gray-950: #0f1514;
 
-  /* --- Primary: Deep Teal --- */
-  --color-blue-50: #f0f7f6;
-  --color-blue-100: #d9edeb;
-  --color-blue-200: #b5dbd7;
-  --color-blue-300: #84c2bc;
-  --color-blue-400: #5ba69f;
-  --color-blue-500: #418b85;
-  --color-blue-600: #33706b;
-  --color-blue-700: #2c5b57;
-  --color-blue-800: #274a47;
-  --color-blue-900: #243e3c;
-  --color-blue-950: #112323;
+  /* --- Primary: verdigris (named blue so Tailwind defaults follow the theme) --- */
+  --color-blue-50: #f0f9f8;
+  --color-blue-100: #def2ef;
+  --color-blue-200: #bde2dd;
+  --color-blue-300: #90cbc4;
+  --color-blue-400: #66b3ab;
+  --color-blue-500: #3c9088;
+  --color-blue-600: #1e716b;
+  --color-blue-700: #145a55;
+  --color-blue-800: #104540;
+  --color-blue-900: #0f3531;
+  --color-blue-950: #051e1c;
 
-  /* --- Secondary: Warm Amber --- */
-  --color-purple-50: #fdf8ef;
-  --color-purple-100: #faefd6;
-  --color-purple-200: #f5dbac;
-  --color-purple-300: #eec278;
-  --color-purple-400: #e6a44a;
-  --color-purple-500: #de8c2b;
-  --color-purple-600: #c97221;
-  --color-purple-700: #a7561d;
-  --color-purple-800: #88441f;
-  --color-purple-900: #70391c;
-  --color-purple-950: #3c1c0d;
+  /* --- Secondary: weld (named purple for the same reason) --- */
+  --color-purple-50: #fdf6ec;
+  --color-purple-100: #f9ebd6;
+  --color-purple-200: #f0d4ad;
+  --color-purple-300: #e1b678;
+  --color-purple-400: #cd9844;
+  --color-purple-500: #aa7404;
+  --color-purple-600: #855900;
+  --color-purple-700: #6a4702;
+  --color-purple-800: #523500;
+  --color-purple-900: #402900;
+  --color-purple-950: #261600;
 
-  /* --- Success: Olive Green --- */
-  --color-green-50: #f4f7f0;
-  --color-green-100: #e6eddc;
-  --color-green-200: #cddcbc;
-  --color-green-300: #aac492;
-  --color-green-400: #89aa6d;
-  --color-green-500: #6c8f50;
-  --color-green-600: #54723d;
-  --color-green-700: #425832;
-  --color-green-800: #37472b;
-  --color-green-900: #2f3d27;
-  --color-green-950: #172012;
+  /* --- Success: lichen --- */
+  --color-green-50: #f3f9f1;
+  --color-green-100: #e6f1e0;
+  --color-green-200: #cce1c1;
+  --color-green-300: #a9c999;
+  --color-green-400: #89b174;
+  --color-green-500: #668e4f;
+  --color-green-600: #4b6f35;
+  --color-green-700: #3a5828;
+  --color-green-800: #2c431f;
+  --color-green-900: #223418;
+  --color-green-950: #121d0b;
 
-  /* --- Danger: Warm Red --- */
-  --color-red-50: #fdf3f0;
-  --color-red-100: #fce4dd;
-  --color-red-200: #faccc0;
-  --color-red-300: #f5a793;
-  --color-red-400: #ed7a5e;
-  --color-red-500: #e25536;
-  --color-red-600: #cf3c23;
-  --color-red-700: #ad2e1a;
-  --color-red-800: #8f291b;
-  --color-red-900: #77261d;
-  --color-red-950: #40100b;
+  /* --- Danger: madder --- */
+  --color-red-50: #fff4f3;
+  --color-red-100: #ffe6e5;
+  --color-red-200: #ffcac7;
+  --color-red-300: #fea09d;
+  --color-red-400: #f57676;
+  --color-red-500: #d04e52;
+  --color-red-600: #aa3138;
+  --color-red-700: #89252b;
+  --color-red-800: #691d20;
+  --color-red-900: #511719;
+  --color-red-950: #310a0c;
+
+  /* --- Beta readers and other shared-early states: logwood --- */
+  --color-plum-50: #faf4fc;
+  --color-plum-100: #f4e8f7;
+  --color-plum-200: #e6d0ed;
+  --color-plum-300: #d1b0dc;
+  --color-plum-400: #bb91c8;
+  --color-plum-500: #986ea5;
+  --color-plum-600: #795285;
+  --color-plum-700: #60406a;
+  --color-plum-800: #493151;
+  --color-plum-900: #38263e;
+  --color-plum-950: #201424;
+
+  /* --- Informational accents: woad --- */
+  --color-woad-50: #f2f7ff;
+  --color-woad-100: #e2eefe;
+  --color-woad-200: #c5dbf9;
+  --color-woad-300: #9fc0ee;
+  --color-woad-400: #7da5de;
+  --color-woad-500: #5882bb;
+  --color-woad-600: #3e6499;
+  --color-woad-700: #304f7b;
+  --color-woad-800: #243c5e;
+  --color-woad-900: #1c2e48;
+  --color-woad-950: #0e1a2b;
 }
 
-/* --- Display Font Utility --- */
+/* --- Type Utilities --- */
 @utility font-display {
-  font-family: var(--font-playfair, "Playfair Display"), Georgia, "Times New Roman", serif;
+  font-family: var(--font-dm-sans, "DM Sans"), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+@utility font-story {
+  font-family: var(--font-literata, "Literata"), Georgia, "Times New Roman", serif;
+  font-optical-sizing: auto;
 }
 
 /* --- Animation Utilities --- */
@@ -115,13 +152,13 @@
   }
 
   ::selection {
-    background-color: #b5dbd780;
-    color: #112323;
+    background-color: #bde2dd80;
+    color: #051e1c;
   }
 
   .dark ::selection {
-    background-color: #274a4780;
-    color: #d9edeb;
+    background-color: #10454080;
+    color: #def2ef;
   }
 
   html {
@@ -131,11 +168,11 @@
   /* Refined scrollbar */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #d0c5b7 transparent;
+    scrollbar-color: #c0c8c3 transparent;
   }
 
   .dark * {
-    scrollbar-color: #5e5247 transparent;
+    scrollbar-color: #34403d transparent;
   }
 
   ::-webkit-scrollbar {
@@ -148,20 +185,20 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #d0c5b7;
+    background: #c0c8c3;
     border-radius: 3px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #b3a594;
+    background: #8c9691;
   }
 
   .dark ::-webkit-scrollbar-thumb {
-    background: #5e5247;
+    background: #34403d;
   }
 
   .dark ::-webkit-scrollbar-thumb:hover {
-    background: #7a6c5e;
+    background: #4b5651;
   }
 }
 
@@ -169,20 +206,20 @@
 .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: #d0c5b7;
+  color: #5c6863;
   pointer-events: none;
   height: 0;
   font-style: italic;
 }
 
 .dark .tiptap p.is-editor-empty:first-child::before {
-  color: #5e5247;
+  color: #8c9691;
 }
 
 .tiptap h1,
 .tiptap h2,
 .tiptap h3 {
-  font-family: var(--font-playfair, "Playfair Display"), Georgia, "Times New Roman", serif;
+  font-family: var(--font-literata, "Literata"), Georgia, "Times New Roman", serif;
 }
 
 /* --- Keyframes --- */
@@ -225,17 +262,17 @@
 
 @keyframes tier-glow-sweep {
   0% {
-    box-shadow: 0 0 0 0 rgba(147, 51, 234, 0);
+    box-shadow: 0 0 0 0 rgba(121, 82, 133, 0);
     transform: scale(1);
   }
   30% {
     box-shadow:
-      0 0 20px 3px rgba(147, 51, 234, 0.3),
-      inset 0 0 14px -4px rgba(147, 51, 234, 0.1);
+      0 0 20px 3px rgba(121, 82, 133, 0.3),
+      inset 0 0 14px -4px rgba(121, 82, 133, 0.1);
     transform: scale(1.018);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(147, 51, 234, 0);
+    box-shadow: 0 0 0 0 rgba(121, 82, 133, 0);
     transform: scale(1);
   }
 }
@@ -246,17 +283,17 @@
 
 @keyframes tier-glow-sweep-dark {
   0% {
-    box-shadow: 0 0 0 0 rgba(168, 85, 247, 0);
+    box-shadow: 0 0 0 0 rgba(187, 145, 200, 0);
     transform: scale(1);
   }
   30% {
     box-shadow:
-      0 0 24px 4px rgba(168, 85, 247, 0.4),
-      inset 0 0 16px -4px rgba(168, 85, 247, 0.14);
+      0 0 24px 4px rgba(187, 145, 200, 0.4),
+      inset 0 0 16px -4px rgba(187, 145, 200, 0.14);
     transform: scale(1.018);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(168, 85, 247, 0);
+    box-shadow: 0 0 0 0 rgba(187, 145, 200, 0);
     transform: scale(1);
   }
 }
@@ -417,3 +454,15 @@
   margin-left: 0.2em;
 }
 
+/* Motion is decoration here: nothing depends on seeing it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,3 +1,4 @@
+import { PlusIcon, RefreshIcon } from '@bobbinry/ui-components'
 import { useState, useEffect, useMemo } from 'react'
 import {
   BobbinrySDK,
@@ -106,7 +107,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
     }))
   }
 
-  if (loading) {
+  if (loading && relationships.length === 0) {
     return <PanelLoadingState label="Loading relationships…" />
   }
 
@@ -117,28 +118,17 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
   return (
     <PanelFrame>
       <PanelActions>
-        <PanelIconButton
-          onClick={() => openEditor()}
-          title="New Relationship"
-        >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 5v14M5 12h14" />
-          </svg>
+        <PanelIconButton onClick={() => openEditor()} title="New relationship" aria-label="New relationship">
+          <PlusIcon />
         </PanelIconButton>
-        <PanelIconButton
-          onClick={loadData}
-          title="Refresh"
-        >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v6h6M20 20v-6h-6" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 9a8 8 0 00-13.66-4.95L4 10M4 15a8 8 0 0013.66 4.95L20 14" />
-          </svg>
+        <PanelIconButton onClick={loadData} title="Refresh" aria-label="Refresh relationships">
+          <RefreshIcon />
         </PanelIconButton>
       </PanelActions>
 
       <PanelBody className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <PanelSectionTitle>Relationship Maps</PanelSectionTitle>
+          <PanelSectionTitle>Relationship maps</PanelSectionTitle>
           <PanelPill>{relationships.length} links</PanelPill>
         </div>
 
@@ -149,18 +139,18 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
           <div className="space-y-1">
             <button
               onClick={() => openGraph()}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-gray-800 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 max-lg:min-h-10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 text-sm text-gray-800 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
             >
-              <svg className="h-4 w-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden className="h-4 w-4 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01M7 7l10 10M17 7L7 17" />
               </svg>
               Graph view
             </button>
             <button
               onClick={openMatrix}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-gray-800 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 max-lg:min-h-10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 text-sm text-gray-800 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
             >
-              <svg className="h-4 w-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden className="h-4 w-4 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6h16M4 12h16M4 18h16M8 4v16M16 4v16" />
               </svg>
               Matrix view
@@ -186,7 +176,8 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
                 <button
                   key={type}
                   onClick={() => openGraph(type)}
-                  className={`flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm transition-colors ${
+                  aria-pressed={selectedType === type}
+                  className={`flex w-full items-center justify-between rounded-lg px-2 py-2 max-lg:min-h-10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 text-sm transition-colors ${
                     selectedType === type
                       ? 'bg-gray-100 text-gray-900 dark:bg-gray-700 dark:text-white'
                       : 'text-gray-800 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700'

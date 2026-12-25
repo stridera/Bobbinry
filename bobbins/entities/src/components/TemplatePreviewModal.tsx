@@ -4,6 +4,7 @@
  * Shows detailed preview of a template before using it
  */
 
+import { ModalFrame, CloseIcon } from '@bobbinry/ui-components'
 import { useState } from 'react'
 import type { EntityTemplate } from '../types'
 
@@ -46,13 +47,13 @@ export function TemplatePreviewModal({
           background: rgb(107 114 128);
         }
       `}</style>
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <ModalFrame onClose={onClose} ariaLabel={template.label}>
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col">
           {/* Header */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+          <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
-                <span className="text-5xl">{template.icon}</span>
+                <span aria-hidden className="text-4xl sm:text-5xl">{template.icon}</span>
                 <div>
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
                     {template.label}
@@ -63,10 +64,12 @@ export function TemplatePreviewModal({
                 </div>
               </div>
               <button
+                type="button"
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-2xl"
+                aria-label="Close preview"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
-                ×
+                <CloseIcon className="h-5 w-5" />
               </button>
             </div>
           </div>
@@ -76,6 +79,7 @@ export function TemplatePreviewModal({
             <div className="flex">
               <button
                 onClick={() => setActiveTab('fields')}
+                aria-pressed={activeTab === 'fields'}
                 className={`px-6 py-3 font-medium text-sm border-b-2 transition-colors ${
                   activeTab === 'fields'
                     ? 'border-blue-600 text-blue-600 dark:text-blue-400'
@@ -86,25 +90,26 @@ export function TemplatePreviewModal({
               </button>
               <button
                 onClick={() => setActiveTab('layout')}
+                aria-pressed={activeTab === 'layout'}
                 className={`px-6 py-3 font-medium text-sm border-b-2 transition-colors ${
                   activeTab === 'layout'
                     ? 'border-blue-600 text-blue-600 dark:text-blue-400'
                     : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
                 }`}
               >
-                Layout Preview
+                Layout preview
               </button>
             </div>
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-6 scrollable-preview">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 scrollable-preview">
             {activeTab === 'fields' ? (
               <>
                 {/* Base Fields */}
                 <div className="mb-6">
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
-                    Base Fields (included in all entities)
+                    Base fields (included in all entities)
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
                     {template.baseFields.map(field => (
@@ -118,10 +123,10 @@ export function TemplatePreviewModal({
                   </div>
                 </div>
 
-                {/* Custom Fields */}
+                {/* Custom fields */}
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
-                    Custom Fields ({template.customFields.length})
+                    Custom fields ({template.customFields.length})
                   </h3>
                   <div className="space-y-2">
                     {template.customFields.map(field => (
@@ -156,7 +161,7 @@ export function TemplatePreviewModal({
                 {/* Editor Layout Preview */}
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                    Editor Layout Preview
+                    Editor layout preview
                   </h3>
                   <div className="border-2 border-gray-300 dark:border-gray-600 rounded-lg p-6 bg-gray-50 dark:bg-gray-900">
                     {/* Header Section */}
@@ -167,7 +172,7 @@ export function TemplatePreviewModal({
                           Image
                         </div>
                       </div>
-                      {/* Header Fields */}
+                      {/* Header fields */}
                       <div className="flex-1 space-y-3">
                         {template.editorLayout.headerFields.map(field => (
                           <div key={field}>
@@ -208,7 +213,7 @@ export function TemplatePreviewModal({
                 {/* List Layout Preview */}
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                    List View Preview
+                    List view preview
                   </h3>
                   <div className="border-2 border-gray-300 dark:border-gray-600 rounded-lg p-6 bg-gray-50 dark:bg-gray-900">
                     <div className={`grid gap-4 ${
@@ -235,7 +240,7 @@ export function TemplatePreviewModal({
           </div>
 
           {/* Footer */}
-          <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3 flex-shrink-0">
+          <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3 flex-shrink-0">
             <button
               onClick={onClose}
               className="px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
@@ -246,11 +251,11 @@ export function TemplatePreviewModal({
               onClick={() => onUseTemplate(template)}
               className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
             >
-              Use This Template
+              Use this template
             </button>
           </div>
         </div>
-      </div>
+      </ModalFrame>
     </>
   )
 }

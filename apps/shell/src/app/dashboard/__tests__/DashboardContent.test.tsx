@@ -42,14 +42,23 @@ function jsonResponse(body: unknown) {
   } as Response
 }
 
+function mockDashboard(grouped: unknown, activity: unknown[] = []) {
+  mockedApiFetch.mockImplementation(async (path: string) => {
+    if (path.startsWith('/api/users/me/projects/grouped')) return jsonResponse(grouped)
+    if (path.startsWith('/api/dashboard/stats')) return jsonResponse({ stats: {} })
+    return jsonResponse({ activity })
+  })
+}
+
+const user = { id: 'user-1', email: 'writer@example.com', name: 'Writer', emailVerified: true }
+
 describe('DashboardContent', () => {
   beforeEach(() => {
     mockedApiFetch.mockReset()
   })
 
   it('preserves collection order while sorting uncategorized projects', async () => {
-    mockedApiFetch
-      .mockResolvedValueOnce(jsonResponse({
+    mockDashboard({
         collections: [
           {
             id: 'collection-1',
@@ -103,14 +112,7 @@ describe('DashboardContent', () => {
             updatedAt: '2026-03-01T00:00:00.000Z',
           },
         ],
-      }))
-      .mockResolvedValueOnce(jsonResponse({
-        stats: {
-          projects: { total: '4', active: '4', archived: '0' },
-          collections: { total: '1' },
-          entities: { total: '0' },
-        },
-      }))
+    })
 
     render(
       <DashboardContent
@@ -128,5 +130,54 @@ describe('DashboardContent', () => {
       expect(screen.getByTestId('collection-Curated')).toHaveTextContent('Zulu > Alpha')
       expect(screen.getAllByTestId('uncategorized-project').map(node => node.textContent)).toEqual(['Alpha', 'Zulu'])
     })
+  })
+
+  it('offers to keep writing the last edited chapter', async () => {
+    mockDashboard({ collections: [], uncategorized: [] }, [{
+      projectId: 'project-1',
+      projectName: 'The Last Starweaver',
+      entity: {
+        id: 'chapter-9',
+        projectId: 'project-1',
+        bobbinId: 'manuscript',
+        collectionName: 'content',
+        entityData: { title: 'Unraveling', word_count: 128 },
+        lastEditedAt: new Date(Date.now() - 60_000).toISOString(),
+      },
+    }])
+
+    render(<DashboardContent user={user} apiToken="test-token" />)
+
+    const block = await screen.findByTestId('continue-writing')
+    expect(block).toHaveTextContent('Pick up where you left off')
+    expect(block).toHaveTextContent('Unraveling')
+    expect(block).toHaveTextContent('The Last Starweaver, 128 words, edited 1 minute ago')
+    expect(screen.getByRole('link', { name: 'Keep writing' }))
+      .toHaveAttribute('href', '/projects/project-1/manuscript/content/chapter-9')
+  })
+
+  it('hides the continue block when there is no chapter', async () => {
+    mockDashboard({ collections: [], uncategorized: [] })
+
+    render(<DashboardContent user={user} apiToken="test-token" />)
+
+    expect(await screen.findByText('Your story begins here')).toBeInTheDocument()
+    expect(screen.queryByTestId('continue-writing')).not.toBeInTheDocument()
+  })
+
+  it('shows an error with a retry, not the empty state, when loading fails', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    mockedApiFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) } as Response)
+
+    render(<DashboardContent user={user} apiToken="test-token" />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("didn't load completely")
+    expect(screen.queryByText('Your story begins here')).not.toBeInTheDocument()
+
+    mockDashboard({ collections: [], uncategorized: [] })
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByText('Your story begins here')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

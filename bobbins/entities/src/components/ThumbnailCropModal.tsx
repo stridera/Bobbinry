@@ -6,6 +6,7 @@
  * the image's natural dimensions.
  */
 
+import { CloseIcon } from '@bobbinry/ui-components'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { THUMBNAIL_ASPECT, type ThumbnailCrop } from '../images'
 
@@ -156,7 +157,7 @@ export function ThumbnailCropModal({ imageUrl, initialCrop, onSave, onClose }: T
             aria-label="Close"
             className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
           >
-            &times;
+            <CloseIcon />
           </button>
         </div>
 

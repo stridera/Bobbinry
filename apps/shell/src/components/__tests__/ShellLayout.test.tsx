@@ -234,3 +234,66 @@ describe('ShellLayout', () => {
     window.removeEventListener('bobbinry:reveal-panel', revealListener)
   })
 })
+
+describe('ShellLayout in a narrow window', () => {
+  const matchMedia = window.matchMedia
+
+  beforeEach(() => {
+    window.matchMedia = jest.fn(() => ({
+      matches: true,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    })) as unknown as typeof window.matchMedia
+  })
+  afterEach(() => { window.matchMedia = matchMedia })
+
+  it('opens a panel over the page and closes it again, leaving the saved layout alone', async () => {
+    const id = registerRightPanel('phone-notes', 'Notes', [])
+    const { getByRole } = render(<ShellLayout>content</ShellLayout>)
+    await tick()
+
+    expect(getByRole('button', { name: 'Page' })).toHaveAttribute('aria-pressed', 'true')
+    expect(rightRailCalls.at(-1).compact.panelId).toBeNull()
+
+    fireEvent.click(getByRole('button', { name: 'Notes' }))
+    expect(rightRailCalls.at(-1).compact.panelId).toBe(id)
+    expect(getByRole('button', { name: 'Notes' })).toHaveAttribute('aria-pressed', 'true')
+
+    act(() => { rightRailCalls.at(-1).compact.onClose() })
+    expect(rightRailCalls.at(-1).compact.panelId).toBeNull()
+    expect(getShellPref('rightRail', 'active', null)).toBeNull()
+    expect(getShellPref('panelCollapsed', 'right', null)).toBeNull()
+  })
+
+  it('returns to the page when a panel navigates', async () => {
+    registerRightPanel('phone-notes', 'Notes', [])
+    const { getByRole } = render(<ShellLayout>content</ShellLayout>)
+    await tick()
+    fireEvent.click(getByRole('button', { name: 'Notes' }))
+
+    act(() => { window.dispatchEvent(new CustomEvent('bobbinry:navigate', { detail: {} })) })
+
+    expect(getByRole('button', { name: 'Page' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('keeps an open panel when the app navigates by itself on load', async () => {
+    registerRightPanel('phone-notes', 'Notes', [])
+    const { getByRole } = render(<ShellLayout>content</ShellLayout>)
+    await tick()
+    fireEvent.click(getByRole('button', { name: 'Notes' }))
+
+    act(() => { window.dispatchEvent(new CustomEvent('bobbinry:navigate', { detail: { automatic: true } })) })
+
+    expect(getByRole('button', { name: 'Notes' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows a panel that asks to be revealed', async () => {
+    const id = registerRightPanel('phone-preview', 'Preview', ['test:phone-preview'])
+    render(<ShellLayout>content</ShellLayout>)
+    await tick()
+
+    act(() => { window.dispatchEvent(new CustomEvent('test:phone-preview', { detail: {} })) })
+
+    expect(rightRailCalls.at(-1).compact.panelId).toBe(id)
+  })
+})

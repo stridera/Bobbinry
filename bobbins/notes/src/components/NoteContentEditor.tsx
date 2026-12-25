@@ -62,7 +62,7 @@ export function NoteContentEditor({ content, onChange, onBlur, placeholder, comp
       <Toolbar editor={editor} compact={compact} />
       <EditorContent
         editor={editor}
-        className={`${compact ? '' : 'flex-1 overflow-auto'} prose prose-sm dark:prose-invert max-w-none text-gray-900 dark:text-gray-100 [&_li>p]:my-0 [&_li]:my-0.5 [&_.tiptap]:outline-none ${compact ? 'px-2 py-2 [&_.tiptap]:min-h-[120px]' : 'px-6 py-4 [&_.tiptap]:min-h-[400px]'} [&_.tiptap_p.is-editor-empty:first-child::before]:text-gray-400 [&_.tiptap_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.tiptap_p.is-editor-empty:first-child::before]:float-left [&_.tiptap_p.is-editor-empty:first-child::before]:h-0 [&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none`}
+        className={`${compact ? '' : 'flex-1 overflow-auto'} font-story prose prose-sm dark:prose-invert max-w-none text-gray-900 dark:text-gray-100 [&_li>p]:my-0 [&_li]:my-0.5 [&_.tiptap]:outline-none ${compact ? 'px-2 py-2 [&_.tiptap]:min-h-[120px]' : 'px-4 sm:px-6 py-4 [&_.tiptap]:min-h-[400px]'} [&_.tiptap_p.is-editor-empty:first-child::before]:text-gray-500 dark:[&_.tiptap_p.is-editor-empty:first-child::before]:text-gray-400 [&_.tiptap_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.tiptap_p.is-editor-empty:first-child::before]:float-left [&_.tiptap_p.is-editor-empty:first-child::before]:h-0 [&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none`}
       />
     </div>
   )
@@ -82,8 +82,9 @@ function ToolbarButton({ onClick, isActive, children, title }: {
       onMouseDown={(e) => e.preventDefault()} // keep editor selection
       onClick={onClick}
       title={title}
+      aria-label={title.replace(/ \(.*\)$/, '')}
       aria-pressed={isActive}
-      className={`px-2 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+      className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center px-1.5 rounded text-xs font-medium transition-colors cursor-pointer max-lg:h-10 max-lg:min-w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
         isActive
           ? 'bg-gray-200 dark:bg-gray-600 text-gray-900 dark:text-gray-100'
           : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
@@ -95,7 +96,7 @@ function ToolbarButton({ onClick, isActive, children, title }: {
 }
 
 function Divider() {
-  return <div className="w-px h-4 bg-gray-200 dark:bg-gray-600 mx-1" />
+  return <div aria-hidden className="w-px h-4 shrink-0 bg-gray-200 dark:bg-gray-600 mx-1" />
 }
 
 function Toolbar({ editor, compact }: { editor: Editor; compact: boolean }) {
@@ -118,7 +119,7 @@ function Toolbar({ editor, compact }: { editor: Editor; compact: boolean }) {
   }, [editor])
 
   return (
-    <div className={`flex items-center flex-wrap gap-0.5 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 sticky top-0 z-10 ${compact ? 'px-1 py-1' : 'px-4 py-1.5'}`}>
+    <div role="group" aria-label="Formatting" className={`flex shrink-0 items-center overflow-x-auto gap-0.5 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 sticky top-0 z-10 ${compact ? 'px-1 py-1' : 'px-4 py-1.5'}`}>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleBold().run()}
         isActive={editor.isActive('bold')}

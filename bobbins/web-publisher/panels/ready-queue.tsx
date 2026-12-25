@@ -221,7 +221,7 @@ export default function ReadyQueuePanel(props: ReadyQueuePanelProps) {
           return (
             <div key={chapter.id} className="space-y-0">
               <div className="group flex items-center gap-3 rounded border-l-2 border-blue-400 py-2 pl-3 pr-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                <span className="w-4 flex-shrink-0 text-right text-[11px] tabular-nums text-gray-400 dark:text-gray-500">
+                <span className="w-4 flex-shrink-0 text-right text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
                   {idx + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -249,7 +249,7 @@ export default function ReadyQueuePanel(props: ReadyQueuePanelProps) {
                     disabled={isLoading}
                     className="rounded px-2 py-1 text-[11px] font-medium text-green-600 transition-colors hover:bg-green-50 disabled:opacity-50 dark:text-green-400 dark:hover:bg-green-900/20"
                   >
-                    {isLoading ? '...' : 'Publish Now'}
+                    {isLoading ? '...' : 'Publish now'}
                   </button>
                 </div>
               </div>

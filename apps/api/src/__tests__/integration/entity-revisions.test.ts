@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals'
-import { asc, eq } from 'drizzle-orm'
+import { asc, eq, sql } from 'drizzle-orm'
 import { db } from '../../db/connection'
 import { bobbinsInstalled, entities, entityRevisions } from '../../db/schema'
 import {
@@ -48,6 +48,18 @@ describe('Entity revisions', () => {
   const liveBody = async () => {
     const [row] = await db.select().from(entities).where(eq(entities.id, chapterId))
     return (row!.entityData as any).body as string
+  }
+
+  /**
+   * Buckets are fixed slices of the database clock, so two quick saves can
+   * still straddle a boundary. Tests that need one bucket start at its head.
+   */
+  const startOfWindow = async () => {
+    const result: any = await db.execute(
+      sql`SELECT (extract(epoch FROM clock_timestamp()) * 1000)::bigint AS ms`
+    )
+    const ms = Number((result.rows ?? result)[0].ms)
+    await new Promise(r => setTimeout(r, WINDOW_MS - (ms % WINDOW_MS) + 20))
   }
 
   beforeAll(async () => {
@@ -89,6 +101,7 @@ describe('Entity revisions', () => {
 
   describe('session windows', () => {
     it('collapses many saves in one window onto a single row', async () => {
+      await startOfWindow()
       await save('<p>Garron drew his blade and lunged at the succubus. One.</p>')
       await save('<p>Garron drew his blade and lunged at the succubus. Two.</p>')
       await save('<p>Garron drew his blade and lunged at the succubus. Three.</p>')
@@ -99,6 +112,7 @@ describe('Entity revisions', () => {
     })
 
     it('keeps the pre-session state, not the latest', async () => {
+      await startOfWindow()
       // The row must describe the boundary. If it tracked the newest save it
       // would duplicate the live row and be useless for undo — and it would
       // rewrite the toasted column on every autosave.
@@ -112,6 +126,7 @@ describe('Entity revisions', () => {
     })
 
     it('tracks the version span the row covers', async () => {
+      await startOfWindow()
       await save('<p>One.</p>')
       await save('<p>Two.</p>')
 
@@ -141,6 +156,7 @@ describe('Entity revisions', () => {
     })
 
     it('does not fan out under concurrent saves', async () => {
+      await startOfWindow()
       // Only one of these wins the optimistic-lock CAS, but both reach the
       // capture path in principle; the partial unique index is what keeps this
       // to a single row rather than a check-then-act race.

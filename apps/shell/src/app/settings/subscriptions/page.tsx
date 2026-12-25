@@ -172,15 +172,15 @@ function SubscriptionsContent() {
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-1">
-            <Link href="/settings" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">Settings</Link>
+            <Link href="/settings" className="max-sm:inline-flex max-sm:items-center max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">Settings</Link>
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             <span className="text-gray-900 dark:text-gray-100">Subscriptions</span>
           </div>
-          <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">Your Subscriptions</h1>
+          <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">Your subscriptions</h1>
         </div>
       </header>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fade-in">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {justSubscribed && (
           <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
             <p className="text-sm text-green-700 dark:text-green-300 font-medium">
@@ -196,8 +196,8 @@ function SubscriptionsContent() {
         )}
 
         {subscriptions.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
-            <svg className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-8 text-center">
+            <svg className="w-12 h-12 text-gray-300 dark:text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
             </svg>
             <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No subscriptions yet</h3>
@@ -206,9 +206,9 @@ function SubscriptionsContent() {
             </p>
             <Link
               href="/explore"
-              className="inline-flex px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 inline-flex px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
             >
-              Discover Authors
+              Discover authors
             </Link>
           </div>
         ) : (
@@ -216,12 +216,12 @@ function SubscriptionsContent() {
             {/* Active subscriptions */}
             {activeSubscriptions.length > 0 && (
               <div>
-                <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+                <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-3">
                   Active ({activeSubscriptions.length})
                 </h2>
                 <div className="space-y-3">
                   {activeSubscriptions.map(({ subscription, tier, author }) => (
-                    <div key={subscription.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
+                    <div key={subscription.id} className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                           {author?.image ? (
@@ -245,12 +245,9 @@ function SubscriptionsContent() {
                                 {tier?.name || 'Tier'}
                               </span>
                               {tier?.priceMonthly && (
-                                <>
-                                  <span className="text-gray-300 dark:text-gray-600">·</span>
-                                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    ${tier.priceMonthly}/mo
-                                  </span>
-                                </>
+                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                  ${tier.priceMonthly}/mo
+                                </span>
                               )}
                             </div>
                           </div>
@@ -258,7 +255,7 @@ function SubscriptionsContent() {
                         <div className="flex items-center gap-3">
                           <span className={`text-xs px-2 py-1 rounded-full font-medium ${statusColors[subscription.status] || statusColors.expired}`}>
                             {subscription.status === 'active' ? 'Active' :
-                             subscription.status === 'past_due' ? 'Past Due' :
+                             subscription.status === 'past_due' ? 'Past due' :
                              subscription.status.charAt(0).toUpperCase() + subscription.status.slice(1)}
                           </span>
                         </div>
@@ -273,9 +270,9 @@ function SubscriptionsContent() {
                           <button
                             onClick={() => handleManageBilling(subscription.id)}
                             disabled={portalLoading}
-                            className="text-sm text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
+                            className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 text-sm text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
                           >
-                            {portalLoading ? 'Opening...' : 'Manage Billing'}
+                            {portalLoading ? 'Opening...' : 'Manage billing'}
                           </button>
                         )}
                       </div>
@@ -288,12 +285,12 @@ function SubscriptionsContent() {
             {/* Inactive subscriptions */}
             {inactiveSubscriptions.length > 0 && (
               <div>
-                <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+                <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-3">
                   Past ({inactiveSubscriptions.length})
                 </h2>
                 <div className="space-y-3">
                   {inactiveSubscriptions.map(({ subscription, tier, author }) => (
-                    <div key={subscription.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 opacity-60">
+                    <div key={subscription.id} className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 opacity-60">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                           <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-500 dark:text-gray-400 font-bold">

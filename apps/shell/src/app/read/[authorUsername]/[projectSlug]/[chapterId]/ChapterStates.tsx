@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { ReaderNav } from '@/components/ReaderNav'
+import { LoadError } from '@/components/LoadError'
+import { buttonPrimary, buttonSecondary } from '@/lib/ui'
 
 interface CrumbInfo {
   authorUsername: string
@@ -31,7 +33,8 @@ export function ChapterErrorState({
   authorDisplayName,
   projectName,
   basePath,
-}: CrumbInfo & { error: string; embargoUntil: string | null }) {
+  onRetry,
+}: CrumbInfo & { error: string; embargoUntil: string | null; onRetry: () => void }) {
   const isTierLocked = error === 'Chapter not yet available for your tier'
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -39,31 +42,33 @@ export function ChapterErrorState({
         { label: authorDisplayName || authorUsername, href: `/read/${authorUsername}` },
         { label: projectName || projectSlug, href: basePath }
       ]} />
-      <div className="flex items-center justify-center py-32">
-        <div className="text-center max-w-md">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+      <div className="max-w-md mx-auto px-4 py-24 text-center">
+        {error === 'Failed to load chapter' ? (
+          <LoadError message="Couldn't load this chapter. Check your connection and try again." onRetry={onRetry} className="mb-4" />
+        ) : (
+          <h1 className="font-display text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">
             {isTierLocked ? 'Chapter not available at your tier' : error}
           </h1>
+        )}
+        {isTierLocked ? (
+          <p className="text-gray-500 dark:text-gray-400 mb-4">
+            Subscribe or upgrade to read it now.
+          </p>
+        ) : null}
+        {embargoUntil && (
+          <p className="text-gray-500 dark:text-gray-400 mb-4">
+            Available on {new Date(embargoUntil).toLocaleDateString()}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-3">
           {isTierLocked ? (
-            <p className="text-gray-500 dark:text-gray-400 mb-4">
-              Subscribe or upgrade now to read instantly.
-            </p>
-          ) : null}
-          {embargoUntil && (
-            <p className="text-gray-500 dark:text-gray-400 mb-4">
-              Available on {new Date(embargoUntil).toLocaleDateString()}
-            </p>
-          )}
-          <div className="flex items-center justify-center gap-4">
-            {isTierLocked ? (
-              <Link href={`${basePath}#support`} className="text-blue-600 dark:text-blue-400 hover:underline">
-                Subscribe or Upgrade
-              </Link>
-            ) : null}
-            <Link href={basePath} className="text-blue-600 dark:text-blue-400 hover:underline">
-              Back to Table of Contents
+            <Link href={`${basePath}?tab=support`} className={buttonPrimary}>
+              Subscribe or upgrade
             </Link>
-          </div>
+          ) : null}
+          <Link href={basePath} className={buttonSecondary}>
+            Back to the chapter list
+          </Link>
         </div>
       </div>
     </div>

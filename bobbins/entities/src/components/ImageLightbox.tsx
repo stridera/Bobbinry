@@ -3,6 +3,7 @@
  * Grew out of the single-image lightbox that lived in CompactCardLayout.
  */
 
+import { CloseIcon, ChevronLeftIcon, ChevronRightIcon } from '@bobbinry/ui-components'
 import { useCallback, useEffect, useState } from 'react'
 import { imageAltText, type EntityImage } from '../images'
 import { ImageCredit } from './ImageCredit'
@@ -86,6 +87,7 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
               value={current.caption ?? ''}
               onChange={e => onImageChange(index, { caption: e.target.value })}
               placeholder="Add a caption…"
+              aria-label="Caption"
               className={`${detailInputClass} text-center text-sm`}
             />
             <input
@@ -93,6 +95,7 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
               value={current.alt ?? ''}
               onChange={e => onImageChange(index, { alt: e.target.value })}
               placeholder="Alt text (for screen readers)…"
+              aria-label="Alt text"
               className={`${detailInputClass} text-xs`}
             />
             <div className="flex gap-1.5">
@@ -101,6 +104,7 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
                 value={current.artist ?? ''}
                 onChange={e => onImageChange(index, { artist: e.target.value })}
                 placeholder="Illustrated by…"
+              aria-label="Artist"
                 className={`${detailInputClass} flex-1 text-xs`}
               />
               <input
@@ -108,6 +112,7 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
                 value={current.artistUrl ?? ''}
                 onChange={e => onImageChange(index, { artistUrl: e.target.value })}
                 placeholder="https://artist-link…"
+              aria-label="Artist link"
                 className={`${detailInputClass} flex-1 text-xs`}
               />
             </div>
@@ -117,14 +122,14 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
                   saveStatus === 'saved'
                     ? 'text-green-400'
                     : saveStatus === 'saving'
-                      ? 'text-amber-300'
+                      ? 'text-purple-300'
                       : 'text-gray-400'
                 }`}
                 aria-live="polite"
               >
-                {saveStatus === 'saved' && '✓ Saved'}
+                {saveStatus === 'saved' && 'Saved'}
                 {saveStatus === 'saving' && 'Saving…'}
-                {saveStatus === 'unsaved' && '• Saving in a moment…'}
+                {saveStatus === 'unsaved' && 'Saving in a moment…'}
                 {saveStatus === null && 'Changes save automatically'}
               </span>
               <button
@@ -155,7 +160,7 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
           aria-label="Close image viewer"
           className="absolute -top-3 -right-3 w-8 h-8 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-full shadow-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer text-lg"
         >
-          &times;
+          <CloseIcon />
         </button>
 
         {images.length > 1 && (
@@ -164,17 +169,17 @@ export function ImageLightbox({ images, startIndex, onClose, onImageChange }: Im
               type="button"
               onClick={prev}
               aria-label="Previous image"
-              className={`${navButtonClass} -left-14`}
+              className={`${navButtonClass} -left-14 max-sm:left-1`}
             >
-              ‹
+              <ChevronLeftIcon className="h-5 w-5" />
             </button>
             <button
               type="button"
               onClick={next}
               aria-label="Next image"
-              className={`${navButtonClass} -right-14`}
+              className={`${navButtonClass} -right-14 max-sm:right-1`}
             >
-              ›
+              <ChevronRightIcon className="h-5 w-5" />
             </button>
           </>
         )}

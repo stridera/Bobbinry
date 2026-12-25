@@ -137,7 +137,7 @@ export function ProjectBackup({ projectId }: ProjectBackupProps) {
           <button
             onClick={handleSyncNow}
             disabled={syncing}
-            className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 font-medium flex-shrink-0"
+            className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 font-medium flex-shrink-0"
           >
             {syncing ? 'Syncing…' : 'Sync now'}
           </button>
@@ -160,29 +160,29 @@ export function ProjectBackup({ projectId }: ProjectBackupProps) {
           <div className="mt-5 flex items-center gap-3">
             <button
               onClick={handleConnect}
-              className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
             >
               Connect Google Drive
             </button>
-            <Link href="/backups" className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline">
-              Manage backups →
+            <Link href="/backups" className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 max-sm:inline-flex max-sm:items-center text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline">
+              Manage backups
             </Link>
           </div>
         ) : (
           <>
             {project?.lastSyncError && (project.lastSyncStatus === 'failed' || project.lastSyncStatus === 'partial') && (
-              <p className={`mt-3 text-sm ${project.lastSyncStatus === 'partial' ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400'}`}>
+              <p className={`mt-3 text-sm ${project.lastSyncStatus === 'partial' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}`}>
                 {project.lastSyncError}
               </p>
             )}
 
             <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
               <div>
-                <dt className="text-gray-400 dark:text-gray-500">Drive account</dt>
+                <dt className="text-gray-500 dark:text-gray-400">Drive account</dt>
                 <dd className="mt-0.5 text-gray-700 dark:text-gray-300 truncate">{connection.driveEmail || '—'}</dd>
               </div>
               <div>
-                <dt className="text-gray-400 dark:text-gray-500">Last sync</dt>
+                <dt className="text-gray-500 dark:text-gray-400">Last sync</dt>
                 <dd className="mt-0.5 text-gray-700 dark:text-gray-300">
                   {project?.lastSyncedAt ? new Date(project.lastSyncedAt).toLocaleString() : 'Never'}
                 </dd>
@@ -195,7 +195,7 @@ export function ProjectBackup({ projectId }: ProjectBackupProps) {
                   href={folderUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                  className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 max-sm:inline-flex max-sm:items-center text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
                 >
                   Open in Google Drive ↗
                 </a>
@@ -203,16 +203,16 @@ export function ProjectBackup({ projectId }: ProjectBackupProps) {
               <button
                 onClick={handleToggle}
                 disabled={toggling}
-                className="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-50"
+                className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-50"
               >
                 {isBackedUp ? 'Disable backup' : 'Enable backup'}
               </button>
-              <Link href="/backups" className="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-                Manage all backups →
+              <Link href="/backups" className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 max-sm:inline-flex max-sm:items-center text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+                Manage all backups
               </Link>
             </div>
 
-            <p className="mt-4 text-xs text-gray-400 dark:text-gray-500">
+            <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
               One-way backup. Content flows from Bobbinry to Drive; edits made in Drive are overwritten.
             </p>
           </>

@@ -1,3 +1,4 @@
+import { CloseIcon, PlusIcon } from '@bobbinry/ui-components'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
 import { resolveEntityNames, type ResolvedEntity } from '../entity-names'
@@ -303,7 +304,7 @@ export default function GraphView({
           ctx!.stroke()
         }
 
-        ctx!.fillStyle = '#e5e7eb'
+        ctx!.fillStyle = document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#374151'
         ctx!.font = '11px sans-serif'
         ctx!.textAlign = 'center'
         ctx!.fillText(node.label, node.x, node.y + 22)
@@ -474,15 +475,16 @@ export default function GraphView({
     <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <div className="border-b border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-gray-800">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Relationship Graph</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-2xl font-semibold text-gray-900 dark:text-gray-100">Relationship graph</h1>
           <div className="flex items-center gap-2">
             <select
+              aria-label="Relationship type"
               value={filterType || ''}
               onChange={(e) => setFilterType(e.target.value || null)}
               className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
             >
-              <option value="">All Types</option>
+              <option value="">All types</option>
               {types.map(t => (
                 <option key={t} value={t}>{t}</option>
               ))}
@@ -498,9 +500,9 @@ export default function GraphView({
                   }
                 }))
               }}
-              className="px-4 py-1.5 bg-blue-600 dark:bg-blue-700 text-white rounded hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm"
+              className="px-4 py-1.5 bg-blue-600 dark:bg-blue-700 text-white rounded hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm inline-flex min-h-10 lg:min-h-0 items-center gap-1.5"
             >
-              + New
+              <PlusIcon /> New
             </button>
           </div>
         </div>
@@ -527,9 +529,9 @@ export default function GraphView({
                     }
                   }))
                 }}
-                className="px-4 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm"
+                className="px-4 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm inline-flex min-h-10 lg:min-h-0 items-center gap-1.5"
               >
-                + Create First Relationship
+                Create first relationship
               </button>
             </div>
           </div>
@@ -562,8 +564,9 @@ export default function GraphView({
                   clientY: (canvasRef.current?.getBoundingClientRect().top ?? 0) + (canvasRef.current?.clientHeight ?? 0) / 2,
                   deltaY: -200,
                 } as any)}
-                className="px-2 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                className="min-h-10 min-w-10 lg:min-h-0 lg:min-w-0 px-2 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                 title="Zoom in"
+                aria-label="Zoom in"
               >+</button>
               <button
                 onClick={() => handleWheel({
@@ -572,8 +575,9 @@ export default function GraphView({
                   clientY: (canvasRef.current?.getBoundingClientRect().top ?? 0) + (canvasRef.current?.clientHeight ?? 0) / 2,
                   deltaY: 200,
                 } as any)}
-                className="px-2 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                className="min-h-10 min-w-10 lg:min-h-0 lg:min-w-0 px-2 py-1 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                 title="Zoom out"
+                aria-label="Zoom out"
               >−</button>
               <button
                 onClick={resetView}
@@ -590,7 +594,7 @@ export default function GraphView({
               const incoming = relationships.filter(r => r.target_entity_id === node.id)
               const isPinned = pinnedRef.current.has(node.id)
               return (
-                <div className="absolute top-4 right-4 w-64 p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg text-sm">
+                <div className="absolute top-4 right-4 w-64 p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg text-sm max-w-[calc(100%-2rem)]">
                   <div className="flex items-start gap-2 mb-2">
                     <span
                       className="inline-block w-3 h-3 rounded-full mt-1 flex-shrink-0"
@@ -604,9 +608,10 @@ export default function GraphView({
                     </div>
                     <button
                       onClick={() => setSelectedNode(null)}
-                      className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 -mt-1"
+                      className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 -mt-1"
                       title="Close"
-                    >×</button>
+                      aria-label="Close"
+                    ><CloseIcon /></button>
                   </div>
                   <div className="text-xs text-gray-600 dark:text-gray-400 mb-3">
                     {outgoing.length} outgoing, {incoming.length} incoming
@@ -642,7 +647,7 @@ export default function GraphView({
             })()}
 
             {/* Hint */}
-            <div className="absolute bottom-3 left-4 text-[11px] text-gray-400 dark:text-gray-500 select-none pointer-events-none">
+            <div className="absolute bottom-3 left-4 max-sm:hidden text-[11px] text-gray-500 dark:text-gray-400 select-none pointer-events-none">
               Drag nodes to arrange · drag empty space to pan · scroll to zoom
             </div>
           </>

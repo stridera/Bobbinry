@@ -291,7 +291,7 @@ export function ProjectPickerPopover({ bobbin, onClose }: ProjectPickerModalProp
           </p>
           <button
             onClick={onClose}
-            className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 text-xl leading-none"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 text-xl leading-none"
           >
             &times;
           </button>

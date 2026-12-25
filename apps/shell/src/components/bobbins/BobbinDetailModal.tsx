@@ -18,7 +18,7 @@ export function BobbinDetailModal({ bobbin, onClose, actionSlot }: BobbinDetailM
           <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">{bobbin.name}</h2>
           <button
             onClick={onClose}
-            className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 text-2xl"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 text-2xl"
           >
             &times;
           </button>

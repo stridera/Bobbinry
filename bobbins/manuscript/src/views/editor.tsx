@@ -59,13 +59,13 @@ const HIGHLIGHT_CSS = `
   .entity-highlight {
     text-decoration: underline;
     text-decoration-style: dotted;
-    text-decoration-color: rgb(147, 130, 220);
+    text-decoration-color: var(--color-plum-500, #986ea5);
     text-underline-offset: 3px;
     cursor: pointer;
     border-radius: 2px;
   }
   .entity-highlight:hover {
-    background-color: rgba(147, 130, 220, 0.15);
+    background-color: color-mix(in srgb, var(--color-plum-500, #986ea5) 15%, transparent);
   }
   .search-match {
     background-color: rgba(250, 204, 21, 0.35);
@@ -160,7 +160,9 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
     immediatelyRender: false,
     editorProps: {
       attributes: {
-        class: 'prose prose-lg dark:prose-invert max-w-none min-h-[50vh] outline-none text-gray-900 dark:text-gray-100'
+        // The author's words are set in the story face; the ms-* display classes
+        // on the wrapper only change layout, so their choices still apply.
+        class: 'font-story prose prose-lg dark:prose-invert max-w-none min-h-[50vh] outline-none text-gray-900 dark:text-gray-100'
       }
     },
     onUpdate: ({ editor }) => {
@@ -372,7 +374,7 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <p className="text-sm text-gray-400 dark:text-gray-500 animate-pulse">Loading...</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 animate-pulse">Loading...</p>
       </div>
     )
   }
@@ -380,7 +382,7 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
   if (!entityId || entityType !== 'content') {
     return (
       <div className="h-full flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <p className="font-display text-xl text-gray-300 dark:text-gray-600 italic">
+        <p className="font-display text-xl text-gray-500 dark:text-gray-400">
           Select a scene to begin writing
         </p>
       </div>
@@ -406,7 +408,7 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
       <EntityHoverCard />
 
       {/* Toolbar - hidden in focus mode */}
-      <div className={`transition-all duration-200 overflow-hidden ${focusMode ? 'h-0 opacity-0' : ''}`}>
+      <div inert={focusMode} className={`transition-all duration-200 overflow-hidden ${focusMode ? 'h-0 opacity-0' : ''}`}>
         <EditorToolbar
           editor={editor}
           onFocusMode={() => {
@@ -432,7 +434,7 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
 
       {/* Writing surface */}
       <div className="flex-1 overflow-y-auto cursor-text" onClick={handleEditorClick}>
-        <div className={`max-w-2xl mx-auto px-8 pt-12 pb-[40vh] ${displaySettingsToClass(displayState.resolved)} ${displayState.showFormattingMarks ? 'ms-show-marks' : ''}`}>
+        <div className={`max-w-2xl mx-auto px-5 pt-8 sm:px-8 sm:pt-12 pb-[40vh] ${displaySettingsToClass(displayState.resolved)} ${displayState.showFormattingMarks ? 'ms-show-marks' : ''}`}>
           {/* Title - integrated into writing surface */}
           <input
             ref={titleInputRef}
@@ -452,7 +454,8 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
               }
             }}
             placeholder="Untitled"
-            className="w-full font-display text-3xl font-semibold bg-transparent border-none outline-none text-gray-800 dark:text-gray-100 placeholder:text-gray-300 dark:placeholder:text-gray-700 mb-2 leading-tight"
+            aria-label="Title"
+            className="w-full font-story text-3xl font-semibold bg-transparent border-none outline-none text-gray-800 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400 mb-2 leading-tight"
           />
 
           {/* stopPropagation: clicks inside these dropdowns (buttons, menu items,
@@ -494,10 +497,10 @@ export default function EditorView({ sdk, projectId, entityType, entityId, metad
       )}
 
       {/* Floating status - word count + save indicator */}
-      <div className={`absolute bottom-3 right-4 flex items-center gap-3 text-xs transition-opacity duration-300 ${focusMode ? 'opacity-20 hover:opacity-50' : 'opacity-60 hover:opacity-100'}`}>
+      <div className={`absolute bottom-2 right-3 flex items-center gap-3 rounded bg-gray-50/90 px-1.5 py-0.5 text-xs transition-opacity duration-300 dark:bg-gray-900/90 ${focusMode ? 'opacity-20 hover:opacity-50' : ''}`}>
         <SaveIndicator status={saveStatus} focusMode={false} />
         <span
-          className={countsForWords ? 'text-gray-400 dark:text-gray-500' : 'text-gray-300 dark:text-gray-600 italic'}
+          className={`text-gray-500 dark:text-gray-400 ${countsForWords ? '' : 'italic'}`}
           title={countsForWords ? undefined : 'Not in manuscript total'}
         >
           {wordCount.toLocaleString()} words

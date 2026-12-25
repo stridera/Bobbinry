@@ -401,7 +401,7 @@ function MonetizationContent() {
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-1">
-            <Link href="/settings" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">Settings</Link>
+            <Link href="/settings" className="max-sm:inline-flex max-sm:items-center max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">Settings</Link>
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             <span className="text-gray-900 dark:text-gray-100">Monetization</span>
           </div>
@@ -409,7 +409,7 @@ function MonetizationContent() {
         </div>
       </header>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fade-in">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {success && (
           <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
             <p className="text-sm text-green-700 dark:text-green-300">{success}</p>
@@ -422,20 +422,20 @@ function MonetizationContent() {
         )}
 
         {/* Stripe Connect */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Payment Setup</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+          <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Payment setup</h2>
           {paymentConfig?.stripeOnboardingComplete ? (
             <div>
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-3 h-3 rounded-full bg-green-500" />
                 <span className="text-sm text-gray-700 dark:text-gray-300">Stripe account connected</span>
-                <span className="text-xs text-gray-400 dark:text-gray-500">({paymentConfig.stripeAccountId})</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">({paymentConfig.stripeAccountId})</span>
               </div>
               <button
                 onClick={openStripeDashboard}
-                className="px-4 py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium text-sm"
+                className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium text-sm"
               >
-                Manage Stripe Account
+                Manage Stripe account
               </button>
             </div>
           ) : paymentConfig?.stripeAccountId ? (
@@ -449,7 +449,7 @@ function MonetizationContent() {
               </p>
               <button
                 onClick={connectStripe}
-                className="px-4 py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium text-sm"
+                className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium text-sm"
               >
                 Continue Stripe Setup
               </button>
@@ -461,23 +461,23 @@ function MonetizationContent() {
               </p>
               <button
                 onClick={connectStripe}
-                className="px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm"
+                className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2.5 bg-woad-600 text-white rounded-lg hover:bg-woad-700 transition-colors font-medium text-sm"
               >
-                Connect Stripe Account
+                Connect Stripe account
               </button>
             </div>
           )}
         </div>
 
         {/* Subscription Tiers */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Subscription Tiers</h2>
+            <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Subscription tiers</h2>
             <button
               onClick={() => setEditingTier({ ...emptyTier, tierLevel: tiers.length + 1 })}
-              className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
             >
-              + Add Tier
+              Add tier
             </button>
           </div>
 
@@ -500,7 +500,7 @@ function MonetizationContent() {
                       </span>
                       <span className="font-medium text-gray-900 dark:text-gray-100">{tier.name}</span>
                       {!tier.isActive && (
-                        <span className="text-xs text-red-500">inactive</span>
+                        <span className="text-xs text-red-600">inactive</span>
                       )}
                     </div>
                     <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -520,7 +520,7 @@ function MonetizationContent() {
                         <ul className="space-y-0.5">
                           {(tier.benefits as string[]).map((b, i) => (
                             <li key={i} className="flex items-start gap-1.5">
-                              <span className="text-gray-400 mt-0.5">•</span>
+                              <span className="text-gray-500 dark:text-gray-400 mt-0.5">•</span>
                               <span>{b}</span>
                             </li>
                           ))}
@@ -540,13 +540,13 @@ function MonetizationContent() {
                         earlyAccessDays: tier.earlyAccessDays,
                         tierLevel: tier.tierLevel
                       })}
-                      className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 text-sm text-blue-600 dark:text-blue-400 hover:underline"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => setDeletingTier(tier)}
-                      className="text-sm text-red-600 dark:text-red-400 hover:underline"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 text-sm text-red-600 dark:text-red-400 hover:underline"
                     >
                       Delete
                     </button>
@@ -566,22 +566,22 @@ function MonetizationContent() {
                 <div className="flex gap-3">
                   <div className="flex-1">
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Name</label>
-                    <input
+                    <input aria-label="Name"
                       type="text"
                       value={editingTier.name}
                       onChange={e => setEditingTier({ ...editingTier, name: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                       placeholder="e.g. Supporter"
                     />
                   </div>
                   <div className="w-16">
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Level</label>
-                    <input
+                    <input aria-label="Level"
                       type="number"
                       min="1"
                       value={editingTier.tierLevel}
                       onChange={e => setEditingTier({ ...editingTier, tierLevel: parseInt(e.target.value) || 1 })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm text-center"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm text-center"
                     />
                   </div>
                 </div>
@@ -591,7 +591,7 @@ function MonetizationContent() {
                     <button
                       type="button"
                       onClick={() => setEditingTier({ ...editingTier, earlyAccessDays: 0 })}
-                      className={`px-3 py-2.5 text-left transition-colors ${
+                      className={`max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-2.5 text-left transition-colors ${
                         editingTier.earlyAccessDays === 0
                           ? 'bg-gray-800 text-white dark:bg-gray-100 dark:text-gray-900'
                           : 'bg-white dark:bg-gray-900/50 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
@@ -600,8 +600,8 @@ function MonetizationContent() {
                       <span className="block text-sm font-medium">Same as public</span>
                       <span className={`block text-xs mt-0.5 ${
                         editingTier.earlyAccessDays === 0
-                          ? 'text-gray-300 dark:text-gray-500'
-                          : 'text-gray-400 dark:text-gray-500'
+                          ? 'text-gray-300 dark:text-gray-400'
+                          : 'text-gray-500 dark:text-gray-400'
                       }`}>Read when everyone else does</span>
                     </button>
                     <button
@@ -626,7 +626,7 @@ function MonetizationContent() {
                               value={editingTier.earlyAccessDays}
                               onChange={e => setEditingTier({ ...editingTier, earlyAccessDays: Math.max(1, parseInt(e.target.value) || 1) })}
                               onClick={e => e.stopPropagation()}
-                              className="w-8 bg-transparent text-center font-medium outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-8 bg-transparent text-center font-medium outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             />
                             days early
                           </span>
@@ -636,8 +636,8 @@ function MonetizationContent() {
                       </span>
                       <span className={`block text-xs mt-0.5 ${
                         editingTier.earlyAccessDays > 0 && editingTier.earlyAccessDays < 99999
-                          ? 'text-gray-300 dark:text-gray-500'
-                          : 'text-gray-400 dark:text-gray-500'
+                          ? 'text-gray-300 dark:text-gray-400'
+                          : 'text-gray-500 dark:text-gray-400'
                       }`}>Read before the public release</span>
                     </button>
                     <button
@@ -658,7 +658,7 @@ function MonetizationContent() {
                       <span className={`block text-xs mt-0.5 ${
                         editingTier.earlyAccessDays >= 99999
                           ? 'text-purple-200'
-                          : 'text-gray-400 dark:text-gray-500'
+                          : 'text-gray-500 dark:text-gray-400'
                       }`}>Read the moment it&apos;s ready</span>
                     </button>
                   </div>
@@ -666,35 +666,35 @@ function MonetizationContent() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Monthly Price ($)</label>
-                    <input
+                    <input aria-label="Monthly Price ($)"
                       type="number"
                       min="0"
                       step="0.01"
                       value={editingTier.priceMonthly}
                       onChange={e => setEditingTier({ ...editingTier, priceMonthly: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                       placeholder="5.00"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Yearly Price ($)</label>
-                    <input
+                    <input aria-label="Yearly Price ($)"
                       type="number"
                       min="0"
                       step="0.01"
                       value={editingTier.priceYearly}
                       onChange={e => setEditingTier({ ...editingTier, priceYearly: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                       placeholder="50.00"
                     />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Description</label>
-                  <textarea
+                  <textarea aria-label="Description"
                     value={editingTier.description}
                     onChange={e => setEditingTier({ ...editingTier, description: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm resize-none"
+                    className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm resize-none"
                     rows={2}
                     placeholder="What do subscribers at this tier get?"
                   />
@@ -706,7 +706,7 @@ function MonetizationContent() {
                     {editingTier.benefits?.map((b, i) => (
                       <div key={i} className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                         <span>- {b}</span>
-                        <button onClick={() => removeBenefit(i)} className="text-xs text-red-500 hover:underline">remove</button>
+                        <button onClick={() => removeBenefit(i)} className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 text-xs text-red-600 hover:underline">remove</button>
                       </div>
                     ))}
                   </div>
@@ -716,23 +716,23 @@ function MonetizationContent() {
                       value={benefitInput}
                       onChange={e => setBenefitInput(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addBenefit())}
-                      className="flex-1 px-3 py-1.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 flex-1 px-3 py-1.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                       placeholder="Add a benefit..."
                     />
-                    <button onClick={addBenefit} className="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm">Add</button>
+                    <button onClick={addBenefit} className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm">Add</button>
                   </div>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     onClick={() => setEditingTier(null)}
-                    className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+                    className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={saveTier}
                     disabled={saving || !editingTier.name}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
+                    className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
                   >
                     {saving ? 'Saving...' : 'Save Tier'}
                   </button>
@@ -743,14 +743,14 @@ function MonetizationContent() {
         </div>
 
         {/* Discount Codes */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Discount Codes</h2>
+            <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Discount codes</h2>
             <button
               onClick={() => setShowCodeForm(!showCodeForm)}
-              className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
             >
-              + Add Code
+              Add code
             </button>
           </div>
 
@@ -781,7 +781,7 @@ function MonetizationContent() {
                       </span>
                     )}
                   </div>
-                  <div className="text-gray-400 dark:text-gray-500 text-xs">
+                  <div className="text-gray-500 dark:text-gray-400 text-xs">
                     {code.currentUses}{code.maxUses ? `/${code.maxUses}` : ''} uses
                     {!code.isActive && ' (inactive)'}
                   </div>
@@ -796,20 +796,20 @@ function MonetizationContent() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Code</label>
-                    <input
+                    <input aria-label="Code"
                       type="text"
                       value={codeForm.code}
                       onChange={e => setCodeForm({ ...codeForm, code: e.target.value.toUpperCase() })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm font-mono"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm font-mono"
                       placeholder="WELCOME20"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Type</label>
-                    <select
+                    <select aria-label="Type"
                       value={codeForm.discountType}
                       onChange={e => setCodeForm({ ...codeForm, discountType: e.target.value as any })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                     >
                       <option value="percent">Percentage off</option>
                       <option value="fixed_amount">Fixed amount off</option>
@@ -820,10 +820,10 @@ function MonetizationContent() {
                 {authorProjects.length > 0 && (
                   <div>
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Project Scope</label>
-                    <select
+                    <select aria-label="Project Scope"
                       value={codeForm.projectId}
                       onChange={e => setCodeForm({ ...codeForm, projectId: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                     >
                       <option value="">All projects (author-wide)</option>
                       {authorProjects.map(p => (
@@ -842,35 +842,35 @@ function MonetizationContent() {
                       min="0"
                       value={codeForm.discountValue}
                       onChange={e => setCodeForm({ ...codeForm, discountValue: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Max Uses (blank = unlimited)</label>
-                    <input
+                    <input aria-label="Max Uses (blank = unlimited)"
                       type="number"
                       min="0"
                       value={codeForm.maxUses}
                       onChange={e => setCodeForm({ ...codeForm, maxUses: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Expires</label>
-                    <input
+                    <input aria-label="Expires"
                       type="date"
                       value={codeForm.expiresAt}
                       onChange={e => setCodeForm({ ...codeForm, expiresAt: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg text-sm"
                     />
                   </div>
                 </div>
                 <div className="flex justify-end gap-2">
-                  <button onClick={() => setShowCodeForm(false)} className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400">Cancel</button>
+                  <button onClick={() => setShowCodeForm(false)} className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 text-sm text-gray-600 dark:text-gray-400">Cancel</button>
                   <button
                     onClick={saveDiscountCode}
                     disabled={saving || !codeForm.code || !codeForm.discountValue}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
+                    className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50"
                   >
                     {saving ? 'Creating...' : 'Create Code'}
                   </button>
@@ -883,16 +883,18 @@ function MonetizationContent() {
         {/* Beta Readers & Access link */}
         <Link
           href="/settings/beta-readers"
-          className="block bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
+          className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
         >
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Beta Readers & Access Grants</h2>
+              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Beta readers and access grants</h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                 Grant specific users direct access to your projects — beta readers, ARC readers, comps, and gifts.
               </p>
             </div>
-            <span className="text-gray-400 dark:text-gray-500">&rarr;</span>
+            <svg className="w-4 h-4 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
           </div>
         </Link>
       </div>
@@ -920,7 +922,7 @@ function TierUnlocksSummary({
 }) {
   if (!unlocks || (unlocks.entityCount === 0 && unlocks.variantCount === 0)) {
     return (
-      <div className="mt-2 text-xs text-gray-400 dark:text-gray-500 italic">
+      <div className="mt-2 text-xs text-gray-500 dark:text-gray-400 italic">
         Nothing gated to this tier yet — gate individual entities at Level {tierLevel} from each project's Publishing view.
       </div>
     )
@@ -930,12 +932,12 @@ function TierUnlocksSummary({
   if (unlocks.variantCount > 0) bits.push(`${unlocks.variantCount} ${unlocks.variantCount === 1 ? 'variant' : 'variants'}`)
   return (
     <div className="mt-2 text-xs">
-      <div className="font-medium text-emerald-700 dark:text-emerald-400">
+      <div className="font-medium text-green-700 dark:text-green-400">
         Unlocks at this tier: +{bits.join(', +')}
       </div>
       {unlocks.sample.length > 0 && (
         <div className="mt-0.5 text-gray-500 dark:text-gray-400 truncate">
-          {unlocks.sample.slice(0, 3).join(' · ')}
+          {unlocks.sample.slice(0, 3).join(', ')}
           {unlocks.entityCount + unlocks.variantCount > unlocks.sample.length && ' …'}
         </div>
       )}

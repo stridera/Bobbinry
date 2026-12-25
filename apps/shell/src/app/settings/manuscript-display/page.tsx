@@ -1,13 +1,15 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { useSession } from 'next-auth/react'
 import { redirect } from 'next/navigation'
-import Link from 'next/link'
 import { apiFetch } from '@/lib/api'
 import { SiteNav } from '@/components/SiteNav'
 import { SkeletonPanel } from '@/components/LoadingState'
 import { HintTip } from '@/components/HintTip'
+import { Switch } from '@/components/Switch'
+import { BackToSettings } from '@/components/BackToSettings'
+import { buttonSecondary, errorBox, field } from '@/lib/ui'
 
 const HINTS = {
   paragraphSpacing:
@@ -57,25 +59,26 @@ const defaults: UserDisplaySettings = {
   showFormattingMarks: false,
 }
 
+// Short enough to fit a phone-width select; the hint beside each label explains.
 const PARAGRAPH_SPACING_LABEL: Record<ParagraphSpacing, string> = {
-  standard: 'Standard — extra space between paragraphs (HTML style)',
-  manuscript: 'Manuscript — no extra space between paragraphs',
+  standard: 'Standard, space between paragraphs',
+  manuscript: 'Manuscript, no space between',
 }
 const PARAGRAPH_INDENT_LABEL: Record<ParagraphIndent, string> = {
   none: 'No indent',
-  'first-line': 'First-line indent on every paragraph after the first',
+  'first-line': 'Indent after the first paragraph',
   every: 'Indent every paragraph',
 }
 const SCENE_BREAK_LABEL: Record<SceneBreakStyle, string> = {
-  asterism: 'Asterism — * * *',
+  asterism: 'Asterism (* * *)',
   rule: 'Horizontal rule',
   'blank-line': 'Blank line',
 }
 
 const CHAPTER_NUMBERING_LABEL: Record<ChapterNumbering, string> = {
-  off: 'Off — show chapter titles as written',
-  continuous: 'Continuous — Chapter 1, 2, 3… across the whole project',
-  'per-book': 'Restart in each book — numbering restarts inside every top-level folder',
+  off: 'Off, titles as written',
+  continuous: 'Continuous across the project',
+  'per-book': 'Restart in each top-level folder',
 }
 
 function Toggle({
@@ -91,32 +94,63 @@ function Toggle({
   description?: string
   hint?: string
 }) {
+  const id = useId()
   return (
-    <div className="flex items-center justify-between py-3">
-      <div className="flex-1 min-w-0 pr-4">
-        <p className="text-sm font-medium text-gray-900 dark:text-gray-100 inline-flex items-center">
-          {label}
+    <div className="flex items-center justify-between gap-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="inline-flex items-center text-sm font-medium text-gray-900 dark:text-gray-100">
+          <span id={`${id}-label`}>{label}</span>
           {hint && <HintTip>{hint}</HintTip>}
         </p>
         {description && (
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{description}</p>
+          <p id={`${id}-description`} className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{description}</p>
         )}
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={enabled}
-        onClick={onToggle}
-        className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${
-          enabled ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
-        }`}
+      <Switch
+        checked={enabled}
+        onChange={onToggle}
+        labelledBy={`${id}-label`}
+        describedBy={description ? `${id}-description` : undefined}
+      />
+    </div>
+  )
+}
+
+function SelectField<T extends string>({
+  label,
+  hint,
+  value,
+  options,
+  labels,
+  onChange,
+  disabled,
+}: {
+  label: string
+  hint: string
+  value: T
+  options: readonly T[]
+  labels: Record<T, string>
+  onChange: (value: T) => void
+  disabled: boolean
+}) {
+  const id = useId()
+  return (
+    <div>
+      <div className="mb-1 flex items-center">
+        <label htmlFor={id} className="text-sm font-medium text-gray-900 dark:text-gray-100">{label}</label>
+        <HintTip>{hint}</HintTip>
+      </div>
+      <select
+        id={id}
+        className={`${field} w-full min-w-0 cursor-pointer`}
+        value={value}
+        onChange={e => onChange(e.target.value as T)}
+        disabled={disabled}
       >
-        <span
-          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-            enabled ? 'translate-x-5' : 'translate-x-0'
-          }`}
-        />
-      </button>
+        {options.map(v => (
+          <option key={v} value={v}>{labels[v]}</option>
+        ))}
+      </select>
     </div>
   )
 }
@@ -129,6 +163,7 @@ export default function ManuscriptDisplaySettingsPage() {
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   useEffect(() => {
     if (status === 'unauthenticated') redirect('/login')
@@ -139,12 +174,12 @@ export default function ManuscriptDisplaySettingsPage() {
     setLoading(true)
     try {
       const res = await apiFetch('/api/users/me/manuscript-display-settings', apiToken)
-      if (res.ok) {
-        const data = await res.json()
-        setSettings({ ...defaults, ...data.settings })
-      }
+      if (!res.ok) throw new Error(`Settings failed (${res.status})`)
+      const data = await res.json()
+      setSettings({ ...defaults, ...data.settings })
+      setLoadFailed(false)
     } catch {
-      setError('Failed to load settings')
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -169,13 +204,15 @@ export default function ManuscriptDisplaySettingsPage() {
         body: JSON.stringify(patch),
       })
       if (!res.ok) {
-        setError('Failed to save')
+        setSettings(settings)
+        setError('Your change was not saved. Try again.')
         return
       }
       setSuccess('Saved')
       setTimeout(() => setSuccess(null), 1500)
     } catch {
-      setError('Failed to save')
+      setSettings(settings)
+      setError('Your change was not saved. Check your connection and try again.')
     } finally {
       setSaving(false)
     }
@@ -196,17 +233,12 @@ export default function ManuscriptDisplaySettingsPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <SiteNav />
       <div className="max-w-3xl mx-auto px-4 py-10">
-        <div className="mb-6">
-          <Link
-            href="/settings"
-            className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-          >
-            &larr; Settings
-          </Link>
+        <div className="mb-2">
+          <BackToSettings />
         </div>
 
-        <h1 className="font-display text-3xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
-          Manuscript Display
+        <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+          Manuscript display
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
           Your defaults for how prose is rendered while you write and on your public reader page.
@@ -214,80 +246,60 @@ export default function ManuscriptDisplaySettingsPage() {
         </p>
 
         {error && (
-          <div className="mb-4 px-4 py-2 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">{error}</div>
+          <div role="alert" className="mb-4 px-4 py-2 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">{error}</div>
         )}
         {success && (
-          <div className="mb-4 px-4 py-2 rounded bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-sm">{success}</div>
+          <div role="status" className="mb-4 px-4 py-2 rounded bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-sm">{success}</div>
         )}
 
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 space-y-5">
-          <div>
-            <label className="inline-flex items-center text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-              Paragraph spacing
-              <HintTip>{HINTS.paragraphSpacing}</HintTip>
-            </label>
-            <select
-              className="w-full bg-transparent border border-gray-200 dark:border-gray-700 rounded px-2 py-1.5 text-sm"
-              value={settings.paragraphSpacing}
-              onChange={e => save({ paragraphSpacing: e.target.value as ParagraphSpacing })}
-              disabled={saving}
-            >
-              {PARAGRAPH_SPACING_VALUES.map(v => (
-                <option key={v} value={v}>{PARAGRAPH_SPACING_LABEL[v]}</option>
-              ))}
-            </select>
+        {loadFailed ? (
+          <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+            <p>Your display settings didn&apos;t load. Nothing was changed.</p>
+            <button type="button" onClick={() => void load()} className={buttonSecondary}>
+              Try again
+            </button>
           </div>
+        ) : (
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-6 space-y-5">
+          <SelectField
+            label="Paragraph spacing"
+            hint={HINTS.paragraphSpacing}
+            value={settings.paragraphSpacing}
+            options={PARAGRAPH_SPACING_VALUES}
+            labels={PARAGRAPH_SPACING_LABEL}
+            onChange={paragraphSpacing => save({ paragraphSpacing })}
+            disabled={saving}
+          />
 
-          <div>
-            <label className="inline-flex items-center text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-              Paragraph indent
-              <HintTip>{HINTS.paragraphIndent}</HintTip>
-            </label>
-            <select
-              className="w-full bg-transparent border border-gray-200 dark:border-gray-700 rounded px-2 py-1.5 text-sm"
-              value={settings.paragraphIndent}
-              onChange={e => save({ paragraphIndent: e.target.value as ParagraphIndent })}
-              disabled={saving}
-            >
-              {PARAGRAPH_INDENT_VALUES.map(v => (
-                <option key={v} value={v}>{PARAGRAPH_INDENT_LABEL[v]}</option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Paragraph indent"
+            hint={HINTS.paragraphIndent}
+            value={settings.paragraphIndent}
+            options={PARAGRAPH_INDENT_VALUES}
+            labels={PARAGRAPH_INDENT_LABEL}
+            onChange={paragraphIndent => save({ paragraphIndent })}
+            disabled={saving}
+          />
 
-          <div>
-            <label className="inline-flex items-center text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-              Scene break style
-              <HintTip>{HINTS.sceneBreakStyle}</HintTip>
-            </label>
-            <select
-              className="w-full bg-transparent border border-gray-200 dark:border-gray-700 rounded px-2 py-1.5 text-sm"
-              value={settings.sceneBreakStyle}
-              onChange={e => save({ sceneBreakStyle: e.target.value as SceneBreakStyle })}
-              disabled={saving}
-            >
-              {SCENE_BREAK_VALUES.map(v => (
-                <option key={v} value={v}>{SCENE_BREAK_LABEL[v]}</option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Scene break style"
+            hint={HINTS.sceneBreakStyle}
+            value={settings.sceneBreakStyle}
+            options={SCENE_BREAK_VALUES}
+            labels={SCENE_BREAK_LABEL}
+            onChange={sceneBreakStyle => save({ sceneBreakStyle })}
+            disabled={saving}
+          />
 
-          <div>
-            <label className="inline-flex items-center text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-              Chapter numbering
-              <HintTip>{HINTS.chapterNumbering}</HintTip>
-            </label>
-            <select
-              className="w-full bg-transparent border border-gray-200 dark:border-gray-700 rounded px-2 py-1.5 text-sm"
-              value={settings.chapterNumbering}
-              onChange={e => save({ chapterNumbering: e.target.value as ChapterNumbering })}
-              disabled={saving}
-            >
-              {CHAPTER_NUMBERING_VALUES.map(v => (
-                <option key={v} value={v}>{CHAPTER_NUMBERING_LABEL[v]}</option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Chapter numbering"
+            hint={HINTS.chapterNumbering}
+            value={settings.chapterNumbering}
+            options={CHAPTER_NUMBERING_VALUES}
+            labels={CHAPTER_NUMBERING_LABEL}
+            onChange={chapterNumbering => save({ chapterNumbering })}
+            disabled={saving}
+          />
 
           <div className="divide-y divide-gray-100 dark:divide-gray-700">
             <Toggle
@@ -314,7 +326,7 @@ export default function ManuscriptDisplaySettingsPage() {
           </div>
 
           <div className="pt-4 border-t border-gray-100 dark:border-gray-700">
-            <div className="flex items-baseline gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-2">
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Quick styles</span>
               <HintTip>
                 One-click sets every field above to a known style. The individual selects still override afterwards.
@@ -331,17 +343,18 @@ export default function ManuscriptDisplaySettingsPage() {
                     onClick={() => save(preset.values as Partial<UserDisplaySettings>)}
                     disabled={saving}
                     title={preset.description}
-                    className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 dark:hover:border-blue-700 text-gray-800 dark:text-gray-100 text-sm font-medium transition-colors disabled:opacity-50 cursor-pointer"
+                    className={buttonSecondary}
                   >
                     {preset.name}
                   </button>
                 ))}
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 leading-snug">
+            <p className="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-3 leading-snug">
               Hover a preset to see what it sets.
             </p>
           </div>
         </div>
+        )}
       </div>
     </div>
   )

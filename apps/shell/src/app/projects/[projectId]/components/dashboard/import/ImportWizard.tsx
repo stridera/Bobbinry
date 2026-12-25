@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ModalFrame } from '@bobbinry/ui-components'
 import { useSession } from 'next-auth/react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
 import { apiFetch } from '@/lib/api'
@@ -418,8 +419,13 @@ export function ImportWizard({ projectId, sdk, onClose, onComplete }: ImportWiza
     [editedSegments]
   )
 
+  // Escape or a stray click must not throw away chapters being reviewed.
+  const dismiss = () => {
+    if (phase.kind === 'pick' || phase.kind === 'done') onClose()
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 dark:bg-black/70">
+    <ModalFrame onClose={dismiss} ariaLabel="Import manuscript">
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 w-full max-w-3xl max-h-[90vh] flex flex-col">
 
         {/* Header */}
@@ -435,7 +441,7 @@ export function ImportWizard({ projectId, sdk, onClose, onComplete }: ImportWiza
               )}
               {phase.kind === 'uploading' && 'Uploading source file…'}
               {phase.kind === 'parsing' && 'Splitting into chapters…'}
-              {phase.kind === 'preview' && `${editedSegments.length} chapters detected · ${totalWords.toLocaleString()} words`}
+              {phase.kind === 'preview' && `${editedSegments.length} chapters detected, ${totalWords.toLocaleString()} words`}
               {phase.kind === 'committing' && 'Saving chapters…'}
               {phase.kind === 'done' && `Imported ${phase.createdCount} chapter${phase.createdCount === 1 ? '' : 's'}`}
               {phase.kind === 'error' && 'Something went wrong'}
@@ -444,7 +450,7 @@ export function ImportWizard({ projectId, sdk, onClose, onComplete }: ImportWiza
           <button
             onClick={onClose}
             disabled={phase.kind === 'uploading' || phase.kind === 'parsing' || phase.kind === 'committing'}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             aria-label="Close"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -566,7 +572,7 @@ export function ImportWizard({ projectId, sdk, onClose, onComplete }: ImportWiza
           </div>
         )}
       </div>
-    </div>
+    </ModalFrame>
   )
 }
 
@@ -583,7 +589,7 @@ function PickStep({
 }) {
   return (
     <div className="text-center py-10">
-      <svg className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
       </svg>
       <h3 className="text-base font-medium text-gray-900 dark:text-gray-100 mb-1">
@@ -599,25 +605,25 @@ function PickStep({
         <code className="font-mono text-xs">.pdf</code>. HTML lands later.
       </p>
 
-      <label className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg font-medium text-sm transition-colors cursor-pointer">
+      <label className="relative inline-flex items-center gap-2 px-4 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 has-[:focus-visible]:ring-offset-2 dark:has-[:focus-visible]:ring-offset-gray-800 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg font-medium text-sm transition-colors cursor-pointer">
         Choose file…
         <input
           type="file"
           accept={ACCEPT_ATTR}
-          className="hidden"
+          className="sr-only"
           onChange={(e) => {
             const file = e.target.files?.[0]
             if (file) onPickFile(file)
           }}
         />
       </label>
-      <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">
-        Up to 25 MB on the free tier · 50 MB for supporters
+      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+        Up to 25 MB on the free tier, 50 MB for supporters
       </p>
 
       {sources.length > 0 && (
         <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-3">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-3">
             Or import from
           </p>
           <div className="flex flex-wrap justify-center gap-2">
@@ -848,7 +854,7 @@ function PreviewStep({
                 <button
                   onClick={() => onMove(s.tempId, -1)}
                   disabled={idx === 0}
-                  className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer p-0.5"
+                  className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer p-0.5"
                   aria-label="Move up"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -858,7 +864,7 @@ function PreviewStep({
                 <button
                   onClick={() => onMove(s.tempId, 1)}
                   disabled={idx === segments.length - 1}
-                  className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer p-0.5"
+                  className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer p-0.5"
                   aria-label="Move down"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -885,14 +891,14 @@ function PreviewStep({
                 <button
                   onClick={() => onMergeNext(s.tempId)}
                   disabled={idx === segments.length - 1}
-                  className="text-xs text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer px-2 py-1"
+                  className="text-xs text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer px-2 py-1"
                   title="Merge with next chapter"
                 >
                   Merge ↓
                 </button>
                 <button
                   onClick={() => onDiscard(s.tempId)}
-                  className="text-xs text-gray-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer px-2 py-1"
+                  className="text-xs text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer px-2 py-1"
                   title="Discard this chapter"
                 >
                   Discard
@@ -925,7 +931,7 @@ function DoneStep({ count }: { count: number }) {
 function ErrorStep({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="text-center py-10">
-      <svg className="w-10 h-10 mx-auto text-red-500 dark:text-red-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-10 h-10 mx-auto text-red-600 dark:text-red-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
       </svg>
       <h3 className="text-base font-medium text-gray-900 dark:text-gray-100 mb-1">

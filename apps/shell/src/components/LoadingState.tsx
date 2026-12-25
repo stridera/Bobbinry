@@ -115,50 +115,13 @@ export function PageLoadingState({ layout = 'list' }: { layout?: 'grid' | 'list'
 export function DashboardLoadingState() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      {/* Header skeleton */}
-      <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between animate-pulse">
-            <div>
-              <div className="h-8 bg-gray-100 dark:bg-gray-700 rounded w-32 mb-2" />
-              <div className="h-4 bg-gray-100 dark:bg-gray-700 rounded w-48" />
-            </div>
-            <div className="flex gap-4">
-              <div className="h-10 bg-gray-100 dark:bg-gray-700 rounded w-28" />
-              <div className="h-10 bg-gray-100 dark:bg-gray-700 rounded-full w-10" />
-            </div>
-          </div>
-
-          {/* Stats skeleton */}
-          <div className="mt-6 grid grid-cols-3 gap-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-gray-50 dark:bg-gray-700/30 rounded-lg p-4 animate-pulse">
-                <div className="h-8 bg-gray-100 dark:bg-gray-600 rounded w-12 mb-2" />
-                <div className="h-4 bg-gray-100 dark:bg-gray-600 rounded w-24" />
-              </div>
-            ))}
-          </div>
-
-          {/* Search skeleton */}
-          <div className="mt-6 h-10 bg-gray-100 dark:bg-gray-700 rounded-lg animate-pulse" />
-        </div>
-      </header>
-
-      {/* Content skeleton */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 animate-pulse">
-              <div className="h-6 bg-gray-100 dark:bg-gray-700 rounded w-1/4 mb-4" />
-              <div className="space-y-3">
-                <SkeletonCard />
-                <SkeletonCard />
-              </div>
-            </div>
-          </div>
-          <div className="lg:col-span-1">
-            <SkeletonPanel />
-          </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 animate-pulse">
+        <div className="h-8 w-64 max-w-full rounded bg-gray-200 dark:bg-gray-800" />
+        <div className="h-40 rounded-lg bg-gray-200 dark:bg-gray-800" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="aspect-[2/3] rounded-md bg-gray-200 dark:bg-gray-800" />
+          ))}
         </div>
       </div>
     </div>

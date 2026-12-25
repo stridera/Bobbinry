@@ -1,6 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
-import { paletteClasses, isPaletteToken } from '@bobbinry/ui-components'
+import {
+  paletteClasses,
+  isPaletteToken,
+  Menu,
+  MenuItem,
+  FolderIcon,
+  DocumentIcon,
+  MoreIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+} from '@bobbinry/ui-components'
 import {
   resolveChapterColor,
   resolveFeaturedCharacters,
@@ -19,6 +29,8 @@ interface OutlineViewProps {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500'
+
 /**
  * Outline View for Manuscript bobbin
  * Displays container hierarchy with drag-to-reorder and inline synopsis editing
@@ -33,6 +45,11 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
   const dragCounter = useRef(0)
+
+  // The row menu (Move up / Move down), and what it last did for screen readers.
+  const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+  const listRef = useRef<HTMLDivElement>(null)
 
   // Synopsis editing state
   // editingId can be a child item id OR 'header' for the container synopsis
@@ -319,24 +336,13 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
     }
   }, [])
 
-  const handleDrop = useCallback(async (e: React.DragEvent, dropIndex: number) => {
-    e.preventDefault()
-    e.stopPropagation()
-    dragCounter.current = 0
-
-    if (draggedIndex === null || draggedIndex === dropIndex) {
-      setDraggedIndex(null)
-      setDragOverIndex(null)
-      return
-    }
-
+  // One save path for a drag and for Move up / Move down.
+  const reorder = useCallback(async (fromIndex: number, dropIndex: number) => {
     // Reorder locally first (optimistic)
     const updated = [...children]
-    const [moved] = updated.splice(draggedIndex, 1)
+    const [moved] = updated.splice(fromIndex, 1)
     updated.splice(dropIndex, 0, moved)
     setChildren(updated)
-    setDraggedIndex(null)
-    setDragOverIndex(null)
 
     // Persist new order values to the backend
     try {
@@ -354,7 +360,33 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
       // Reload to get server state on error
       isRoot ? loadRootData() : loadContainerData()
     }
-  }, [draggedIndex, children, sdk])
+  }, [children, sdk])
+
+  function moveByStep(id: string, step: -1 | 1) {
+    const index = children.findIndex(c => c.id === id)
+    if (index < 0 || !children[index + step]) return
+    void reorder(index, index + step)
+    setAnnouncement(`Moved ${children[index].title} ${step < 0 ? 'up' : 'down'}`)
+    requestAnimationFrame(() => {
+      listRef.current?.querySelector<HTMLElement>(`[data-open="${id}"]`)?.focus()
+    })
+  }
+
+  const handleDrop = useCallback(async (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounter.current = 0
+
+    if (draggedIndex === null || draggedIndex === dropIndex) {
+      setDraggedIndex(null)
+      setDragOverIndex(null)
+      return
+    }
+
+    setDraggedIndex(null)
+    setDragOverIndex(null)
+    await reorder(draggedIndex, dropIndex)
+  }, [draggedIndex, reorder])
 
   const handleDragEnd = useCallback(() => {
     dragCounter.current = 0
@@ -394,11 +426,13 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
   return (
     <div className="h-full flex flex-col bg-white dark:bg-gray-900">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-start gap-3">
-          <span className="text-2xl mt-0.5">{container.icon || '📁'}</span>
+          <span className="text-2xl mt-0.5 text-gray-500 dark:text-gray-400">
+            {isRoot ? <DocumentIcon className="h-6 w-6" /> : container.icon && container.icon !== '📁' ? container.icon : <FolderIcon className="h-6 w-6" />}
+          </span>
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            <h1 className="font-story text-2xl font-semibold break-words text-gray-900 dark:text-gray-100">
               {container.title}
             </h1>
 
@@ -415,57 +449,53 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                     placeholder="Write a synopsis for this section..."
                     maxLength={300}
                     rows={2}
-                    className="w-full text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                    className="w-full text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 placeholder:text-gray-500 dark:placeholder:text-gray-400"
                   />
                   <div className="flex items-center justify-between mt-0.5">
-                    <span className="text-[10px] text-gray-400">
+                    <span className="text-[10px] text-gray-500 dark:text-gray-400">
                       {editText.length}/300 · Enter to save · Esc to cancel
                     </span>
                     {saving === 'header' && (
-                      <span className="text-[10px] text-blue-500">Saving...</span>
+                      <span className="text-[10px] text-blue-600">Saving...</span>
                     )}
                   </div>
                 </div>
               ) : (
-                <p
+                <button
+                  type="button"
                   onClick={(e) => startEditingSynopsis('header', container.synopsis || '', e)}
-                  className="text-sm cursor-text group/syn"
+                  className={`min-h-10 lg:min-h-0 rounded text-left text-sm cursor-text text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${focusRing}`}
                 >
                   {container.synopsis ? (
-                    <span className="text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-                      {container.synopsis}
-                      <span className="inline-block ml-1.5 text-gray-300 dark:text-gray-600 opacity-0 group-hover/syn:opacity-100 transition-opacity align-middle">
-                        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M8.5 1.5L10.5 3.5L4 10H2V8L8.5 1.5Z" />
-                        </svg>
-                      </span>
-                    </span>
+                    <>
+                      <span className="font-story">{container.synopsis}</span>
+                      <span className="sr-only">. Edit synopsis</span>
+                    </>
                   ) : (
-                    <span className="text-gray-300 dark:text-gray-600 italic hover:text-gray-400 dark:hover:text-gray-500 transition-colors">
-                      Add synopsis...
-                    </span>
+                    <span className="italic">Add synopsis</span>
                   )}
-                </p>
+                </button>
               )}
             </div>}
 
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {children.length} {children.length === 1 ? 'item' : 'items'}
-              {children.length > 1 && ' · drag to reorder'}
+              {children.length > 1 && <span className="max-lg:hidden"> · drag to reorder</span>}
             </p>
           </div>
         </div>
       </div>
 
       {/* Content List */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-6">
+        <div role="status" className="sr-only">{announcement}</div>
         {children.length === 0 ? (
           <div className="text-center py-12 text-gray-500 dark:text-gray-400">
             <p>{isRoot ? 'No items in the manuscript yet.' : 'This folder is empty.'}</p>
             <p className="text-sm mt-2">Use the navigation panel to add items.</p>
           </div>
         ) : (
-          <div className="space-y-1">
+          <div ref={listRef} className="space-y-1">
             {children.map((item, index) => {
               const wordCount = getWordCount(item)
               const isDragged = draggedIndex === index
@@ -489,7 +519,7 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                   onDragEnd={handleDragEnd}
                   onClick={() => handleItemClick(item)}
                   className={`
-                    group p-4 border border-t-2 rounded-lg transition-all select-none
+                    group p-3 sm:p-4 border border-t-2 rounded-lg transition-all select-none
                     ${isEditingThis
                       ? 'border-blue-300 dark:border-blue-600 bg-blue-50/30 dark:bg-blue-900/10 cursor-default'
                       : isDragged
@@ -500,10 +530,11 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                     }
                   `}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-2 sm:gap-3">
                     {/* Drag handle */}
                     <span
-                      className="text-gray-300 dark:text-gray-600 cursor-grab active:cursor-grabbing shrink-0 mt-1"
+                      aria-hidden
+                      className="text-gray-400 dark:text-gray-500 cursor-grab active:cursor-grabbing shrink-0 mt-1 max-lg:hidden"
                       title="Drag to reorder"
                     >
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -515,15 +546,26 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                         <circle cx="11" cy="13" r="1.5" />
                       </svg>
                     </span>
-                    <span className={`text-xl shrink-0 mt-0.5 ${colorClasses?.iconText ?? ''}`}>
-                      {item._type === 'container'
-                        ? (item.icon || '📁')
-                        : '📝'}
+                    <span className={`text-xl shrink-0 mt-0.5 ${colorClasses?.iconText ?? 'text-gray-500 dark:text-gray-400'}`}>
+                      {item._type === 'content'
+                        ? <DocumentIcon className="h-5 w-5" />
+                        : item.icon && item.icon !== '📁' ? item.icon : <FolderIcon className="h-5 w-5" />}
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate flex-1">
-                          {item.title}
+                        <h3 className="min-w-0 flex-1">
+                          {/* Clicks bubble to the card, which opens the item. */}
+                          <button
+                            type="button"
+                            data-open={item.id}
+                            className={`block min-h-10 w-full truncate rounded text-left font-story font-medium text-gray-900 dark:text-gray-100 cursor-pointer lg:min-h-0 ${focusRing}`}
+                          >
+                            {item.title}
+                            {colorClasses && <span className="sr-only">. {[
+                              isPaletteToken(item.manual_color) && `Color: ${paletteClasses(item.manual_color)?.label}`,
+                              charactersById.get(item.pov_character_id)?.name && `Point of view: ${charactersById.get(item.pov_character_id)?.name}`,
+                            ].filter(Boolean).join('. ')}</span>}
+                          </button>
                         </h3>
                         {featured.length > 0 && <OutlineFeaturedChips characters={featured} />}
                       </div>
@@ -540,37 +582,34 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                             placeholder="Write a short synopsis..."
                             maxLength={300}
                             rows={2}
-                            className="w-full text-xs text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                            className="w-full text-xs text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded px-2 py-1.5 resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 placeholder:text-gray-500 dark:placeholder:text-gray-400"
                           />
                           <div className="flex items-center justify-between mt-0.5">
-                            <span className="text-[10px] text-gray-400">
+                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
                               {editText.length}/300 · Enter to save
                             </span>
                             {saving === item.id && (
-                              <span className="text-[10px] text-blue-500">Saving...</span>
+                              <span className="text-[10px] text-blue-600">Saving...</span>
                             )}
                           </div>
                         </div>
                       ) : (
-                        <div
+                        <button
+                          type="button"
                           onClick={(e) => startEditingSynopsis(item.id, item.synopsis || '', e)}
-                          className="mt-0.5 cursor-text group/syn"
+                          className={`mt-0.5 block max-w-full min-h-10 lg:min-h-0 rounded text-left text-xs cursor-text text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${focusRing} ${
+                            item.synopsis ? '' : 'italic lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 pointer-coarse:opacity-100'
+                          }`}
                         >
                           {item.synopsis ? (
-                            <p className="text-xs text-gray-400 dark:text-gray-500 truncate hover:text-gray-500 dark:hover:text-gray-400 transition-colors">
-                              {item.synopsis}
-                              <span className="inline-block ml-1 text-gray-300 dark:text-gray-600 opacity-0 group-hover/syn:opacity-100 transition-opacity align-middle">
-                                <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M8.5 1.5L10.5 3.5L4 10H2V8L8.5 1.5Z" />
-                                </svg>
-                              </span>
-                            </p>
+                            <>
+                              <span className="block truncate font-story">{item.synopsis}</span>
+                              <span className="sr-only">Edit synopsis</span>
+                            </>
                           ) : (
-                            <p className="text-xs text-gray-300 dark:text-gray-600 italic opacity-0 group-hover:opacity-100 transition-opacity hover:text-gray-400 dark:hover:text-gray-500">
-                              Add synopsis...
-                            </p>
+                            'Add synopsis'
                           )}
-                        </div>
+                        </button>
                       )}
 
                       <div className="flex gap-3 mt-0.5 text-xs text-gray-500 dark:text-gray-400">
@@ -585,7 +624,21 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
                         )}
                       </div>
                     </div>
-                    <span className="text-gray-400 dark:text-gray-500 shrink-0 mt-1">›</span>
+                    <button
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={menu?.id === item.id}
+                      aria-label={`Actions for ${item.title}`}
+                      title="Actions"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        const box = e.currentTarget.getBoundingClientRect()
+                        setMenu(open => open?.id === item.id ? null : { x: box.left, y: box.bottom + 2, id: item.id })
+                      }}
+                      className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-gray-500 hover:bg-gray-200 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100 lg:h-7 lg:w-7 ${focusRing}`}
+                    >
+                      <MoreIcon />
+                    </button>
                   </div>
                 </div>
               )
@@ -593,6 +646,19 @@ export default function OutlineView({ projectId, sdk, entityId }: OutlineViewPro
           </div>
         )}
       </div>
+      {menu && (() => {
+        const index = children.findIndex(c => c.id === menu.id)
+        return (
+          <Menu at={menu} label={`Actions for ${children[index]?.title ?? 'item'}`} onClose={() => setMenu(null)}>
+            <MenuItem disabled={index <= 0} onSelect={() => moveByStep(menu.id, -1)}>
+              <ArrowUpIcon /> Move up
+            </MenuItem>
+            <MenuItem disabled={index >= children.length - 1} onSelect={() => moveByStep(menu.id, 1)}>
+              <ArrowDownIcon /> Move down
+            </MenuItem>
+          </Menu>
+        )
+      })()}
     </div>
   )
 }
@@ -602,7 +668,7 @@ function OutlineFeaturedChips({ characters }: { characters: CharacterColorRef[] 
   const visible = characters.slice(0, MAX)
   const overflow = characters.length - visible.length
   return (
-    <span className="shrink-0 flex items-center gap-0.5" aria-label="Featured characters">
+    <span role="img" className="shrink-0 flex items-center gap-0.5" aria-label={`Featured: ${characters.map(c => c.name ?? 'Unnamed').join(', ')}`}>
       {visible.map(char => {
         const cls = paletteClasses(char.color)
         const bg = cls?.chipBg ?? 'bg-gray-300 dark:bg-gray-600'

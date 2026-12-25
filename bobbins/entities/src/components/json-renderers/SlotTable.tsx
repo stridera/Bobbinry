@@ -11,6 +11,7 @@
  * middle would silently shift every later slot at this era only.
  */
 
+import { CloseIcon } from '@bobbinry/ui-components'
 import { useEffect, useRef, useState } from 'react'
 import type { FieldDefinition, JsonSchema } from '../../types'
 import { JsonSchemaFieldInput } from './JsonSchemaFieldInput'
@@ -183,9 +184,9 @@ export function SlotTable({ field, value, onChange, readonly = false, showLabel 
                     onClick={() => clearOrRemove(index)}
                     aria-label={isLast ? `Remove ${label}` : `Clear ${label}`}
                     title={isLast ? `Remove ${label}` : `Clear ${label} (later slots keep their numbers)`}
-                    className="ml-auto cursor-pointer rounded px-2 py-1 text-sm text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
+                    className="ml-auto cursor-pointer rounded px-2 py-1 text-sm text-gray-500 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
                   >
-                    &times;
+                    <CloseIcon />
                   </button>
                 </div>
                 {bodyEntries.map(([key, f]) => (
@@ -208,7 +209,7 @@ export function SlotTable({ field, value, onChange, readonly = false, showLabel 
         onClick={add}
         className="mt-2 w-full cursor-pointer rounded-lg border-2 border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-blue-400 hover:text-blue-500 dark:border-gray-600 dark:text-gray-400 dark:hover:border-blue-500 dark:hover:text-blue-400"
       >
-        + Add {itemLabel}
+        Add {itemLabel.toLowerCase()}
       </button>
     </div>
   )

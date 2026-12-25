@@ -83,7 +83,9 @@ function ToolbarButton({ onClick, isActive, children, title }: {
       type="button"
       onClick={onClick}
       title={title}
-      className={`px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer ${
+      aria-label={title}
+      aria-pressed={isActive ?? false}
+      className={`min-w-6 max-lg:h-10 max-lg:min-w-10 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer ${
         isActive
           ? 'bg-gray-200 dark:bg-gray-600 text-gray-900 dark:text-gray-100'
           : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
@@ -114,7 +116,7 @@ function Toolbar({ editor }: { editor: Editor }) {
   }, [editor])
 
   return (
-    <div className="flex items-center gap-0.5 px-2 py-1 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60">
+    <div role="group" aria-label="Formatting" className="flex items-center gap-0.5 overflow-x-auto px-2 py-1 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60">
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleBold().run()}
         isActive={editor.isActive('bold')}
@@ -159,14 +161,14 @@ function Toolbar({ editor }: { editor: Editor }) {
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleBulletList().run()}
         isActive={editor.isActive('bulletList')}
-        title="Bullet List"
+        title="Bulleted list"
       >
         &bull; List
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
         isActive={editor.isActive('orderedList')}
-        title="Numbered List"
+        title="Numbered list"
       >
         1. List
       </ToolbarButton>

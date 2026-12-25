@@ -38,4 +38,9 @@ describe('middleware login redirect', () => {
 
     expect(res.headers.get('location')).toBe('https://bobbinry.test/dashboard')
   })
+
+  it('shows the offline page without a sign-in', () => {
+    const res = run(Object.assign(new NextRequest('https://bobbinry.test/offline'), { auth: null }))
+    expect(res.headers.get('location')).toBeNull()
+  })
 })

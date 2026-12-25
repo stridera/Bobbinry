@@ -57,7 +57,7 @@ export function CollapsibleCard({ title, defaultExpanded = false, collapsible = 
   )
 
   return (
-    <div ref={cardRef} id={id} className="scroll-mt-20 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 animate-fade-in">
+    <div ref={cardRef} id={id} className="scroll-mt-20 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
       {collapsible ? (
         <button
           onClick={() => setExpanded(v => !v)}
@@ -66,7 +66,7 @@ export function CollapsibleCard({ title, defaultExpanded = false, collapsible = 
         >
           {heading}
           <svg
-            className={`w-5 h-5 text-gray-400 transition-transform ${expanded ? 'rotate-180' : ''}`}
+            className={`w-5 h-5 text-gray-500 transition-transform ${expanded ? 'rotate-180' : ''}`}
             fill="none" stroke="currentColor" viewBox="0 0 24 24"
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />

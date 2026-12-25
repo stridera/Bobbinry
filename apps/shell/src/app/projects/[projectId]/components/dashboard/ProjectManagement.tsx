@@ -122,7 +122,7 @@ export function ProjectManagement({ projectId, isArchived, onArchiveChange, onDe
               <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">Bobbins</h3>
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Install, update, and uninstall this project&rsquo;s bobbins on the{' '}
-                <Link href={`/projects/${projectId}/bobbins`} className="text-blue-600 dark:text-blue-400 hover:underline">Bobbins page</Link>.
+                <Link href={`/projects/${projectId}/bobbins`} className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 max-sm:inline-flex max-sm:items-center text-blue-600 dark:text-blue-400 hover:underline">Bobbins page</Link>.
               </p>
             </div>
 
@@ -136,7 +136,7 @@ export function ProjectManagement({ projectId, isArchived, onArchiveChange, onDe
               </p>
               <button
                 onClick={() => setConfirmAction({ type: 'archive' })}
-                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                className={`max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   isArchived
                     ? 'bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white'
                     : 'bg-gray-600 hover:bg-gray-700 text-white'
@@ -154,7 +154,7 @@ export function ProjectManagement({ projectId, isArchived, onArchiveChange, onDe
               </p>
               <button
                 onClick={() => setConfirmAction({ type: 'delete' })}
-                className="px-4 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium cursor-pointer transition-colors"
+                className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium cursor-pointer transition-colors"
               >
                 Delete Project
               </button>

@@ -4,6 +4,7 @@
  * Type-specific renderers for each field type
  */
 
+import { CloseIcon } from '@bobbinry/ui-components'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { getSanitizedHtmlProps, useClickOutside } from '@bobbinry/sdk'
 import { PALETTE_TOKENS, isPaletteToken, paletteClasses } from '@bobbinry/ui-components'
@@ -127,20 +128,20 @@ function TypeMismatchBadge({
       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
         {field.label}
       </label>
-      <div className="p-3 border border-amber-300 dark:border-amber-600 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
+      <div className="p-3 border border-purple-300 dark:border-purple-600 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
         <div className="flex items-start gap-2">
-          <span className="text-amber-600 dark:text-amber-400 text-sm flex-shrink-0">&#9888;</span>
+          <span className="text-purple-600 dark:text-purple-400 text-sm flex-shrink-0">&#9888;</span>
           <div className="flex-1 min-w-0">
-            <div className="text-sm text-amber-800 dark:text-amber-200">
-              Type mismatch: stored as <code className="px-1 bg-amber-100 dark:bg-amber-800 rounded text-xs">{truncated}</code>,
+            <div className="text-sm text-purple-800 dark:text-purple-200">
+              Type mismatch: stored as <code className="px-1 bg-purple-100 dark:bg-purple-800 rounded text-xs">{truncated}</code>,
               field expects <strong>{field.type}</strong>
             </div>
-            <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">{reason}</div>
+            <div className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">{reason}</div>
           </div>
           {onChange && (
             <button
               onClick={() => onChange(null)}
-              className="text-xs px-2 py-1 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-600 rounded hover:bg-amber-100 dark:hover:bg-amber-800 flex-shrink-0 cursor-pointer"
+              className="text-xs px-2 py-1 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-600 rounded hover:bg-purple-100 dark:hover:bg-purple-800 flex-shrink-0 cursor-pointer"
             >
               Clear value
             </button>
@@ -163,7 +164,7 @@ function ReadonlyTypeMismatchBadge({
 
   return (
     <div className="inline-flex items-center gap-1.5 text-sm">
-      <span className="text-amber-500" title={`Type mismatch: ${reason}`}>&#9888;</span>
+      <span role="img" aria-label={`Type mismatch: ${reason}`} className="text-purple-700 dark:text-purple-300" title={`Type mismatch: ${reason}`}>&#9888;&#xFE0E;</span>
       <span className="text-gray-500 dark:text-gray-400 italic">{truncated}</span>
     </div>
   )
@@ -213,7 +214,7 @@ export function ColorFieldRenderer({ field, value, onChange }: Omit<FieldRendere
     <div className="mb-4">
       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
         {field.label}
-        {field.required && <span className="text-red-500 ml-1">*</span>}
+        {field.required && <span className="text-red-600 dark:text-red-400 ml-1">*</span>}
       </label>
       <div className="flex flex-wrap items-center gap-2">
         {PALETTE_TOKENS.map(token => {
@@ -253,7 +254,7 @@ export function TextFieldRenderer({ field, value, onChange }: Omit<FieldRenderer
     <div className="mb-4">
       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
         {field.label}
-        {field.required && <span className="text-red-500 ml-1">*</span>}
+        {field.required && <span className="text-red-600 dark:text-red-400 ml-1">*</span>}
       </label>
       {isMultiline ? (
         <textarea
@@ -281,7 +282,7 @@ export function NumberFieldRenderer({ field, value, onChange }: Omit<FieldRender
     <div className="mb-4">
       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
         {field.label}
-        {field.required && <span className="text-red-500 ml-1">*</span>}
+        {field.required && <span className="text-red-600 dark:text-red-400 ml-1">*</span>}
       </label>
       <input
         type="number"
@@ -301,7 +302,7 @@ export function SelectFieldRenderer({ field, value, onChange }: Omit<FieldRender
     <div className="mb-4">
       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
         {field.label}
-        {field.required && <span className="text-red-500 ml-1">*</span>}
+        {field.required && <span className="text-red-600 dark:text-red-400 ml-1">*</span>}
       </label>
       <select
         value={value || ''}
@@ -333,7 +334,7 @@ export function MultiSelectFieldRenderer({ field, value, onChange }: Omit<FieldR
     <div className="mb-4">
       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
         {field.label}
-        {field.required && <span className="text-red-500 ml-1">*</span>}
+        {field.required && <span className="text-red-600 dark:text-red-400 ml-1">*</span>}
       </label>
       <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-3 bg-white dark:bg-gray-800 max-h-48 overflow-y-auto">
         {field.options && field.options.length > 0 ? (
@@ -454,7 +455,7 @@ function ReadonlyItemCard({ item, fieldEntries, firstTextKey, className }: {
 /** Structured readonly display for JSON fields */
 function ReadonlyJsonDisplay({ schema, value }: { schema: ReturnType<typeof normalizeJsonSchema>; value: any }) {
   if (value === null || value === undefined || value === '') {
-    return <span className="text-gray-400 dark:text-gray-500 italic">Not set</span>
+    return <span className="text-gray-500 dark:text-gray-400 italic">Not set</span>
   }
 
   if (schema?.mode === 'object' && typeof value === 'object' && !Array.isArray(value)) {
@@ -506,7 +507,7 @@ function ReadonlyJsonDisplay({ schema, value }: { schema: ReturnType<typeof norm
               : raw && typeof raw === 'object' ? [raw] : []
             return (
               <div key={groupKey}>
-                <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">{keyLabel} {groupKey}</div>
+                <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{keyLabel} {groupKey}</div>
                 {items.map((item: any, i: number) => (
                   <ReadonlyItemCard key={i} item={item} fieldEntries={fieldEntries} firstTextKey={firstTextKey} className="ml-3" />
                 ))}
@@ -645,14 +646,15 @@ export function ImageFieldRenderer({ field, value, onChange }: Omit<FieldRendere
           </div>
         </div>
       ) : (
-        <div
+        <button
+          type="button"
           onDrop={handleDrop}
           onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
           onDragLeave={() => setDragOver(false)}
           onClick={() => fileInputRef.current?.click()}
           className={`w-full aspect-[3/1] min-h-[120px] border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer transition-all ${
             dragOver
-              ? 'border-blue-400 bg-blue-50/50 dark:bg-blue-900/20 scale-[1.01]'
+              ? 'border-blue-400 bg-blue-50/50 dark:bg-blue-900/20'
               : 'border-gray-300/60 dark:border-gray-600/60 hover:border-gray-400 dark:hover:border-gray-500 bg-gray-50/50 dark:bg-gray-800/30'
           }`}
         >
@@ -664,17 +666,17 @@ export function ImageFieldRenderer({ field, value, onChange }: Omit<FieldRendere
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <span className="text-xs text-gray-400 dark:text-gray-500">Uploading {progress}%</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">Uploading {progress}%</span>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-1.5 text-gray-400 dark:text-gray-500 px-6 py-4">
+            <div className="flex flex-col items-center gap-1.5 text-gray-500 dark:text-gray-400 px-6 py-4">
               <svg className="w-10 h-10 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
               <span className="text-sm">Drop an image or click to browse</span>
             </div>
           )}
-        </div>
+        </button>
       )}
 
       <input
@@ -686,7 +688,7 @@ export function ImageFieldRenderer({ field, value, onChange }: Omit<FieldRendere
       />
 
       {error && (
-        <p className="text-xs text-red-500 mt-1">{error}</p>
+        <p className="text-xs text-red-600 dark:text-red-400 mt-1">{error}</p>
       )}
     </div>
   )
@@ -842,7 +844,7 @@ export function RelationFieldRenderer({ field, value, onChange }: Omit<FieldRend
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           {field.label}
         </label>
-        <div className="text-sm text-gray-400 italic">Relation fields unavailable in this context</div>
+        <div className="text-sm text-gray-500 dark:text-gray-400 italic">Relation fields unavailable in this context</div>
       </div>
     )
   }
@@ -851,7 +853,7 @@ export function RelationFieldRenderer({ field, value, onChange }: Omit<FieldRend
     <div className="mb-4" ref={containerRef}>
       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
         {field.label}
-        {field.required && <span className="text-red-500 ml-1">*</span>}
+        {field.required && <span className="text-red-600 dark:text-red-400 ml-1">*</span>}
       </label>
 
       {/* Selected entities */}
@@ -866,9 +868,10 @@ export function RelationFieldRenderer({ field, value, onChange }: Omit<FieldRend
               <button
                 type="button"
                 onClick={() => handleRemove(id)}
-                className="ml-0.5 text-purple-500 hover:text-purple-700 dark:hover:text-purple-300 cursor-pointer"
+                aria-label={`Remove ${selectedNames.get(id) || 'entry'}`}
+                className="ml-0.5 flex max-lg:h-8 max-lg:w-8 items-center justify-center rounded text-purple-700 hover:text-purple-900 dark:text-purple-300 dark:hover:text-purple-100 cursor-pointer"
               >
-                &times;
+                <CloseIcon className="h-3 w-3" />
               </button>
             </span>
           ))}
@@ -955,7 +958,7 @@ export function renderField(
  */
 function ReadonlyFieldDisplay({ field, value }: { field: FieldDefinition, value: any }) {
   if (value === null || value === undefined || value === '') {
-    return <span className="text-gray-400 dark:text-gray-500 italic">Not set</span>
+    return <span className="text-gray-500 dark:text-gray-400 italic">Not set</span>
   }
 
   // Check for type mismatch
@@ -1012,7 +1015,7 @@ function ReadonlyFieldDisplay({ field, value }: { field: FieldDefinition, value:
     case 'color': {
       const classes = paletteClasses(value)
       if (!classes) {
-        return <span className="text-gray-400 dark:text-gray-500 italic">Not set</span>
+        return <span className="text-gray-500 dark:text-gray-400 italic">Not set</span>
       }
       return (
         <span className="inline-flex items-center gap-2">
@@ -1037,7 +1040,7 @@ function RelationReadonlyDisplay({ field, value }: { field: FieldDefinition; val
   const details = useResolvedEntityDetailsContext()
 
   if (ids.length === 0) {
-    return <span className="text-gray-400 dark:text-gray-500 italic">Not set</span>
+    return <span className="text-gray-500 dark:text-gray-400 italic">Not set</span>
   }
 
   // Grouped display: links grouped by a field on the target entity, each with
@@ -1102,7 +1105,7 @@ function RelationReadonlyDisplay({ field, value }: { field: FieldDefinition; val
       <div className="space-y-3">
         {sortedKeys.map(key => (
           <div key={key}>
-            <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">
+            <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
               {groupLabel ? `${groupLabel} ${key}` : key}
             </div>
             <div className="ml-3 space-y-1">{groups.get(key)!.map(renderRow)}</div>
@@ -1111,7 +1114,7 @@ function RelationReadonlyDisplay({ field, value }: { field: FieldDefinition; val
         {ungrouped.length > 0 && (
           <div>
             {sortedKeys.length > 0 && (
-              <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Other</div>
+              <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Other</div>
             )}
             <div className="ml-3 space-y-1">{ungrouped.map(renderRow)}</div>
           </div>

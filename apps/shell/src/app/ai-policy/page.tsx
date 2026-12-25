@@ -104,7 +104,7 @@ export default function AiPolicyPage() {
           <p className="mt-4 text-lg text-gray-600 dark:text-gray-400 leading-relaxed">
             Bobbinry is built by and for writers. Today it runs no AI on your work at all. This page is our promise to keep it that way unless you choose otherwise, and the rules any AI feature must follow if we ever add one.
           </p>
-          <p className="mt-3 text-sm text-gray-400 dark:text-gray-500">Last updated {LAST_UPDATED}</p>
+          <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Last updated {LAST_UPDATED}</p>
         </section>
 
         {/* At a glance */}
@@ -158,11 +158,11 @@ export default function AiPolicyPage() {
 
       {/* Footer */}
       <footer className="border-t border-gray-200 dark:border-gray-800 py-6">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center justify-between text-sm text-gray-400 dark:text-gray-500">
-          <Link href="/" className="font-display font-semibold hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
+          <Link href="/" className="font-display font-semibold hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
             Bobbinry
           </Link>
-          <Link href="/docs" className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+          <Link href="/docs" className="hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
             Developers
           </Link>
         </div>

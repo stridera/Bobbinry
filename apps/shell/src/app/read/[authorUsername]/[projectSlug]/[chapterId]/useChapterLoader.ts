@@ -62,7 +62,7 @@ export function useChapterLoader({
       const slugRes = await readerApi.resolveProject(authorUsername, projectSlug, viewAsQuery, apiToken)
       if (stale()) return
       if (!slugRes.ok) {
-        setError('Project not found')
+        setError(slugRes.status === 404 ? 'Project not found' : 'Failed to load chapter')
         return
       }
       const slugData = await slugRes.json()
@@ -80,7 +80,7 @@ export function useChapterLoader({
         return
       }
       if (!res.ok) {
-        setError('Chapter not found')
+        setError(res.status === 404 ? 'Chapter not found' : 'Failed to load chapter')
         return
       }
 
@@ -125,5 +125,5 @@ export function useChapterLoader({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per chapter id
   }, [chapterId, projectId])
 
-  return { chapter, chapterId, nav, displaySettings, projectId, projectName, authorDisplayName, loading, error, embargoUntil }
+  return { chapter, chapterId, nav, displaySettings, projectId, projectName, authorDisplayName, loading, error, embargoUntil, retry: loadChapter }
 }

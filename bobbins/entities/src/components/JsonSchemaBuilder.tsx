@@ -5,6 +5,7 @@
  * Lets users configure mode, sub-fields, and mode-specific options.
  */
 
+import { CloseIcon } from '@bobbinry/ui-components'
 import { useState } from 'react'
 import type { JsonSchema, JsonSchemaField, JsonSchemaFieldType, JsonSchemaMode } from '../types'
 
@@ -14,9 +15,9 @@ interface JsonSchemaBuilderProps {
 }
 
 const MODE_OPTIONS: { value: JsonSchemaMode | 'freeform'; label: string; description: string }[] = [
-  { value: 'object', label: 'Single Object', description: 'A fixed set of named properties' },
+  { value: 'object', label: 'Single object', description: 'A fixed set of named properties' },
   { value: 'list', label: 'List of Items', description: 'A repeatable list of structured items' },
-  { value: 'keyed-list', label: 'Grouped List', description: 'Items grouped by a key (e.g., level)' },
+  { value: 'keyed-list', label: 'Grouped list', description: 'Items grouped by a key (e.g., level)' },
   { value: 'freeform', label: 'Freeform', description: 'Flexible key-value pairs' },
 ]
 
@@ -104,7 +105,7 @@ export function JsonSchemaBuilder({ schema: rawSchema, onChange }: JsonSchemaBui
     <div className="space-y-4 mt-3 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
       <div>
         <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">
-          Data Structure
+          Data structure
         </label>
         <div className="grid grid-cols-2 gap-2">
           {MODE_OPTIONS.map(opt => (
@@ -133,7 +134,7 @@ export function JsonSchemaBuilder({ schema: rawSchema, onChange }: JsonSchemaBui
             <div className="flex gap-3">
               <div className="flex-1">
                 <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                  Item Label
+                  Item label
                 </label>
                 <input
                   type="text"
@@ -147,7 +148,7 @@ export function JsonSchemaBuilder({ schema: rawSchema, onChange }: JsonSchemaBui
                 <>
                   <div className="flex-1">
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                      Group Key Label
+                      Group key label
                     </label>
                     <input
                       type="text"
@@ -159,7 +160,7 @@ export function JsonSchemaBuilder({ schema: rawSchema, onChange }: JsonSchemaBui
                   </div>
                   <div className="w-24">
                     <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                      Key Type
+                      Key type
                     </label>
                     <select
                       value={schema.keyType || 'text'}
@@ -196,7 +197,7 @@ export function JsonSchemaBuilder({ schema: rawSchema, onChange }: JsonSchemaBui
               onClick={handleAddField}
               className="mt-2 px-3 py-1 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 border border-dashed border-blue-300 dark:border-blue-600 rounded cursor-pointer"
             >
-              + Add Field
+              Add field
             </button>
           </div>
         </>
@@ -248,12 +249,13 @@ function SchemaFieldRow({
               value={field.label || ''}
               onChange={(e) => onUpdate(fieldKey, { ...field, label: e.target.value })}
               placeholder="Label"
+              aria-label={`Label for ${fieldKey}`}
               className="w-full px-1 py-0.5 border-0 bg-transparent text-sm font-medium text-gray-800 dark:text-gray-200 focus:outline-none"
             />
             <button
               type="button"
               onClick={() => { setNameInput(fieldKey); setEditingName(true) }}
-              className="text-[10px] text-gray-400 hover:text-gray-600 cursor-pointer"
+              className="text-[10px] text-gray-500 dark:text-gray-400 hover:text-gray-800 cursor-pointer"
             >
               {fieldKey}
             </button>
@@ -306,8 +308,9 @@ function SchemaFieldRow({
       <button
         type="button"
         onClick={onRemove}
-        className="p-1 text-red-400 hover:text-red-600 cursor-pointer flex-shrink-0"
-      >&times;</button>
+        aria-label={`Remove ${field.label || fieldKey}`}
+        className="p-1 max-lg:p-3 text-red-600 dark:text-red-400 hover:text-red-700 cursor-pointer flex-shrink-0"
+      ><CloseIcon /></button>
     </div>
   )
 }

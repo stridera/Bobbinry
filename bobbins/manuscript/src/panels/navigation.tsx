@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { BobbinrySDK, PanelActions, fuzzyMatch, registerShortcuts } from '@bobbinry/sdk'
+import { BobbinrySDK, PanelActions, PanelIconButton, fuzzyMatch, registerShortcuts } from '@bobbinry/sdk'
 import {
   Toast,
   ToastContainer,
@@ -7,6 +7,21 @@ import {
   PALETTE_TOKENS,
   paletteClasses,
   isPaletteToken,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  FolderIcon,
+  DocumentIcon,
+  HomeIcon,
+  PlusIcon,
+  RefreshIcon,
+  ChevronRightIcon,
+  ChevronLeftIcon,
+  MoreIcon,
+  CloseIcon,
+  CheckIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
 } from '@bobbinry/ui-components'
 import {
   resolveChapterColor,
@@ -108,6 +123,14 @@ function broadcastVersionChange(entityId: string, result: any) {
   )
 }
 
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500'
+
+/** The app's own default icons are drawn; an icon someone chose stays as it is. */
+function NodeIcon({ icon, isContainer }: { icon: string | undefined; isContainer: boolean }) {
+  if (icon && icon !== '📁' && icon !== '📝') return <>{icon}</>
+  return isContainer ? <FolderIcon /> : <DocumentIcon />
+}
+
 /**
  * Replace the drag ghost with an "N items" badge; the browser's default shows
  * only the grabbed row, which hides that the rest of the selection is coming.
@@ -155,7 +178,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
   // Rows picked with Ctrl/Cmd+click or Shift+click, for moving several at
   // once. Empty means only the open item is selected.
   const [multiSelectedIds, setMultiSelectedIds] = useState<Set<string>>(() => new Set())
-  const [showDropdown, setShowDropdown] = useState(false)
+  const [createMenu, setCreateMenu] = useState<{ x: number; y: number } | null>(null)
   const [filterQuery, setFilterQuery] = useState('')
 
   // Flattened match list for the type-ahead filter; tree expansion state is
@@ -178,11 +201,16 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
     return matches.slice(0, 100)
   }, [filterQuery, tree])
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; nodeId: string; nodeType: 'container' | 'content' } | null>(null)
-  const [contextMenuView, setContextMenuView] = useState<'main' | 'pov' | 'featured' | 'color'>('main')
+  const [contextMenuView, setContextMenuView] = useState<'main' | 'pov' | 'featured' | 'color' | 'move'>('main')
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null)
   const [editingValue, setEditingValue] = useState('')
   const [draggedNodes, setDraggedNodes] = useState<DraggedItem[] | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
+  // Read out after a move made from a row menu, where nothing else says it happened.
+  const [announcement, setAnnouncement] = useState('')
+  const movingRef = useRef(false)
+  // Set once a rename is saved or cancelled, so the input's blur can't save again.
+  const renameDoneRef = useRef(false)
   const [toast, setToast] = useState<{ message: string; variant: 'danger' } | null>(null)
   const dismissToast = useCallback(() => setToast(null), [])
   const [pendingDelete, setPendingDelete] = useState<{ nodeId: string; nodeType: 'container' | 'content' } | null>(null)
@@ -257,21 +285,6 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
     document.addEventListener('visibilitychange', handleVisibilityChange)
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
   }, [projectId, context?.apiToken])
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      const target = e.target as HTMLElement
-      if (!target.closest('.dropdown-container')) {
-        setShowDropdown(false)
-      }
-      if (!target.closest('.context-menu')) {
-        setContextMenu(null)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
 
   // Listen for chapter color/POV/featured changes coming from the editor's
   // inline pill. Mirrors the local patch we do inside `patchChapter` so the
@@ -687,7 +700,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
           }
 
           if (targetNode) {
-            handleNodeClick(targetNode)
+            openNode(targetNode, { automatic: true })
           }
         }
       }
@@ -728,6 +741,11 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
   }
 
   function handleNodeClick(node: TreeNode) {
+    openNode(node)
+  }
+
+  /** `automatic`: opened on load, not chosen by the person, so an open panel stays put. */
+  function openNode(node: TreeNode, { automatic = false } = {}) {
     setSelectedNodeId(node.id)
 
     if (typeof window !== 'undefined') {
@@ -740,7 +758,8 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
             metadata: {
               type: node.type,
               parentId: node.parentId
-            }
+            },
+            ...(automatic ? { automatic: true } : {})
           }
         })
       )
@@ -865,7 +884,22 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
     await createContent(containerId, targetId)
   }
 
+  useEffect(() => {
+    if (editingNodeId) renameDoneRef.current = false
+  }, [editingNodeId])
+
+  /** Put keyboard focus back on a row after the tree around it was rebuilt. */
+  function focusRow(nodeId: string) {
+    requestAnimationFrame(() => {
+      treeContainerRef.current
+        ?.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(nodeId)}"] [data-row-open]`)
+        ?.focus()
+    })
+  }
+
   async function handleRename(nodeId: string, nodeType: 'container' | 'content', newTitle: string) {
+    if (renameDoneRef.current) return
+    renameDoneRef.current = true
     if (!newTitle.trim()) {
       setEditingNodeId(null)
       return
@@ -902,6 +936,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
       await loadTree()
       setEditingNodeId(null)
     } catch (error) {
+      renameDoneRef.current = false
       console.error('Failed to rename:', error)
       setToast({ message: 'Failed to rename: ' + (error instanceof Error ? error.message : 'Unknown error'), variant: 'danger' })
     }
@@ -927,6 +962,8 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
       if (selectedNodeId === target.nodeId) {
         setSelectedNodeId(null)
       }
+      // The row that had focus is gone.
+      requestAnimationFrame(() => treeContainerRef.current?.focus())
     } catch (error) {
       console.error('Failed to delete:', error)
       setToast({ message: 'Failed to delete: ' + (error instanceof Error ? error.message : 'Unknown error'), variant: 'danger' })
@@ -1129,6 +1166,45 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
     }
   }
 
+  /** Move up / Move down: the keyboard and touch form of a drag, saved the same way. */
+  async function moveByStep(nodeId: string, step: -1 | 1) {
+    const siblings = findSiblings(nodeParentMap.current.get(nodeId) ?? null)
+    const index = siblings.findIndex(s => s.id === nodeId)
+    const node = siblings[index]
+    const target = siblings[index + step]
+    if (!node || !target) return
+    await runMove(node, `Moved ${node.title} ${step < 0 ? 'up' : 'down'}`, () =>
+      performReorder([{ id: node.id, nodeType: node.nodeType }], target.id, step < 0 ? 'before' : 'after'))
+  }
+
+  /** The keyboard and touch form of dropping a row on a folder (or on the root). */
+  async function moveIntoContainer(nodeId: string, parentId: string | null) {
+    const node = findNodeById(nodeId)
+    if (!node) return
+    const parentTitle = parentId ? findNodeById(parentId)?.title : 'the top level'
+    await runMove(node, `Moved ${node.title} to ${parentTitle}`, async () => {
+      await moveItemsTo([{ id: node.id, nodeType: node.nodeType }], parentId)
+      await loadTree()
+      if (parentId) setExpandedNodes(prev => new Set(prev).add(parentId))
+    })
+  }
+
+  async function runMove(node: TreeNode, done: string, move: () => Promise<void>) {
+    if (movingRef.current) return
+    movingRef.current = true
+    try {
+      await move()
+      setAnnouncement(done)
+    } catch (error) {
+      console.error('Failed to move:', error)
+      setToast({ message: 'Failed to move item: ' + (error instanceof Error ? error.message : 'Unknown error'), variant: 'danger' })
+      await loadTree()
+    } finally {
+      movingRef.current = false
+      focusRow(node.id)
+    }
+  }
+
   function findNodeById(nodeId: string): TreeNode | null {
     const search = (nodes: TreeNode[]): TreeNode | null => {
       for (const node of nodes) {
@@ -1166,11 +1242,15 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
     setDropTarget(null)
   }
 
+  function openRowMenu(x: number, y: number, nodeId: string, nodeType: 'container' | 'content') {
+    setContextMenu({ x, y, nodeId, nodeType })
+    setContextMenuView('main')
+  }
+
   function handleContextMenu(e: React.MouseEvent, nodeId: string, nodeType: 'container' | 'content') {
     e.preventDefault()
     e.stopPropagation()
-    setContextMenu({ x: e.clientX, y: e.clientY, nodeId, nodeType })
-    setContextMenuView('main')
+    openRowMenu(e.clientX, e.clientY, nodeId, nodeType)
   }
 
   function closeContextMenu() {
@@ -1242,17 +1322,25 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
     const isDropInside = dropTarget?.nodeId === node.id && dropTarget.position === 'inside'
 
     const rowBackground = isDropInside
-      ? 'bg-blue-600'
+      ? 'bg-blue-100 ring-1 ring-inset ring-blue-500 dark:bg-blue-900/60'
       : isMultiSelected
         ? 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50'
         : `hover:bg-gray-100 dark:hover:bg-gray-700 ${isSelected ? 'bg-gray-100 dark:bg-gray-700' : ''}`
-
-    const icon = node.icon || (isContainer ? '📁' : '📝')
 
     // Chapter color cascade: manual_color → POV character color → none.
     const colorToken = isContainer ? null : resolveChapterColor(node, charactersById)
     const colorClasses = paletteClasses(colorToken)
     const featuredCharacters = isContainer ? [] : resolveFeaturedCharacters(node, charactersById)
+    // What the icon colour and the chips show, in words.
+    const povName = node.pov_character_id ? charactersById.get(node.pov_character_id)?.name : undefined
+    const manualColor = isPaletteToken(node.manual_color) ? paletteClasses(node.manual_color)?.label : undefined
+    const status = [
+      manualColor && `Color: ${manualColor}`,
+      povName && `Point of view: ${povName}`,
+      featuredCharacters.length > 0 && `Featured: ${featuredCharacters.map(c => c.name ?? 'Unnamed').join(', ')}`,
+      isMultiSelected && 'Selected',
+    ].filter(Boolean).join('. ')
+    const menuOpen = contextMenu?.nodeId === node.id
 
     return (
       <div key={node.id}>
@@ -1264,6 +1352,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
           />
         )}
 
+        {/* The buttons inside are the controls; the row takes their clicks and the drag. */}
         <div
           data-node-id={node.id}
           draggable={!isEditing}
@@ -1275,7 +1364,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
           onClick={(e) => {
             if (!isEditing) handleRowClick(e, node)
           }}
-          className={`relative pr-2 py-1 cursor-pointer text-sm flex items-center gap-1.5 ${isEditing ? '' : 'select-none'} ${rowBackground} ${isDragging ? 'opacity-40' : ''}`}
+          className={`group relative pr-1 cursor-pointer text-sm flex items-center gap-1.5 max-lg:min-h-10 ${isEditing ? 'py-1' : 'select-none'} ${rowBackground} ${isDragging ? 'opacity-40' : ''}`}
           style={{ paddingLeft: `${depth * 16 + 8}px` }}
           onContextMenu={(e) => handleContextMenu(e, node.id, node.nodeType)}
         >
@@ -1287,57 +1376,94 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
             />
           )}
 
-          {hasChildren && (
-            <span
-              className="text-gray-400 text-xs w-3 flex-shrink-0 hover:text-gray-600 dark:hover:text-gray-200"
+          {hasChildren ? (
+            <button
+              type="button"
+              aria-expanded={isExpanded}
+              aria-label={`Contents of ${node.title}`}
+              className={`flex w-3 flex-shrink-0 items-center justify-center self-stretch rounded text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 max-lg:w-7 ${focusRing}`}
               onClick={(e) => {
                 e.stopPropagation()
                 toggleNode(node.id)
               }}
             >
-              {isExpanded ? '▼' : '▶'}
-            </span>
+              <ChevronRightIcon className={`h-3 w-3 ${isExpanded ? 'rotate-90' : ''}`} />
+            </button>
+          ) : (
+            <span className="w-3 flex-shrink-0 max-lg:w-7" />
           )}
-          {!hasChildren && <span className="w-3 flex-shrink-0"></span>}
-
-          <span className={`flex-shrink-0 ${colorClasses?.iconText ?? ''}`}>
-            {icon}
-          </span>
 
           {isEditing ? (
             <input
               type="text"
+              aria-label="Title"
               value={editingValue}
               onChange={(e) => setEditingValue(e.target.value)}
               onBlur={() => handleRename(node.id, node.nodeType, editingValue)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
-                  handleRename(node.id, node.nodeType, editingValue)
+                  handleRename(node.id, node.nodeType, editingValue).then(() => focusRow(node.id))
                 } else if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  renameDoneRef.current = true
                   setEditingNodeId(null)
+                  focusRow(node.id)
                 }
               }}
               autoFocus
               onFocus={(e) => e.target.select()}
-              className="flex-1 px-1 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-gray-100"
+              className="min-w-0 flex-1 px-1 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-gray-100"
               onClick={(e) => e.stopPropagation()}
             />
           ) : (
-            <span className="flex-1 text-gray-800 dark:text-gray-200 truncate">
-              {chapterNumbers.has(node.id) && (
-                <span
-                  className="mr-1 tabular-nums text-gray-400 dark:text-gray-500"
-                  title="Automatic chapter number (Project settings → Manuscript Display)"
-                >
-                  {chapterNumbers.get(node.id)}.
+            <button
+              type="button"
+              data-row-open
+              aria-current={isSelected ? 'page' : undefined}
+              className={`flex min-w-0 flex-1 items-center gap-1.5 self-stretch rounded py-1 text-left cursor-pointer ${focusRing}`}
+            >
+              <span className={`flex-shrink-0 ${colorClasses?.iconText ?? 'text-gray-500 dark:text-gray-400'}`}>
+                <NodeIcon icon={node.icon} isContainer={isContainer} />
+              </span>
+              <span className="min-w-0 flex-1 text-gray-800 dark:text-gray-200 truncate">
+                {chapterNumbers.has(node.id) && (
+                  <span
+                    className="mr-1 tabular-nums text-gray-500 dark:text-gray-400"
+                    title="Automatic chapter number (Project settings → Manuscript Display)"
+                  >
+                    {chapterNumbers.get(node.id)}.
+                  </span>
+                )}
+                <span className="font-story">
+                  {chapterNumbers.has(node.id) ? stripManualChapterNumber(node.title) : node.title}
                 </span>
+              </span>
+              {featuredCharacters.length > 0 && (
+                <FeaturedChips characters={featuredCharacters} />
               )}
-              {chapterNumbers.has(node.id) ? stripManualChapterNumber(node.title) : node.title}
-            </span>
+              {status && <span className="sr-only">. {status}</span>}
+            </button>
           )}
 
-          {!isEditing && featuredCharacters.length > 0 && (
-            <FeaturedChips characters={featuredCharacters} />
+          {!isEditing && (
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label={`Actions for ${node.title}`}
+              title="Actions"
+              onClick={(e) => {
+                e.stopPropagation()
+                if (menuOpen) return closeContextMenu()
+                const box = e.currentTarget.getBoundingClientRect()
+                openRowMenu(box.left, box.bottom + 2, node.id, node.nodeType)
+              }}
+              className={`flex flex-shrink-0 items-center justify-center self-stretch overflow-hidden rounded text-gray-500 hover:bg-gray-200 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-600 dark:hover:text-gray-100 max-lg:w-9 pointer-coarse:w-9 ${focusRing} ${
+                menuOpen ? 'w-6' : 'w-0 group-hover:w-6 group-has-[:focus-visible]:w-6'
+              }`}
+            >
+              <MoreIcon />
+            </button>
           )}
         </div>
 
@@ -1365,7 +1491,8 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
     )
   }
 
-  if (loading) {
+  // Only the first load replaces the tree: a reload keeps the rows (and focus) in place.
+  if (loading && tree.length === 0) {
     return (
       <div className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
         <div className="animate-pulse">Loading...</div>
@@ -1384,7 +1511,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
   return (
     <div className="h-full flex flex-col bg-white dark:bg-gray-800">
       <PanelActions>
-        <button
+        <PanelIconButton
           onClick={() => {
             setSelectedNodeId(null)
             if (typeof window !== 'undefined') {
@@ -1400,54 +1527,42 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
               )
             }
           }}
-          className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
           title="View entire manuscript"
+          aria-label="View entire manuscript"
         >
-          ⌂
-        </button>
-        <div className="relative dropdown-container">
-          <button
-            onClick={() => setShowDropdown(!showDropdown)}
-            className="text-lg leading-none text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 w-6 h-6 flex items-center justify-center"
-            title="Create new item (Alt+N)"
-          >
-            +
-          </button>
-          {showDropdown && (
-            <div className="absolute right-0 top-full mt-1 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded shadow-lg z-50 min-w-[150px]">
-              <button
-                onClick={() => {
-                  createContainer(null)
-                  setShowDropdown(false)
-                }}
-                className="w-full text-left px-3 py-2 text-sm whitespace-nowrap hover:bg-gray-100 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100"
-              >
-                📁 Create Container
-              </button>
-              <button
-                onClick={() => {
-                  createContent(null)
-                  setShowDropdown(false)
-                }}
-                className="w-full text-left px-3 py-2 text-sm whitespace-nowrap hover:bg-gray-100 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 border-t border-gray-200 dark:border-gray-600"
-              >
-                📝 Create Content
-              </button>
-            </div>
-          )}
-        </div>
-        <button
-          onClick={loadTree}
-          className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-          title="Refresh"
+          <HomeIcon />
+        </PanelIconButton>
+        <PanelIconButton
+          onClick={(e) => {
+            const box = e.currentTarget.getBoundingClientRect()
+            setCreateMenu(open => (open ? null : { x: box.left, y: box.bottom + 4 }))
+          }}
+          title="Create new item (Alt+N)"
+          aria-label="Create new item"
+          aria-haspopup="menu"
+          aria-expanded={createMenu !== null}
         >
-          ↻
-        </button>
+          <PlusIcon />
+        </PanelIconButton>
+        <PanelIconButton onClick={loadTree} title="Refresh" aria-label="Refresh">
+          <RefreshIcon />
+        </PanelIconButton>
       </PanelActions>
+      {createMenu && (
+        <Menu at={createMenu} label="Create" onClose={() => setCreateMenu(null)}>
+          <MenuItem onSelect={() => createContainer(null)}>
+            <FolderIcon /> New container
+          </MenuItem>
+          <MenuItem onSelect={() => createContent(null)}>
+            <DocumentIcon /> New content
+          </MenuItem>
+        </Menu>
+      )}
+      <div role="status" className="sr-only">{announcement}</div>
 
       <div className="px-2 pt-2 pb-1">
         <div className="relative">
-          <svg className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 dark:text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden>
+          <svg className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500 dark:text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden>
             <circle cx="11" cy="11" r="7" />
             <path d="M21 21l-4.4-4.4" />
           </svg>
@@ -1457,17 +1572,16 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
             onChange={(e) => setFilterQuery(e.target.value)}
             placeholder="Filter manuscript…"
             aria-label="Filter manuscript items"
-            className="w-full rounded-md border border-gray-200 bg-white py-1 pl-7 pr-7 text-xs text-gray-700 placeholder-gray-400 outline-none focus:border-blue-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500 dark:focus:border-blue-500"
+            className="w-full rounded-md border border-gray-200 bg-white py-1 pl-7 pr-7 text-xs max-lg:min-h-10 max-lg:text-base text-gray-700 placeholder-gray-500 outline-none focus:border-blue-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-400 dark:focus:border-blue-500"
           />
           {filterQuery && (
             <button
               onClick={() => setFilterQuery('')}
               title="Clear filter"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+              aria-label="Clear filter"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 max-lg:right-0 max-lg:p-3.5 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
             >
-              <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
+              <CloseIcon className="h-3 w-3" />
             </button>
           )}
         </div>
@@ -1484,20 +1598,23 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
               <button
                 key={node.id}
                 onClick={() => handleNodeClick(node)}
-                className={`flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50 ${
+                aria-current={selectedNodeId === node.id ? 'page' : undefined}
+                className={`flex w-full items-center gap-2 px-3 py-1.5 max-lg:min-h-10 text-left ${focusRing} transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50 ${
                   selectedNodeId === node.id ? 'bg-gray-100 dark:bg-gray-700' : ''
                 }`}
               >
-                <span className="shrink-0 text-sm leading-none">{node.nodeType === 'container' ? '📁' : '📝'}</span>
+                <span className="shrink-0 text-gray-500 dark:text-gray-400">
+                  <NodeIcon icon={node.icon} isContainer={node.nodeType === 'container'} />
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-gray-800 dark:text-gray-100">
                     {chapterNumbers.has(node.id) && (
-                      <span className="mr-1 tabular-nums text-gray-400 dark:text-gray-500">{chapterNumbers.get(node.id)}.</span>
+                      <span className="mr-1 tabular-nums text-gray-500 dark:text-gray-400">{chapterNumbers.get(node.id)}.</span>
                     )}
-                    {chapterNumbers.has(node.id) ? stripManualChapterNumber(node.title) : node.title}
+                    <span className="font-story">{chapterNumbers.has(node.id) ? stripManualChapterNumber(node.title) : node.title}</span>
                   </span>
                   {path && (
-                    <span className="block truncate text-[11px] text-gray-400 dark:text-gray-500">{path}</span>
+                    <span className="block truncate text-[11px] text-gray-500 dark:text-gray-400">{path}</span>
                   )}
                 </span>
               </button>
@@ -1521,18 +1638,18 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
         {tree.length === 0 ? (
           <div className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
             <div className="mb-3">No content yet</div>
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 onClick={() => createContainer(null)}
-                className="px-3 py-1.5 text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded"
+                className={`inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded lg:min-h-0 ${focusRing}`}
               >
-                📁 New Container
+                <FolderIcon /> New container
               </button>
               <button
                 onClick={() => createContent(null)}
-                className="px-3 py-1.5 text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded"
+                className={`inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded lg:min-h-0 ${focusRing}`}
               >
-                📝 New Content
+                <DocumentIcon /> New content
               </button>
             </div>
           </div>
@@ -1547,7 +1664,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
           <span>{multiSelectedIds.size} selected · drag to move</span>
           <button
             onClick={clearMultiSelection}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
           >
             Clear
           </button>
@@ -1559,123 +1676,109 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
         const menuNodeType = contextMenu.nodeType
         const isContainer = menuNodeType === 'container'
         const node = findNodeInTree(tree, menuNodeId)
+        if (!node) return null
         const characterList: CharacterColorRef[] = Array.from(charactersById.values()).sort((a, b) =>
           (a.name ?? '').localeCompare(b.name ?? ''),
         )
-
-        const baseMenuClass =
-          'fixed bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded shadow-lg z-50 context-menu'
-        const rowClass = 'w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 flex items-center gap-2'
+        const parentId = nodeParentMap.current.get(menuNodeId) ?? null
+        const siblings = findSiblings(parentId)
+        const index = siblings.findIndex(s => s.id === menuNodeId)
+        const at = { x: contextMenu.x, y: contextMenu.y }
+        const menu = (label: string, children: React.ReactNode) => (
+          <Menu at={at} label={label} page={contextMenuView} onClose={closeContextMenu}>
+            {children}
+          </Menu>
+        )
+        const back = (label: string) => (
+          <>
+            <MenuItem keepOpen onSelect={() => setContextMenuView('main')} aria-label={`Back from ${label}`}>
+              <ChevronLeftIcon /> {label}
+            </MenuItem>
+            <MenuSeparator />
+          </>
+        )
+        const submenu = (view: typeof contextMenuView, label: string) => (
+          <MenuItem keepOpen onSelect={() => setContextMenuView(view)} aria-haspopup="menu">
+            <span className="flex-1">{label}</span>
+            <ChevronRightIcon />
+          </MenuItem>
+        )
+        const hint = 'px-3 py-2 text-xs text-gray-500 dark:text-gray-400'
+        const swatch = (color: CharacterColorRef['color']) =>
+          <span aria-hidden className={`h-3 w-3 flex-shrink-0 rounded-full ${paletteClasses(color)?.swatchBg ?? 'bg-gray-300 dark:bg-gray-600'}`} />
 
         // ------------------------------- POV submenu -------------------------------
-        if (!isContainer && contextMenuView === 'pov' && node) {
+        if (!isContainer && contextMenuView === 'pov') {
           const currentPov = node.pov_character_id ?? null
-          return (
-            <div
-              className={`${baseMenuClass} min-w-[200px] max-h-80 overflow-y-auto`}
-              style={{ left: contextMenu.x, top: contextMenu.y }}
-            >
-              <button
-                onClick={() => setContextMenuView('main')}
-                className="w-full text-left px-3 py-2 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700"
-              >
-                ← Set POV character
-              </button>
-              <button
-                onClick={() => { void patchChapter(menuNodeId, { pov_character_id: null }); closeContextMenu() }}
-                className={`${rowClass} ${currentPov === null ? 'font-semibold' : ''}`}
-              >
-                <span className="h-3 w-3 rounded-full border border-gray-300 dark:border-gray-600" />
-                <span className="italic text-gray-500 dark:text-gray-400">(none)</span>
-              </button>
-              {characterList.length === 0 && (
-                <div className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400 italic">No characters yet</div>
-              )}
-              {characterList.map(char => {
-                const cls = paletteClasses(char.color)
-                const isCurrent = char.id === currentPov
-                return (
-                  <button
-                    key={char.id}
-                    onClick={() => { void patchChapter(menuNodeId, { pov_character_id: char.id, manual_color: null }); closeContextMenu() }}
-                    className={`${rowClass} ${isCurrent ? 'font-semibold' : ''}`}
-                  >
-                    <span className={`h-3 w-3 rounded-full ${cls?.swatchBg ?? 'bg-gray-300 dark:bg-gray-600'}`} />
-                    <span className="truncate">{char.name ?? 'Unnamed'}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )
+          return menu('Set POV character', (
+            <>
+              {back('Set POV character')}
+              <MenuItem role="menuitemradio" aria-checked={currentPov === null} onSelect={() => void patchChapter(menuNodeId, { pov_character_id: null })}>
+                <span aria-hidden className="h-3 w-3 rounded-full border border-gray-300 dark:border-gray-600" />
+                <span className="flex-1 italic">None</span>
+                {currentPov === null && <CheckIcon />}
+              </MenuItem>
+              {characterList.length === 0 && <div className={hint}>No characters yet</div>}
+              {characterList.map(char => (
+                <MenuItem
+                  key={char.id}
+                  role="menuitemradio"
+                  aria-checked={char.id === currentPov}
+                  onSelect={() => void patchChapter(menuNodeId, { pov_character_id: char.id, manual_color: null })}
+                >
+                  {swatch(char.color)}
+                  <span className="flex-1 truncate">{char.name ?? 'Unnamed'}</span>
+                  {char.id === currentPov && <CheckIcon />}
+                </MenuItem>
+              ))}
+            </>
+          ))
         }
 
         // ---------------------------- Featured submenu ----------------------------
-        if (!isContainer && contextMenuView === 'featured' && node) {
+        if (!isContainer && contextMenuView === 'featured') {
           const featured = new Set(node.featured_character_ids ?? [])
-          return (
-            <div
-              className={`${baseMenuClass} min-w-[220px] max-h-80 overflow-y-auto`}
-              style={{ left: contextMenu.x, top: contextMenu.y }}
-            >
-              <button
-                onClick={() => setContextMenuView('main')}
-                className="w-full text-left px-3 py-2 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700"
-              >
-                ← Featured characters
-              </button>
-              {characterList.length === 0 && (
-                <div className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400 italic">No characters yet</div>
-              )}
+          return menu('Featured characters', (
+            <>
+              {back('Featured characters')}
+              {characterList.length === 0 && <div className={hint}>No characters yet</div>}
               {characterList.map(char => {
-                const cls = paletteClasses(char.color)
                 const isOn = featured.has(char.id)
                 return (
-                  <button
+                  <MenuItem
                     key={char.id}
-                    onClick={() => {
+                    keepOpen
+                    role="menuitemcheckbox"
+                    aria-checked={isOn}
+                    onSelect={() => {
                       const next = new Set(featured)
                       if (isOn) next.delete(char.id)
                       else next.add(char.id)
                       void patchChapter(menuNodeId, { featured_character_ids: Array.from(next) })
                     }}
-                    className={rowClass}
                   >
-                    <span className={`inline-flex items-center justify-center h-3.5 w-3.5 rounded border ${isOn ? 'bg-gray-900 dark:bg-gray-100 border-gray-900 dark:border-gray-100 text-white dark:text-gray-900' : 'border-gray-400 dark:border-gray-500'}`}>
-                      {isOn && <span className="text-[10px] leading-none">✓</span>}
+                    <span aria-hidden className={`inline-flex items-center justify-center h-3.5 w-3.5 rounded border ${isOn ? 'bg-gray-900 dark:bg-gray-100 border-gray-900 dark:border-gray-100 text-white dark:text-gray-900' : 'border-gray-400 dark:border-gray-500'}`}>
+                      {isOn && <CheckIcon className="h-3 w-3" />}
                     </span>
-                    <span className={`h-3 w-3 rounded-full ${cls?.swatchBg ?? 'bg-gray-300 dark:bg-gray-600'}`} />
+                    {swatch(char.color)}
                     <span className="truncate flex-1">{char.name ?? 'Unnamed'}</span>
-                  </button>
+                  </MenuItem>
                 )
               })}
-              <button
-                onClick={closeContextMenu}
-                className="w-full text-left px-3 py-2 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border-t border-gray-200 dark:border-gray-700"
-              >
-                Done
-              </button>
-            </div>
-          )
+              <MenuSeparator />
+              <MenuItem onSelect={() => {}}>Done</MenuItem>
+            </>
+          ))
         }
 
         // ----------------------------- Color submenu -----------------------------
-        if (!isContainer && contextMenuView === 'color' && node) {
+        if (!isContainer && contextMenuView === 'color') {
           const current = isPaletteToken(node.manual_color) ? node.manual_color : null
-          return (
-            <div
-              className={`${baseMenuClass} min-w-[220px]`}
-              style={{ left: contextMenu.x, top: contextMenu.y }}
-            >
-              <button
-                onClick={() => setContextMenuView('main')}
-                className="w-full text-left px-3 py-2 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700"
-              >
-                ← Custom color
-              </button>
-              <div className="px-3 py-2 text-[11px] text-gray-500 dark:text-gray-400">
-                Overrides POV character color.
-              </div>
-              <div className="px-3 pb-3 grid grid-cols-6 gap-2">
+          return menu('Custom color', (
+            <>
+              {back('Custom color')}
+              <div className={hint}>Overrides POV character color.</div>
+              <div className="px-2 pb-2 grid grid-cols-6 gap-1 max-lg:grid-cols-5">
                 {PALETTE_TOKENS.map(token => {
                   const cls = paletteClasses(token)
                   if (!cls) return null
@@ -1683,110 +1786,104 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
                   return (
                     <button
                       key={token}
+                      type="button"
+                      role="menuitemradio"
+                      tabIndex={-1}
+                      aria-checked={isCurrent}
+                      aria-label={cls.label}
                       title={cls.label}
-                      onClick={() => { void patchChapter(menuNodeId, { manual_color: token }); closeContextMenu() }}
-                      className={`h-6 w-6 rounded-full ${cls.swatchBg} ring-offset-2 ring-offset-white dark:ring-offset-gray-800 transition ${isCurrent ? 'ring-2 ring-gray-900 dark:ring-gray-100' : 'hover:ring-2 hover:ring-gray-300 dark:hover:ring-gray-500'}`}
+                      onClick={() => {
+                        void patchChapter(menuNodeId, { manual_color: token })
+                        closeContextMenu()
+                      }}
+                      className={`h-6 w-6 max-lg:h-9 max-lg:w-9 cursor-pointer rounded-full ${cls.swatchBg} ring-offset-2 ring-offset-white dark:ring-offset-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isCurrent ? 'ring-2 ring-gray-900 dark:ring-gray-100' : 'hover:ring-2 hover:ring-gray-300 dark:hover:ring-gray-500'}`}
                     />
                   )
                 })}
               </div>
-              <button
-                onClick={() => { void patchChapter(menuNodeId, { manual_color: null }); closeContextMenu() }}
-                className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 border-t border-gray-200 dark:border-gray-700"
-              >
-                Clear custom color
-              </button>
-            </div>
-          )
+              <MenuSeparator />
+              <MenuItem onSelect={() => void patchChapter(menuNodeId, { manual_color: null })}>Clear custom color</MenuItem>
+            </>
+          ))
+        }
+
+        // ------------------------------- Move submenu ------------------------------
+        const folders: { id: string | null; title: string; depth: number }[] = [{ id: null, title: 'Top level', depth: 0 }]
+        const collect = (nodes: TreeNode[], depth: number) => {
+          for (const n of nodes) {
+            // A folder can't move into itself or anything inside it.
+            if (n.nodeType !== 'container' || n.id === menuNodeId) continue
+            folders.push({ id: n.id, title: n.title, depth })
+            collect(n.children ?? [], depth + 1)
+          }
+        }
+        collect(tree, 0)
+        const destinations = folders.filter(f => f.id !== parentId)
+
+        if (contextMenuView === 'move') {
+          return menu('Move to', (
+            <>
+              {back('Move to')}
+              {destinations.map(folder => (
+                <MenuItem key={folder.id ?? 'root'} onSelect={() => void moveIntoContainer(menuNodeId, folder.id)}>
+                  <span className="flex min-w-0 items-center gap-2" style={{ paddingLeft: `${folder.depth * 12}px` }}>
+                    <FolderIcon className="h-4 w-4 flex-shrink-0" />
+                    <span className="truncate">{folder.title}</span>
+                  </span>
+                </MenuItem>
+              ))}
+            </>
+          ))
         }
 
         // ------------------------------- Main menu -------------------------------
-        return (
-          <div
-            className={`${baseMenuClass} min-w-[170px]`}
-            style={{ left: contextMenu.x, top: contextMenu.y }}
-          >
+        return menu(`Actions for ${node.title}`, (
+          <>
             {isContainer && (
               <>
-                <button
-                  onClick={() => {
-                    createContainer(menuNodeId)
-                    closeContextMenu()
-                  }}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100"
-                >
-                  📁 Add Container
-                </button>
-                <button
-                  onClick={() => {
-                    createContent(menuNodeId)
-                    closeContextMenu()
-                  }}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 border-t border-gray-200 dark:border-gray-700"
-                >
-                  📝 Add Content
-                </button>
-                <div className="border-t border-gray-200 dark:border-gray-700"></div>
+                <MenuItem onSelect={() => createContainer(menuNodeId)}>
+                  <FolderIcon /> Add container
+                </MenuItem>
+                <MenuItem onSelect={() => createContent(menuNodeId)}>
+                  <DocumentIcon /> Add content
+                </MenuItem>
+                <MenuSeparator />
               </>
             )}
             {!isContainer && (
               <>
-                <button
-                  onClick={() => {
-                    void createContentBelow(menuNodeId)
-                    closeContextMenu()
-                  }}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 flex items-center justify-between gap-2"
-                >
-                  <span>📝 Add Content Below</span>
-                  <span className="text-[10px] text-gray-400">Alt+N</span>
-                </button>
-                <div className="border-t border-gray-200 dark:border-gray-700"></div>
-                <button
-                  onClick={() => setContextMenuView('pov')}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 flex items-center justify-between gap-2"
-                >
-                  <span>🎭 Set POV character</span>
-                  <span className="text-gray-400">▸</span>
-                </button>
-                <button
-                  onClick={() => setContextMenuView('featured')}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2"
-                >
-                  <span>👥 Featured characters</span>
-                  <span className="text-gray-400">▸</span>
-                </button>
-                <button
-                  onClick={() => setContextMenuView('color')}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2"
-                >
-                  <span>🎨 Custom color</span>
-                  <span className="text-gray-400">▸</span>
-                </button>
-                <div className="border-t border-gray-200 dark:border-gray-700"></div>
+                <MenuItem onSelect={() => void createContentBelow(menuNodeId)}>
+                  <span className="flex-1">Add content below</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">Alt+N</span>
+                </MenuItem>
+                <MenuSeparator />
+                {submenu('pov', 'Set POV character')}
+                {submenu('featured', 'Featured characters')}
+                {submenu('color', 'Custom color')}
+                <MenuSeparator />
               </>
             )}
-            <button
-              onClick={() => {
+            <MenuItem disabled={index <= 0} onSelect={() => void moveByStep(menuNodeId, -1)}>
+              <ArrowUpIcon /> Move up
+            </MenuItem>
+            <MenuItem disabled={index < 0 || index >= siblings.length - 1} onSelect={() => void moveByStep(menuNodeId, 1)}>
+              <ArrowDownIcon /> Move down
+            </MenuItem>
+            {destinations.length > 0 && submenu('move', 'Move to')}
+            <MenuSeparator />
+            <MenuItem
+              onSelect={() => {
                 setEditingNodeId(menuNodeId)
-                const target = findNodeInTree(tree, menuNodeId)
-                if (target) {
-                  setEditingValue(target.title)
-                }
-                closeContextMenu()
+                setEditingValue(node.title)
               }}
-              className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100"
             >
-              ✏️ Rename
-            </button>
-            <button
-              onClick={() => handleDelete(menuNodeId, menuNodeType)}
-              className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-red-600 dark:text-red-400 border-t border-gray-200 dark:border-gray-700"
-            >
-              🗑️ Delete
-            </button>
-          </div>
-        )
+              Rename
+            </MenuItem>
+            <MenuItem tone="danger" onSelect={() => handleDelete(menuNodeId, menuNodeType)}>
+              Delete
+            </MenuItem>
+          </>
+        ))
       })()}
       {toast && (
         <ToastContainer position="bottom-center">
@@ -1817,7 +1914,7 @@ function FeaturedChips({ characters }: { characters: CharacterColorRef[] }) {
   const overflow = characters.length - visible.length
 
   return (
-    <span className="flex-shrink-0 flex items-center gap-0.5" aria-label="Featured characters">
+    <span className="flex-shrink-0 flex items-center gap-0.5" aria-hidden>
       {visible.map(char => {
         const classes = paletteClasses(char.color)
         const bg = classes?.chipBg ?? 'bg-gray-300 dark:bg-gray-600'

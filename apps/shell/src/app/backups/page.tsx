@@ -319,7 +319,7 @@ function BackupsContent() {
                         <span>{status.connection.driveEmail}</span>
                       )}
                       {status?.connection?.driveEmail && status?.connection?.rootFolderName && (
-                        <span className="text-gray-300 dark:text-gray-600 mx-1.5">·</span>
+                        <span className="text-gray-300 dark:text-gray-400 mx-1.5">·</span>
                       )}
                       {status?.connection?.rootFolderName && (
                         <span>Folder: {status.connection.rootFolderName}</span>
@@ -368,7 +368,7 @@ function BackupsContent() {
         {!connected ? (
           <EmptyState
             icon={
-              <svg className="w-12 h-12 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-12 h-12 text-gray-300 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
             }
@@ -403,17 +403,17 @@ function BackupsContent() {
                           >
                             {project.name}
                           </Link>
-                          <span className="text-xs text-gray-400 dark:text-gray-500 flex-shrink-0">
+                          <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
                             {project.chapterCount} chapter{project.chapterCount !== 1 ? 's' : ''}
                           </span>
                         </div>
                         {project.lastSyncedAt && (
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             Last sync: {new Date(project.lastSyncedAt).toLocaleString()}
                           </p>
                         )}
                         {project.lastSyncError && (project.lastSyncStatus === 'failed' || project.lastSyncStatus === 'partial') && (
-                          <p className={`text-xs mt-0.5 ${project.lastSyncStatus === 'partial' ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400'}`}>
+                          <p className={`text-xs mt-0.5 ${project.lastSyncStatus === 'partial' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}`}>
                             {project.lastSyncError}
                           </p>
                         )}
@@ -469,7 +469,7 @@ function BackupsContent() {
         ) : (
           <EmptyState
             icon={
-              <svg className="w-12 h-12 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-12 h-12 text-gray-300 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
               </svg>
             }
@@ -487,19 +487,19 @@ function BackupsContent() {
             </h3>
             <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
               <li className="flex items-start gap-2">
-                <span className="text-blue-500 mt-0.5">1.</span>
+                <span className="text-blue-600 mt-0.5">1.</span>
                 <span><strong>Automatic sync</strong> — when you edit a chapter, it syncs to Drive after 5 minutes of inactivity.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-blue-500 mt-0.5">2.</span>
+                <span className="text-blue-600 mt-0.5">2.</span>
                 <span><strong>Per-project folders</strong> — each project gets its own subfolder under "Bobbinry Backup" in your Drive.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-blue-500 mt-0.5">3.</span>
+                <span className="text-blue-600 mt-0.5">3.</span>
                 <span><strong>Opt out</strong> any project by toggling its switch off. You can re-enable it at any time.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-blue-500 mt-0.5">4.</span>
+                <span className="text-blue-600 mt-0.5">4.</span>
                 <span><strong>One-way sync</strong> — content flows from Bobbinry to Drive. Edits in Drive will be overwritten.</span>
               </li>
             </ul>

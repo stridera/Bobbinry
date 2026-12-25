@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, DM_Sans, Geist_Mono } from "next/font/google";
+import { Literata, DM_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { serializeJsonLd } from "@/lib/json-ld";
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
+const literata = Literata({
+  variable: "--font-literata",
+  subsets: ["latin", "latin-ext"],
+  axes: ["opsz"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -49,8 +51,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  themeColor: "#33706b",
+  themeColor: "#1e716b",
 };
 
 export default function RootLayout({
@@ -77,7 +78,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${playfair.variable} ${dmSans.variable} ${geistMono.variable} antialiased`}>
+      <body className={`${literata.variable} ${dmSans.variable} ${geistMono.variable} antialiased`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

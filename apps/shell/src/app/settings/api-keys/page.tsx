@@ -3,8 +3,9 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { SiteNav } from '@/components/SiteNav'
+import { BackToSettings } from '@/components/BackToSettings'
+import { buttonPrimary, buttonQuiet, buttonSecondary, errorBox } from '@/lib/ui'
 import { apiFetch } from '@/lib/api'
 
 type ResourceId = 'projects' | 'manuscript' | 'entities' | 'stats'
@@ -154,6 +155,8 @@ export default function ApiKeysPage() {
 
   // Revoke state
   const [revoking, setRevoking] = useState<string | null>(null)
+  const [revokeFailed, setRevokeFailed] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const apiToken = session?.apiToken
 
@@ -161,12 +164,13 @@ export default function ApiKeysPage() {
     if (!apiToken) return
     try {
       const res = await apiFetch('/api/api-keys', apiToken)
-      if (res.ok) {
-        const data = await res.json()
-        setKeys(data.keys || [])
-      }
+      if (!res.ok) throw new Error(`Keys failed (${res.status})`)
+      const data = await res.json()
+      setKeys(data.keys || [])
+      setLoadFailed(false)
     } catch (err) {
       console.error('Failed to load API keys:', err)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -249,6 +253,7 @@ export default function ApiKeysPage() {
   const revokeKey = async (keyId: string) => {
     if (!apiToken) return
     setRevoking(keyId)
+    setRevokeFailed(null)
     try {
       const res = await apiFetch(`/api/api-keys/${keyId}`, apiToken, {
         method: 'DELETE',
@@ -256,9 +261,12 @@ export default function ApiKeysPage() {
       if (res.ok) {
         setRevealedKey(null)
         await loadKeys()
+      } else {
+        setRevokeFailed(keyId)
       }
     } catch (err) {
       console.error('Failed to revoke API key:', err)
+      setRevokeFailed(keyId)
     } finally {
       setRevoking(null)
     }
@@ -310,13 +318,11 @@ export default function ApiKeysPage() {
 
       <div className="max-w-3xl mx-auto px-4 py-8">
         <div className="mb-8">
-          <Link href="/settings" className="text-sm text-blue-600 dark:text-blue-400 hover:underline mb-2 inline-block">
-            &larr; Settings
-          </Link>
+          <BackToSettings />
           <div className="flex items-center justify-between">
             <div>
               <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">
-                API Keys
+                API keys
               </h1>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                 Create keys for programmatic access to your data.
@@ -325,7 +331,7 @@ export default function ApiKeysPage() {
             {!showCreate && !revealedKey && (
               <button
                 onClick={() => setShowCreate(true)}
-                className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className={buttonPrimary}
               >
                 Create key
               </button>
@@ -335,7 +341,7 @@ export default function ApiKeysPage() {
 
         {/* Error */}
         {error && (
-          <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+          <div role="alert" className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
             <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
           </div>
         )}
@@ -355,14 +361,14 @@ export default function ApiKeysPage() {
               </code>
               <button
                 onClick={copyKey}
-                className="px-3 py-2 text-sm font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors flex-shrink-0"
+                className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-2 text-sm font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors flex-shrink-0"
               >
                 {copied ? 'Copied!' : 'Copy'}
               </button>
             </div>
             <button
               onClick={() => setRevealedKey(null)}
-              className="mt-3 text-sm text-amber-700 dark:text-amber-400 hover:underline"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 mt-3 text-sm text-amber-700 dark:text-amber-400 hover:underline"
             >
               Dismiss
             </button>
@@ -371,9 +377,9 @@ export default function ApiKeysPage() {
 
         {/* Create form */}
         {showCreate && (
-          <div className="mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+          <div className="mb-6 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
             <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-              Create API Key
+              Create API key
             </h2>
 
             <div className="space-y-4">
@@ -382,13 +388,13 @@ export default function ApiKeysPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   Key name
                 </label>
-                <input
+                <input aria-label="Key name"
                   type="text"
                   value={name}
                   onChange={e => setName(e.target.value)}
                   placeholder="e.g. My CLI key"
                   maxLength={100}
-                  className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
+                  className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
                 />
               </div>
 
@@ -403,13 +409,13 @@ export default function ApiKeysPage() {
 
                 {/* Presets */}
                 <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <span className="text-[10px] uppercase tracking-[0.12em] text-gray-400 dark:text-gray-500 font-medium">
+                  <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
                     Quick pick
                   </span>
                   <button
                     type="button"
                     onClick={() => setPermissions(READ_ONLY_PRESET)}
-                    className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors ${
+                    className={`min-h-10 sm:min-h-8 px-3 text-xs font-medium rounded-md border transition-colors ${
                       isReadOnlyPreset
                         ? 'bg-blue-600 text-white border-blue-600'
                         : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400'
@@ -420,7 +426,7 @@ export default function ApiKeysPage() {
                   <button
                     type="button"
                     onClick={() => setPermissions(FULL_ACCESS_PRESET)}
-                    className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors ${
+                    className={`min-h-10 sm:min-h-8 px-3 text-xs font-medium rounded-md border transition-colors ${
                       isFullAccessPreset
                         ? 'bg-amber-600 text-white border-amber-600'
                         : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-400'
@@ -431,7 +437,7 @@ export default function ApiKeysPage() {
                   <button
                     type="button"
                     onClick={() => setPermissions(EMPTY_PERMISSIONS)}
-                    className="ml-auto text-xs text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+                    className="min-h-10 sm:min-h-8 px-2 ml-auto text-xs text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
                   >
                     Clear
                   </button>
@@ -475,7 +481,7 @@ export default function ApiKeysPage() {
                                   onClick={() =>
                                     setPermissions(p => ({ ...p, [resource.id]: level }))
                                   }
-                                  className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                                  className={`min-h-10 sm:min-h-8 px-3 text-xs font-medium rounded-md transition-colors ${
                                     active
                                       ? `${tone} shadow-sm`
                                       : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
@@ -510,7 +516,7 @@ export default function ApiKeysPage() {
                         key={scope}
                         type="button"
                         onClick={() => setProjectScope(scope)}
-                        className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                        className={`min-h-10 sm:min-h-8 px-3 text-xs font-medium rounded-md transition-colors ${
                           active
                             ? 'bg-blue-600 text-white shadow-sm'
                             : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
@@ -526,7 +532,7 @@ export default function ApiKeysPage() {
                   <select
                     value={selectedProjectId}
                     onChange={e => setSelectedProjectId(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-gray-900 dark:text-gray-100"
+                    className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-gray-900 dark:text-gray-100"
                   >
                     <option value="">Select a project…</option>
                     {projects.map(p => (
@@ -541,10 +547,10 @@ export default function ApiKeysPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   Expiry (optional)
                 </label>
-                <select
+                <select aria-label="Expiry (optional)"
                   value={expiresInDays}
                   onChange={e => setExpiresInDays(e.target.value)}
-                  className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-gray-900 dark:text-gray-100"
+                  className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-gray-900 dark:text-gray-100"
                 >
                   <option value="">No expiry</option>
                   <option value="7">7 days</option>
@@ -564,13 +570,13 @@ export default function ApiKeysPage() {
                     selectedScopes.length === 0 ||
                     (projectScope === 'single' && !selectedProjectId)
                   }
-                  className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+                  className={buttonPrimary}
                 >
-                  {creating ? 'Creating...' : 'Create key'}
+                  {creating ? 'Creating…' : 'Create key'}
                 </button>
                 <button
                   onClick={() => { setShowCreate(false); setError(null) }}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                  className={buttonQuiet}
                 >
                   Cancel
                 </button>
@@ -580,8 +586,15 @@ export default function ApiKeysPage() {
         )}
 
         {/* Keys list */}
-        {keys.length === 0 && !showCreate ? (
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
+        {loadFailed ? (
+          <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+            <p>Your API keys didn&apos;t load.</p>
+            <button type="button" onClick={() => void loadKeys()} className={buttonSecondary}>
+              Try again
+            </button>
+          </div>
+        ) : keys.length === 0 && !showCreate ? (
+          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-8 text-center">
             <p className="text-gray-500 dark:text-gray-400 text-sm">
               No API keys yet. Create one to get started.
             </p>
@@ -589,7 +602,7 @@ export default function ApiKeysPage() {
         ) : keys.length > 0 && (
           <section>
             <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-              Active Keys
+              Active keys
             </h2>
             <div className="space-y-3">
               {keys.map(key => (
@@ -599,8 +612,8 @@ export default function ApiKeysPage() {
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="break-words font-medium text-gray-900 dark:text-gray-100">
                           {key.name}
                         </h3>
                         <code className="text-xs px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 rounded font-mono">
@@ -611,7 +624,7 @@ export default function ApiKeysPage() {
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${
                             key.projectId
-                              ? 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400'
+                              ? 'bg-woad-50 dark:bg-woad-900/20 text-woad-700 dark:text-woad-400'
                               : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
                           }`}
                         >
@@ -627,12 +640,11 @@ export default function ApiKeysPage() {
                             }`}
                           >
                             {g.label}
-                            <span className="mx-1 opacity-50">·</span>
-                            {g.level === 'write' ? 'Read & Write' : 'Read'}
+: {g.level === 'write' ? 'read and write' : 'read'}
                           </span>
                         ))}
                       </div>
-                      <div className="flex items-center gap-3 mt-2 text-xs text-gray-500 dark:text-gray-400">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-gray-500 dark:text-gray-400">
                         <span>Created {formatDate(key.createdAt)}</span>
                         <span>Last used: {formatRelative(key.lastUsedAt)}</span>
                         {key.expiresAt && (
@@ -643,11 +655,17 @@ export default function ApiKeysPage() {
                     <button
                       onClick={() => revokeKey(key.id)}
                       disabled={revoking === key.id}
-                      className="px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 rounded transition-colors disabled:opacity-50 flex-shrink-0"
+                      aria-label={`Revoke ${key.name}`}
+                      className={`max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 ${buttonQuiet} shrink-0 !text-red-700 dark:!text-red-400`}
                     >
-                      {revoking === key.id ? 'Revoking...' : 'Revoke'}
+                      {revoking === key.id ? 'Revoking…' : 'Revoke'}
                     </button>
                   </div>
+                  {revokeFailed === key.id && (
+                    <p role="alert" className={`${errorBox} mt-3`}>
+                      This key was not revoked and still works. Try again.
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
@@ -686,7 +704,7 @@ export default function ApiKeysPage() {
                 </p>
               </div>
               <svg
-                className="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180 flex-shrink-0"
+                className="w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform group-open:rotate-180 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -699,9 +717,9 @@ export default function ApiKeysPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gray-50 dark:bg-gray-800/50">
-                    <th className="text-left px-4 py-2 text-[11px] uppercase tracking-wider font-semibold text-gray-600 dark:text-gray-400">Endpoint</th>
-                    <th className="text-left px-4 py-2 text-[11px] uppercase tracking-wider font-semibold text-gray-600 dark:text-gray-400">Scope</th>
-                    <th className="text-left px-4 py-2 text-[11px] uppercase tracking-wider font-semibold text-gray-600 dark:text-gray-400">Description</th>
+                    <th className="text-left px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400">Endpoint</th>
+                    <th className="text-left px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400">Scope</th>
+                    <th className="text-left px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400">Description</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">

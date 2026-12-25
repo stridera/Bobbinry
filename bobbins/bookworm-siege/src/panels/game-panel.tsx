@@ -276,7 +276,7 @@ export default function GamePanel() {
 
   // ---- render ---------------------------------------------------------
   if (!mounted) {
-    return <div className="p-3 text-sm text-gray-400 dark:text-gray-500">Loading…</div>
+    return <div className="p-3 text-sm text-gray-500 dark:text-gray-400">Loading…</div>
   }
 
   if (phase === 'config') {
@@ -302,13 +302,13 @@ export default function GamePanel() {
             {config.goal.toLocaleString()} words · score {finalScore.toLocaleString()}
           </p>
         </div>
-        <p className="text-xs text-gray-400 dark:text-gray-500">
+        <p className="text-xs text-gray-500 dark:text-gray-400">
           Best score: {best.toLocaleString()}
         </p>
         <button
           type="button"
           onClick={() => setPhase('config')}
-          className="rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
+          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
         >
           New run
         </button>
@@ -331,7 +331,7 @@ export default function GamePanel() {
             className="pointer-events-none absolute inset-x-0 top-2 flex justify-center"
             aria-live="polite"
           >
-            <span className="animate-pulse rounded-full bg-violet-600 px-3 py-1 text-xs font-semibold text-white shadow-lg shadow-violet-500/40">
+            <span className="animate-pulse rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-lg shadow-blue-500/40">
               ✦ {rescueWord}
             </span>
           </div>
@@ -344,7 +344,7 @@ export default function GamePanel() {
             className={
               onPace
                 ? 'font-medium text-green-600 dark:text-green-400'
-                : 'font-medium text-amber-600 dark:text-amber-400'
+                : 'font-medium text-purple-600 dark:text-purple-400'
             }
           >
             {hud.wpm} / {config.targetWpm} wpm
@@ -370,7 +370,7 @@ export default function GamePanel() {
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
           <div
-            className="h-full rounded-full bg-violet-500 transition-[width] duration-300"
+            className="h-full rounded-full bg-blue-500 transition-[width] duration-300"
             style={{ width: `${goalPct}%` }}
           />
         </div>
@@ -440,13 +440,13 @@ function ConfigScreen({
       <button
         type="button"
         onClick={onStart}
-        className="rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
+        className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
       >
         Start writing
       </button>
 
       {best > 0 && (
-        <p className="text-center text-[11px] text-gray-400 dark:text-gray-500">
+        <p className="text-center text-[11px] text-gray-500 dark:text-gray-400">
           Best score: {best.toLocaleString()}
         </p>
       )}

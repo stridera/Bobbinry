@@ -11,7 +11,7 @@ export default function DocsPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link
             href="/"
-            className="font-display text-lg font-bold text-gray-900 dark:text-gray-100 tracking-tight"
+            className="font-story text-lg font-bold text-gray-900 dark:text-gray-100 tracking-tight"
           >
             Bobbinry
           </Link>
@@ -38,7 +38,7 @@ export default function DocsPage() {
         {/* Hero */}
         <section className="mb-16">
           <h1 className="font-display text-4xl sm:text-5xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
-            Build Your Own Bobbin
+            Build your own bobbin
           </h1>
           <p className="mt-4 text-lg text-gray-600 dark:text-gray-400 max-w-2xl leading-relaxed">
             Bobbins are reviewed native packages that extend the Bobbinry shell. The developer guide is the source of truth for manifests, panels, notifications, actions, and external integrations.
@@ -50,7 +50,7 @@ export default function DocsPage() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors"
             >
-              Open Developer Guide
+              Read the developer guide
             </a>
             <a
               href={GITHUB_REPO}
@@ -69,14 +69,14 @@ export default function DocsPage() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-gray-300 dark:hover:border-gray-600 transition-colors"
             >
-              Report an Issue
+              Report an issue
             </a>
           </div>
         </section>
 
         {/* Getting Started */}
         <section className="mb-14">
-          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Getting Started</h2>
+          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Getting started</h2>
           <div className="prose-section">
             <p className="text-gray-600 dark:text-gray-400 mb-4">
               You&apos;ll need <a href="https://bun.sh" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Bun</a> installed. Then clone the repo and scaffold a new bobbin:
@@ -97,7 +97,7 @@ node scripts/create-bobbin.js`}</code>
 
         {/* Bobbin Structure */}
         <section className="mb-14">
-          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Bobbin Structure</h2>
+          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">What a bobbin contains</h2>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
             Every bobbin lives in its own directory with this layout:
           </p>
@@ -142,7 +142,7 @@ ui:
 
         {/* Key Concepts */}
         <section className="mb-14">
-          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Key Concepts</h2>
+          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Key concepts</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
               {
@@ -175,7 +175,7 @@ ui:
 
         {/* SDK Quick Reference */}
         <section className="mb-14">
-          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">SDK Quick Reference</h2>
+          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">SDK quick reference</h2>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
             Native views receive a <code className="text-sm bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">BobbinrySDK</code> instance as a prop. Core APIs:
           </p>
@@ -204,14 +204,14 @@ ui:
               </tbody>
             </table>
           </div>
-          <p className="text-gray-500 dark:text-gray-500 text-sm mt-3">
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-3">
             For cross-bobbin coordination, prefer the SDK helpers such as <code className="text-sm bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">useMessageBus()</code> and <code className="text-sm bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">sdk.messageBus.send()</code>.
           </p>
         </section>
 
         {/* Example */}
         <section className="mb-14">
-          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Example: A Simple View</h2>
+          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Example: a simple view</h2>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
             Here&apos;s a minimal native view that lists and creates entities:
           </p>
@@ -269,7 +269,7 @@ export default function NotesView({ sdk, projectId }: {
 
         {/* API Access */}
         <section className="mb-14">
-          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">API Access</h2>
+          <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">API access</h2>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
             Bobbinry provides a REST API for programmatic read-only access to your projects, entities, stats, and profile.
             Authenticate with a personal API key using a Bearer token.
@@ -351,7 +351,7 @@ export default function NotesView({ sdk, projectId }: {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
               { label: 'GitHub Repository', href: GITHUB_REPO, external: true },
-              { label: 'Report an Issue', href: `${GITHUB_REPO}/issues`, external: true },
+              { label: 'Report an issue', href: `${GITHUB_REPO}/issues`, external: true },
               { label: 'Browse Existing Bobbins', href: '/bobbins', external: false },
               { label: 'Manage API Keys', href: '/settings/api-keys', external: false },
             ].map((link) => (
@@ -364,7 +364,7 @@ export default function NotesView({ sdk, projectId }: {
               >
                 {link.label}
                 <svg
-                  className="w-4 h-4 text-gray-400 dark:text-gray-500 group-hover:text-blue-500 transition-colors"
+                  className="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-blue-500 transition-colors"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -375,7 +375,7 @@ export default function NotesView({ sdk, projectId }: {
             ))}
             <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg px-4 py-3">
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Study these bobbins:</p>
-              <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">bobbins/manuscript/</code>{' '}
                 <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">bobbins/corkboard/</code>{' '}
                 <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">bobbins/dictionary-panel/</code>
@@ -387,15 +387,15 @@ export default function NotesView({ sdk, projectId }: {
 
       {/* Footer */}
       <footer className="border-t border-gray-200 dark:border-gray-800 py-6">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 flex items-center justify-between text-sm text-gray-400 dark:text-gray-500">
-          <Link href="/" className="font-display font-semibold hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
+          <Link href="/" className="font-display font-semibold hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
             Bobbinry
           </Link>
           <a
             href={GITHUB_REPO}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+            className="hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
           >
             GitHub
           </a>

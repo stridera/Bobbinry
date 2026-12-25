@@ -7,6 +7,9 @@ import Link from 'next/link'
 import { config } from '@/lib/config'
 import { loginHref } from '@/lib/auth-redirect'
 import { apiFetch } from '@/lib/api'
+import { sendFollow } from '@/lib/follow'
+import { buttonPrimary, buttonSecondary, textLink } from '@/lib/ui'
+import { LoadError } from '@/components/LoadError'
 import { ReaderNav } from '@/components/ReaderNav'
 import { OptimizedImage } from '@/components/OptimizedImage'
 import { ReaderProjectCard } from '@/components/ReaderProjectCard'
@@ -53,6 +56,10 @@ export default function AuthorReadPage() {
   const [followedProjects, setFollowedProjects] = useState<Set<string>>(new Set())
   const [isSubscribed, setIsSubscribed] = useState(false)
   const [hasPaidTiers, setHasPaidTiers] = useState(false)
+  const [followStatusFailed, setFollowStatusFailed] = useState(false)
+  // Per project: what went wrong with the last Follow or Unfollow.
+  const [followErrors, setFollowErrors] = useState<Record<string, string>>({})
+  const [pendingFollows, setPendingFollows] = useState<Set<string>>(new Set())
 
   const apiToken = session?.apiToken as string | undefined
   const userId = session?.user?.id
@@ -82,6 +89,7 @@ export default function AuthorReadPage() {
   const checkFollowStatuses = useCallback(async () => {
     if (!apiToken || projects.length === 0) return
     const headers: Record<string, string> = { 'Authorization': `Bearer ${apiToken}` }
+    setFollowStatusFailed(false)
     const results = await Promise.all(
       projects.map(async (p) => {
         try {
@@ -91,13 +99,14 @@ export default function AuthorReadPage() {
           )
           if (res.ok) {
             const data = await res.json()
-            return data.isFollowing ? p.id : null
+            return { id: p.id, following: !!data.isFollowing }
           }
         } catch {}
         return null
       })
     )
-    setFollowedProjects(new Set(results.filter(Boolean) as string[]))
+    if (results.some(r => r === null)) setFollowStatusFailed(true)
+    setFollowedProjects(new Set(results.flatMap(r => (r?.following ? [r.id] : []))))
   }, [apiToken, projects])
 
   const authorUserId = author?.userId
@@ -147,26 +156,33 @@ export default function AuthorReadPage() {
   // fetched, before React has re-rendered with the refreshed session.
   const handleFollowProject = async (projectId: string, tokenOverride?: string) => {
     const token = tokenOverride || apiToken
-    if (!token) return
-    const isCurrentlyFollowing = followedProjects.has(projectId)
+    if (!token || pendingFollows.has(projectId)) return
+    const wasFollowing = followedProjects.has(projectId)
+    const apply = (following: boolean) => setFollowedProjects(prev => {
+      const next = new Set(prev)
+      if (following) next.add(projectId)
+      else next.delete(projectId)
+      return next
+    })
 
-    try {
-      if (isCurrentlyFollowing) {
-        const res = await apiFetch(`/api/projects/${projectId}/follow`, token, { method: 'DELETE' })
-        if (res.ok) {
-          setFollowedProjects(prev => {
-            const next = new Set(prev)
-            next.delete(projectId)
-            return next
-          })
-        }
-      } else {
-        const res = await apiFetch(`/api/projects/${projectId}/follow`, token, { method: 'POST' })
-        if (res.ok) {
-          setFollowedProjects(prev => new Set(prev).add(projectId))
-        }
-      }
-    } catch {}
+    setFollowErrors(prev => ({ ...prev, [projectId]: '' }))
+    setPendingFollows(prev => new Set(prev).add(projectId))
+    apply(!wasFollowing)
+    const failure = await sendFollow(
+      `/api/projects/${projectId}/follow`,
+      token,
+      { method: wasFollowing ? 'DELETE' : 'POST' },
+      !wasFollowing
+    )
+    if (failure) {
+      apply(wasFollowing)
+      setFollowErrors(prev => ({ ...prev, [projectId]: failure }))
+    }
+    setPendingFollows(prev => {
+      const next = new Set(prev)
+      next.delete(projectId)
+      return next
+    })
   }
 
   // The client session can lag the server cookie (a failed /api/auth/session
@@ -201,20 +217,24 @@ export default function AuthorReadPage() {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
         <ReaderNav crumbs={[{ label: 'Explore', href: '/explore' }]} />
-        <div className="flex items-center justify-center py-32">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-              {error || 'Author not found'}
-            </h1>
-            <Link href="/explore" className="text-blue-600 dark:text-blue-400 hover:underline">
-              Browse Stories
-            </Link>
-          </div>
+        <div className="max-w-md mx-auto px-4 py-24 text-center">
+          {error && error !== 'Author not found' ? (
+            <LoadError message="Couldn't load this author. Check your connection and try again." onRetry={() => void loadAuthor()} />
+          ) : (
+            <>
+              <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+                Author not found
+              </h1>
+              <p className="text-gray-500 dark:text-gray-400 mb-4">Check the address, or look for them on Explore.</p>
+              <Link href="/explore" className={buttonSecondary}>
+                Browse stories
+              </Link>
+            </>
+          )}
         </div>
       </div>
     )
   }
-
   const displayName = author.displayName || author.userName || author.username
   const isOwnPage = userId === author.userId
 
@@ -222,57 +242,53 @@ export default function AuthorReadPage() {
   const collectionProjectIds = new Set(collections.flatMap(c => c.projectIds))
   const uncategorizedProjects = projects.filter(p => !collectionProjectIds.has(p.id))
 
-  const renderProjectCard = (project: PublishedProject, badge?: string) => (
-    <ReaderProjectCard
-      key={project.id}
-      href={`/read/${author.username}/${project.shortUrl}`}
-      name={project.name}
-      coverImage={project.coverImage}
-      description={project.description}
-      badge={badge}
-    >
-      {!isOwnPage && (
-        <div className="flex items-center gap-2 mt-3">
-          {isSubscribed ? (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
-              Subscribed
-            </span>
-          ) : (
-            <>
-              {userId ? (
-                <button
-                  onClick={() => handleFollowProject(project.id)}
-                  className={`text-xs px-2.5 py-1 rounded-full transition-colors ${
-                    followedProjects.has(project.id)
-                      ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400'
-                      : 'bg-blue-600 text-white hover:bg-blue-700'
-                  }`}
-                >
-                  {followedProjects.has(project.id) ? 'Following' : 'Follow'}
-                </button>
+  const renderProjectCard = (project: PublishedProject, badge?: string) => {
+    const following = followedProjects.has(project.id)
+    return (
+      <ReaderProjectCard
+        key={project.id}
+        href={`/read/${author.username}/${project.shortUrl}`}
+        name={project.name}
+        coverImage={project.coverImage}
+        description={project.description}
+        badge={badge}
+      >
+        {!isOwnPage && (
+          <div className="mt-auto pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {isSubscribed ? (
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+                  Subscribed
+                </span>
               ) : (
-                <button
-                  onClick={() => handleSignedOutFollowClick(project.id)}
-                  disabled={sessionStatus === 'loading'}
-                  className="text-xs px-2.5 py-1 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
-                >
-                  Follow
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => (userId ? handleFollowProject(project.id) : handleSignedOutFollowClick(project.id))}
+                    disabled={pendingFollows.has(project.id) || (!userId && sessionStatus === 'loading')}
+                    aria-pressed={following}
+                    className={following ? buttonSecondary : buttonPrimary}
+                  >
+                    {following ? 'Following' : 'Follow'}
+                  </button>
+                  {hasPaidTiers && (
+                    <Link href={`/read/${author.username}/${project.shortUrl}?tab=support`} className={buttonSecondary}>
+                      Subscribe
+                    </Link>
+                  )}
+                </>
               )}
-              {hasPaidTiers && (
-                <Link
-                  href={`/read/${author.username}/${project.shortUrl}#support`}
-                  className="text-xs px-2.5 py-1 rounded-full bg-purple-600 text-white hover:bg-purple-700 transition-colors"
-                >
-                  Subscribe
-                </Link>
-              )}
-            </>
-          )}
-        </div>
-      )}
-    </ReaderProjectCard>
-  )
+            </div>
+            {followErrors[project.id] && (
+              <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
+                {followErrors[project.id]}
+              </p>
+            )}
+          </div>
+        )}
+      </ReaderProjectCard>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -280,36 +296,42 @@ export default function AuthorReadPage() {
 
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Author header */}
-        <div className="flex items-center gap-4 mb-8">
+        <div className="flex items-start gap-4 mb-8">
           {author.avatarUrl ? (
             <OptimizedImage
               src={author.avatarUrl}
               variant="thumb"
               alt={displayName}
-              className="w-16 h-16 rounded-full object-cover"
+              className="w-16 h-16 rounded-full object-cover shrink-0"
             />
           ) : (
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-400 to-blue-500 flex items-center justify-center text-white font-bold text-2xl">
+            <div className="w-16 h-16 shrink-0 rounded-full bg-blue-600 dark:bg-blue-700 flex items-center justify-center text-white font-bold text-2xl" aria-hidden="true">
               {displayName.charAt(0).toUpperCase()}
             </div>
           )}
-          <div>
-            <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">
               {displayName}
             </h1>
-            <div className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
-              <span>@{author.username}</span>
-              <span>&middot;</span>
-              <span>{projects.length} published work{projects.length !== 1 ? 's' : ''}</span>
-            </div>
-            <Link
-              href={`/u/${author.username}`}
-              className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1 inline-block"
-            >
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              @{author.username}, {projects.length} published work{projects.length !== 1 ? 's' : ''}
+            </p>
+            {author.bio && (
+              <p className="mt-2 max-w-prose whitespace-pre-line text-gray-700 dark:text-gray-300">{author.bio}</p>
+            )}
+            <Link href={`/u/${author.username}`} className={`${textLink} inline-flex min-h-10 sm:min-h-8 items-center text-sm`}>
               View full profile
             </Link>
           </div>
         </div>
+
+        {followStatusFailed && !isOwnPage && (
+          <LoadError
+            message="Couldn't check which of these you follow."
+            onRetry={() => void checkFollowStatuses()}
+            className="mb-6"
+          />
+        )}
 
         {projects.length === 0 ? (
           <div className="text-center py-12">
@@ -330,26 +352,26 @@ export default function AuthorReadPage() {
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="flex items-center gap-2 min-w-0">
-                        <svg className="w-5 h-5 text-gray-400 dark:text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                         </svg>
-                        <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">
+                        <h2 className="font-story text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">
                           {collection.name}
                         </h2>
-                        <span className="text-xs text-gray-400 dark:text-gray-500 flex-shrink-0">
+                        <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
                           {collProjects.length} book{collProjects.length !== 1 ? 's' : ''}
                         </span>
                       </div>
                     </div>
                     <Link
                       href={`/read/${author.username}/collection/${collection.shortUrl ?? collection.id}`}
-                      className="text-xs text-blue-600 dark:text-blue-400 hover:underline flex-shrink-0"
+                      className={`${textLink} inline-flex min-h-10 sm:min-h-8 items-center text-sm shrink-0`}
                     >
                       View series
                     </Link>
                   </div>
                   {collection.description && (
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-4 -mt-2">
+                    <p className="font-story text-sm text-gray-600 dark:text-gray-400 mb-4">
                       {collection.description}
                     </p>
                   )}
@@ -367,7 +389,7 @@ export default function AuthorReadPage() {
               <section>
                 {collections.length > 0 && (
                   <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                    Standalone Works
+                    Standalone works
                   </h2>
                 )}
                 <div className="grid gap-4 sm:grid-cols-2">

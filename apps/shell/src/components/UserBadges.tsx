@@ -30,13 +30,13 @@ const BADGE_CONFIG: Record<string, { label: string; bg: string; text: string }> 
   },
   beta_tester: {
     label: 'Beta Tester',
-    bg: 'bg-teal-100 dark:bg-teal-900/40',
-    text: 'text-teal-800 dark:text-teal-300',
+    bg: 'bg-blue-100 dark:bg-blue-900/40',
+    text: 'text-blue-800 dark:text-blue-300',
   },
   contributor: {
     label: 'Contributor',
-    bg: 'bg-indigo-100 dark:bg-indigo-900/40',
-    text: 'text-indigo-800 dark:text-indigo-300',
+    bg: 'bg-woad-100 dark:bg-woad-900/40',
+    text: 'text-woad-800 dark:text-woad-300',
   },
 }
 

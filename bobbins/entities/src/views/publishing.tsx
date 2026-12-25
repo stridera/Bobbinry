@@ -506,12 +506,12 @@ export default function PublishingView({ projectId, sdk }: PublishingViewProps) 
                   className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[11px] text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
                   title={t.description ?? undefined}
                 >
-                  <span className="font-mono text-gray-400 dark:text-gray-500">T{t.tierLevel}</span>
+                  <span className="font-mono text-gray-500 dark:text-gray-400">T{t.tierLevel}</span>
                   <span>{t.name}</span>
                 </span>
               ))}
               {!acceptsPayments && (
-                <span className="text-amber-700 dark:text-amber-400">
+                <span className="text-purple-700 dark:text-purple-300">
                   (Stripe not connected — tiers are visible but no one can subscribe yet)
                 </span>
               )}
@@ -526,7 +526,7 @@ export default function PublishingView({ projectId, sdk }: PublishingViewProps) 
       </div>
 
       {/* Types list */}
-      <div className="flex-1 overflow-y-auto p-8">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-8">
         {filteredTypes.length === 0 ? (
           <EmptyState
             title={types.length === 0 ? 'No entity types yet' : 'All types are drafts'}
@@ -571,7 +571,7 @@ export default function PublishingView({ projectId, sdk }: PublishingViewProps) 
                       {isExpanded && (
                         <div className="border-t border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900/40">
                           {!t.isPublished && list && list.some(r => r.isPublished) && (
-                            <div className="mb-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-200">
+                            <div className="mb-3 flex items-start gap-2 rounded-md border border-purple-200 bg-purple-50 px-3 py-2 text-xs text-purple-800 dark:border-purple-700/50 dark:bg-purple-900/20 dark:text-purple-200">
                               <svg className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                               </svg>
@@ -583,7 +583,7 @@ export default function PublishingView({ projectId, sdk }: PublishingViewProps) 
                                 type="button"
                                 onClick={() => togglePublishType(t, true)}
                                 disabled={busy === `type:${t.typeId}`}
-                                className="flex-shrink-0 rounded border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-60 dark:border-amber-700 dark:bg-gray-900 dark:text-amber-200 dark:hover:bg-amber-900/40"
+                                className="flex-shrink-0 rounded border border-purple-300 bg-white px-2 py-0.5 text-[11px] font-medium text-purple-800 hover:bg-purple-100 disabled:opacity-60 dark:border-purple-700 dark:bg-gray-900 dark:text-purple-200 dark:hover:bg-purple-900/40"
                               >
                                 Publish section
                               </button>
@@ -617,7 +617,7 @@ export default function PublishingView({ projectId, sdk }: PublishingViewProps) 
                                     <div className="mb-2 flex items-center gap-2">
                                       <div className="relative flex-1">
                                         <svg
-                                          className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 dark:text-gray-500"
+                                          className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500 dark:text-gray-400"
                                           fill="none"
                                           stroke="currentColor"
                                           viewBox="0 0 24 24"
@@ -639,7 +639,7 @@ export default function PublishingView({ projectId, sdk }: PublishingViewProps) 
                                             }))
                                           }
                                           placeholder={`Search ${list.length} ${t.label.toLowerCase()}…`}
-                                          className="w-full rounded-md border border-gray-200 bg-white py-1.5 pl-7 pr-2 text-xs text-gray-800 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:placeholder:text-gray-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/30"
+                                          className="w-full rounded-md border border-gray-200 bg-white py-1.5 pl-7 pr-2 text-xs text-gray-800 placeholder:text-gray-500 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:placeholder:text-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500/30"
                                         />
                                       </div>
                                       {q && (
@@ -799,7 +799,7 @@ function SortableTypeRow({
         isDragging ? 'shadow-2xl z-10' : ''
       }`}
     >
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 px-3 sm:px-4 py-3">
         <DragHandle attributes={attributes} listeners={listeners} />
 
         <button
@@ -851,7 +851,7 @@ function SortableTypeRow({
           </button>
         </div>
 
-        <div className="flex-shrink-0">
+        <div className="flex-shrink-0 max-sm:basis-full max-sm:pl-8">
           <PublishControl
             isPublished={t.isPublished}
             minimumTierLevel={t.minimumTierLevel}
@@ -912,7 +912,7 @@ function SortableEntityRow({
     <li
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-3 rounded-md bg-white px-3 py-2 dark:bg-gray-800 ${
+      className={`flex flex-wrap items-center gap-3 rounded-md bg-white px-3 py-2 dark:bg-gray-800 ${
         isDragging ? 'shadow-xl z-10' : ''
       }`}
     >
@@ -930,7 +930,7 @@ function SortableEntityRow({
       >
         {row.name}
       </button>
-      <div className="flex-shrink-0">
+      <div className="flex-shrink-0 max-sm:basis-full max-sm:pl-7">
         <PublishControl
           isPublished={row.isPublished}
           minimumTierLevel={row.minimumTierLevel}
@@ -969,7 +969,7 @@ function DragHandle({
   small?: boolean
 }) {
   const size = small ? 'h-4 w-4' : 'h-5 w-5'
-  const baseClass = `${size} flex-shrink-0 text-gray-400 dark:text-gray-500 transition-colors`
+  const baseClass = `${size} flex-shrink-0 text-gray-500 dark:text-gray-400 transition-colors`
 
   if (disabled) {
     return (
@@ -988,8 +988,8 @@ function DragHandle({
       type="button"
       {...attributes}
       {...listeners}
-      className={`${baseClass} cursor-grab hover:text-gray-600 dark:hover:text-gray-300 active:cursor-grabbing`}
-      aria-label="Drag to reorder"
+      className={`${baseClass} cursor-grab hover:text-gray-800 dark:hover:text-gray-200 active:cursor-grabbing`}
+      aria-label="Reorder: press space, then the arrow keys"
     >
       <GripIcon />
     </button>
@@ -998,7 +998,7 @@ function DragHandle({
 
 function GripIcon() {
   return (
-    <svg className="h-full w-full" fill="currentColor" viewBox="0 0 20 20">
+    <svg aria-hidden className="h-full w-full" fill="currentColor" viewBox="0 0 20 20">
       <circle cx="7" cy="5" r="1.5" />
       <circle cx="7" cy="10" r="1.5" />
       <circle cx="7" cy="15" r="1.5" />

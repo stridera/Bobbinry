@@ -97,12 +97,12 @@ export default function SessionStatsPanel() {
   return (
     <span className="flex items-center gap-3 text-xs">
       {sessionWords !== 0 && (
-        <span className={sessionWords > 0 ? 'text-green-500 dark:text-green-400' : 'text-red-500 dark:text-red-400'}>
+        <span className={sessionWords > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
           {sessionWords > 0 ? '+' : ''}{sessionWords.toLocaleString()} words this session
         </span>
       )}
       {elapsed && (
-        <span className="text-gray-400 dark:text-gray-500">
+        <span className="text-gray-500 dark:text-gray-400">
           {elapsed}
         </span>
       )}

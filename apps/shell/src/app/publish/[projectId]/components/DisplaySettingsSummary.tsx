@@ -10,6 +10,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { apiFetch } from '@/lib/api'
+import { textLink } from '@/lib/ui'
 import {
   resolveDisplaySettings,
   sanitizeDisplaySettings,
@@ -35,7 +36,7 @@ const PROVENANCE_CLASS: Record<Provenance, string> = {
   user:
     'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300',
   default:
-    'bg-gray-50 text-gray-400 dark:bg-gray-800/60 dark:text-gray-500',
+    'bg-gray-50 text-gray-500 dark:bg-gray-800/60 dark:text-gray-400',
 }
 
 const FIELD_ORDER = Object.keys(DISPLAY_FIELD_LABELS) as (keyof ManuscriptDisplaySettings)[]
@@ -79,14 +80,14 @@ export function DisplaySettingsSummary({ projectId, apiToken }: { projectId: str
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 p-5">
+    <section className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800 p-5">
       <div className="mb-1 flex items-center justify-between">
         <h3 className="font-display text-sm font-semibold text-gray-900 dark:text-gray-100">
-          Manuscript Display
+          Manuscript display
         </h3>
         <Link
           href={`/projects/${projectId}/settings#manuscript-display`}
-          className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+          aria-label="Edit manuscript display" className={`inline-flex min-h-10 sm:min-h-6 items-center text-xs font-medium ${textLink}`}
         >
           Edit
         </Link>

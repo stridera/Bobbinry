@@ -10,6 +10,10 @@ import { apiFetch } from '@/lib/api'
 import { SiteNav } from '@/components/SiteNav'
 import { OptimizedImage } from '@/components/OptimizedImage'
 import { UserBadges } from '@/components/UserBadges'
+import { ThreadCover } from '@/components/ThreadCover'
+import { LoadError } from '@/components/LoadError'
+import { sendFollow } from '@/lib/follow'
+import { buttonPrimary, buttonSecondary, errorBox, focusRing } from '@/lib/ui'
 
 interface UserProfile {
   userId: string
@@ -127,6 +131,9 @@ function PublicProfileContent() {
   const [isFollowing, setIsFollowing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [followLoading, setFollowLoading] = useState(false)
+  const [followError, setFollowError] = useState<string | null>(null)
+  const [followStatusFailed, setFollowStatusFailed] = useState(false)
+  const [projectsFailed, setProjectsFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [subscribing, setSubscribing] = useState<string | null>(null)
   const [subscribeError, setSubscribeError] = useState<string | null>(null)
@@ -181,6 +188,9 @@ function PublicProfileContent() {
       const res = await fetch(`${config.apiUrl}/api/users/by-username/${encodeURIComponent(username)}`)
       if (res.ok) {
         data = await res.json()
+      } else if (res.status !== 404) {
+        setError('Failed to load profile')
+        return
       } else {
         // username not found — try as a user ID (UUID)
         const idRes = await fetch(`${config.apiUrl}/api/users/${encodeURIComponent(username)}/profile`)
@@ -222,6 +232,7 @@ function PublicProfileContent() {
         fetch(`${config.apiUrl}/api/users/${data.profile.userId}/badges`)
       ])
 
+      setProjectsFailed(!projectsRes.ok)
       if (projectsRes.ok) {
         const projectsData = await projectsRes.json()
         setProjects(projectsData.projects || [])
@@ -246,6 +257,7 @@ function PublicProfileContent() {
 
   const checkFollowStatus = useCallback(async () => {
     if (!sessionUserId || !profileUserId) return
+    setFollowStatusFailed(false)
     try {
       const res = await fetch(
         `${config.apiUrl}/api/users/${sessionUserId}/is-following/${profileUserId}`
@@ -253,8 +265,12 @@ function PublicProfileContent() {
       if (res.ok) {
         const data = await res.json()
         setIsFollowing(data.isFollowing)
+      } else {
+        setFollowStatusFailed(true)
       }
-    } catch {}
+    } catch {
+      setFollowStatusFailed(true)
+    }
   }, [sessionUserId, profileUserId])
 
   const loadSubscriptionState = useCallback(async () => {
@@ -292,36 +308,29 @@ function PublicProfileContent() {
     loadSubscriptionState()
   }, [profileUserId, sessionUserId, apiToken, isOwnProfile, loadSubscriptionState])
 
+  // Optimistic: flip first, restore it and say so if the API refuses.
   const handleFollow = async () => {
     if (!apiToken || !session?.user?.id || !profile?.userId) return
-    setFollowLoading(true)
-    try {
-      if (isFollowing) {
-        await apiFetch(
-          `/api/users/${session.user.id}/follow/${profile.userId}`,
-          apiToken,
-          { method: 'DELETE' }
-        )
-        setIsFollowing(false)
-        setProfile(prev => prev ? { ...prev, followerCount: prev.followerCount - 1 } : prev)
-      } else {
-        await apiFetch(
-          `/api/users/${session.user.id}/follow`,
-          apiToken,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ followingId: profile.userId })
-          }
-        )
-        setIsFollowing(true)
-        setProfile(prev => prev ? { ...prev, followerCount: prev.followerCount + 1 } : prev)
-      }
-    } catch (err) {
-      console.error('Failed to update follow status:', err)
-    } finally {
-      setFollowLoading(false)
+    const wasFollowing = isFollowing
+    const apply = (following: boolean) => {
+      setIsFollowing(following)
+      setProfile(prev => prev ? { ...prev, followerCount: Math.max(0, prev.followerCount + (following ? 1 : -1)) } : prev)
     }
+    setFollowLoading(true)
+    setFollowError(null)
+    apply(!wasFollowing)
+    const failure = wasFollowing
+      ? await sendFollow(`/api/users/${session.user.id}/follow/${profile.userId}`, apiToken, { method: 'DELETE' }, false)
+      : await sendFollow(`/api/users/${session.user.id}/follow`, apiToken, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ followingId: profile.userId })
+        }, true)
+    if (failure) {
+      apply(wasFollowing)
+      setFollowError(failure)
+    }
+    setFollowLoading(false)
   }
 
   const handleSubscribe = async (tierId: string) => {
@@ -397,15 +406,19 @@ function PublicProfileContent() {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
         <SiteNav />
-        <div className="flex items-center justify-center py-32">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-              {error || 'Profile not found'}
-            </h1>
-            <Link href="/explore" className="text-blue-600 dark:text-blue-400 hover:underline">
-              Browse Stories
-            </Link>
-          </div>
+        <div className="max-w-md mx-auto px-4 py-24 text-center">
+          {error && error !== 'User not found' ? (
+            <LoadError message="Couldn't load this profile. Check your connection and try again." onRetry={() => void loadProfile()} />
+          ) : (
+            <>
+              <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+                User not found
+              </h1>
+              <Link href="/explore" className={buttonSecondary}>
+                Browse stories
+              </Link>
+            </>
+          )}
         </div>
       </div>
     )
@@ -425,105 +438,98 @@ function PublicProfileContent() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <SiteNav />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         {/* Success banner */}
         {justSubscribed && (
-          <div className="mb-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-            <p className="text-sm text-green-700 dark:text-green-300 font-medium">
-              Subscription activated! You now have access to subscriber content.
+          <div role="status" className="mb-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+            <p className="text-sm text-green-800 dark:text-green-300 font-medium">
+              Subscription activated. You now have access to subscriber content.
             </p>
           </div>
         )}
 
-        {/* Profile Hero */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden mb-8">
-          {/* Decorative header band */}
-          <div className="h-24 bg-gradient-to-br from-blue-500/20 via-blue-600/10 to-purple-500/10 dark:from-blue-500/10 dark:via-blue-600/5 dark:to-purple-500/5" />
+        {/* Profile header */}
+        <div className="mb-8">
+            <div className="flex flex-wrap items-center gap-4">
+              {profile.avatarUrl ? (
+                <OptimizedImage
+                  src={profile.avatarUrl}
+                  variant="thumb"
+                  alt={displayName}
+                  className="w-20 h-20 rounded-full object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-20 h-20 shrink-0 rounded-full bg-blue-600 dark:bg-blue-700 flex items-center justify-center text-white text-3xl font-bold" aria-hidden="true">
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
 
-          <div className="px-6 pb-6">
-            {/* Avatar + actions row */}
-            <div className="flex items-end justify-between -mt-12 mb-4">
-              <div className="ring-4 ring-white dark:ring-gray-800 rounded-full">
-                {profile.avatarUrl ? (
-                  <OptimizedImage
-                    src={profile.avatarUrl}
-                    variant="thumb"
-                    alt={displayName}
-                    className="w-24 h-24 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="w-24 h-24 rounded-full bg-blue-600 dark:bg-blue-700 flex items-center justify-center text-white text-3xl font-bold">
-                    {displayName.charAt(0).toUpperCase()}
-                  </div>
-                )}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">
+                    {displayName}
+                  </h1>
+                  {badges.length > 0 && <UserBadges badges={badges} size="md" />}
+                </div>
+                <p className="text-sm text-gray-500 dark:text-gray-400">@{profile.username}</p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex w-full items-center gap-2 sm:w-auto">
                 {isOwnProfile && (
-                  <Link
-                    href="/settings"
-                    className="px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                  >
-                    Edit Profile
+                  <Link href="/settings" className={`${buttonSecondary} w-full sm:w-auto`}>
+                    Edit profile
                   </Link>
                 )}
                 {!isOwnProfile && session?.user && (
                   <button
+                    type="button"
                     onClick={handleFollow}
                     disabled={followLoading}
-                    className={`px-5 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 ${
-                      isFollowing
-                        ? 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-red-300 dark:hover:border-red-700 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20'
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
-                    }`}
+                    aria-pressed={isFollowing}
+                    className={`${isFollowing ? buttonSecondary : buttonPrimary} w-full sm:w-auto`}
                   >
-                    {followLoading ? '...' : isFollowing ? 'Following' : 'Follow'}
+                    {isFollowing ? 'Following' : 'Follow'}
                   </button>
                 )}
                 {!session?.user && (
-                  <Link
-                    href="/login"
-                    className="px-5 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors"
-                  >
-                    Sign in to Follow
+                  <Link href="/login" className={`${buttonPrimary} w-full sm:w-auto`}>
+                    Sign in to follow
                   </Link>
                 )}
               </div>
             </div>
 
-            {/* Name & username */}
-            <div className="flex items-center gap-2">
-              <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">
-                {displayName}
-              </h1>
-              {badges.length > 0 && <UserBadges badges={badges} size="md" />}
-            </div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">@{profile.username}</p>
+            {followError && (
+              <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{followError}</p>
+            )}
+            {followStatusFailed && !isOwnProfile && (
+              <LoadError
+                message="Couldn't check whether you follow them."
+                onRetry={() => void checkFollowStatus()}
+                className="mt-3"
+              />
+            )}
 
             {/* Bio */}
             {profile.bio && (
-              <p className="text-gray-700 dark:text-gray-300 mt-3 whitespace-pre-line leading-relaxed">
+              <p className="max-w-prose text-gray-700 dark:text-gray-300 mt-4 whitespace-pre-line leading-relaxed">
                 {profile.bio}
               </p>
             )}
 
             {/* Stats */}
-            <div className="flex items-center gap-5 mt-4 text-sm">
-              <span className="text-gray-900 dark:text-gray-100">
-                <strong>{profile.followerCount}</strong>{' '}
-                <span className="text-gray-500 dark:text-gray-400">followers</span>
-              </span>
-              <span className="text-gray-300 dark:text-gray-600">|</span>
-              <span className="text-gray-900 dark:text-gray-100">
-                <strong>{profile.followingCount}</strong>{' '}
-                <span className="text-gray-500 dark:text-gray-400">following</span>
-              </span>
-              <span className="text-gray-300 dark:text-gray-600">|</span>
-              <span className="text-gray-900 dark:text-gray-100">
-                <strong>{projects.length}</strong>{' '}
-                <span className="text-gray-500 dark:text-gray-400">published works</span>
-              </span>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 mt-3 text-sm">
+              {([
+                [profile.followerCount, profile.followerCount === 1 ? 'follower' : 'followers'],
+                [profile.followingCount, 'following'],
+                [projects.length, projects.length === 1 ? 'published work' : 'published works'],
+              ] as const).map(([count, label]) => (
+                <span key={label} className="text-gray-900 dark:text-gray-100">
+                  <strong>{count}</strong>{' '}
+                  <span className="text-gray-500 dark:text-gray-400">{label}</span>
+                </span>
+              ))}
             </div>
 
             {/* Social links as icon pills */}
@@ -534,7 +540,7 @@ function PublicProfileContent() {
                     href={profile.websiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                    className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 px-3 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${focusRing}`}
                   >
                     <WebsiteIcon className="w-3.5 h-3.5" />
                     {profile.websiteUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
@@ -545,7 +551,7 @@ function PublicProfileContent() {
                     href={`https://bsky.app/profile/${profile.blueskyHandle}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
+                    className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 px-3 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${focusRing}`}
                   >
                     <BlueskyIcon className="w-3.5 h-3.5" />
                     @{profile.blueskyHandle}
@@ -556,7 +562,7 @@ function PublicProfileContent() {
                     href={`https://www.threads.net/${profile.threadsHandle.replace(/^@/, '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                    className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 px-3 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${focusRing}`}
                   >
                     <ThreadsIcon className="w-3.5 h-3.5" />
                     {profile.threadsHandle}
@@ -567,35 +573,37 @@ function PublicProfileContent() {
                     href={`https://www.instagram.com/${profile.instagramHandle.replace(/^@/, '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-pink-100 dark:hover:bg-pink-900/20 hover:text-pink-700 dark:hover:text-pink-300 transition-colors"
+                    className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 px-3 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${focusRing}`}
                   >
                     <InstagramIcon className="w-3.5 h-3.5" />
                     {profile.instagramHandle}
                   </a>
                 )}
                 {profile.discordHandle && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
                     <DiscordIcon className="w-3.5 h-3.5" />
                     {profile.discordHandle}
                   </span>
                 )}
               </div>
             )}
-          </div>
         </div>
 
         {/* Published Works */}
-        {projects.length > 0 && (
+        {(projects.length > 0 || projectsFailed) && (
           <div className="mb-8">
             <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-              Published Works
+              Published works
             </h2>
+            {projectsFailed && (
+              <LoadError message="Couldn't load their published works." onRetry={() => void loadProfile()} />
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               {projects.map(project => (
                 <Link
                   key={project.id}
                   href={project.shortUrl ? `/read/${profile?.username || profile?.userId}/${project.shortUrl}` : '#'}
-                  className="group bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md hover:border-blue-200 dark:hover:border-blue-800 transition-all"
+                  className={`group bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 hover:border-blue-300 dark:hover:border-blue-700 transition-colors ${focusRing}`}
                 >
                   <div className="flex gap-4">
                     {project.coverImage ? (
@@ -606,29 +614,22 @@ function PublicProfileContent() {
                         className="w-16 h-22 rounded-lg object-cover flex-shrink-0"
                       />
                     ) : (
-                      <div className="w-16 h-22 rounded-lg bg-gray-100 dark:bg-gray-700 flex-shrink-0 flex items-center justify-center">
-                        <svg className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                        </svg>
+                      <div className="w-16 h-24 overflow-hidden rounded-md shrink-0">
+                        <ThreadCover title={project.name} shape="swatch" decorative />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                      <h3 className="font-story font-semibold text-gray-900 dark:text-gray-100 break-words group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                         {project.name}
                       </h3>
                       {(project.chapterCount ?? 0) > 0 && (
-                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 tabular-nums">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums">
                           {project.chapterCount} chapter{project.chapterCount === 1 ? '' : 's'}
-                          {(project.wordCount ?? 0) > 0 && (
-                            <>
-                              <span className="mx-1.5 text-gray-300 dark:text-gray-600" aria-hidden="true">·</span>
-                              {project.wordCount!.toLocaleString()} words
-                            </>
-                          )}
+                          {(project.wordCount ?? 0) > 0 && `, ${project.wordCount!.toLocaleString()} words`}
                         </p>
                       )}
                       {project.description && (
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 line-clamp-2 leading-relaxed">
+                        <p className="font-story text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2 leading-relaxed">
                           {project.description}
                         </p>
                       )}
@@ -650,31 +651,22 @@ function PublicProfileContent() {
             {/* Billing period toggle */}
             {tiers.some(t => t.priceYearly) && (
               <div className="flex items-center gap-2 mb-4">
-                <button
-                  onClick={() => setBillingPeriod('monthly')}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                    billingPeriod === 'monthly'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-                  }`}
-                >
-                  Monthly
-                </button>
-                <button
-                  onClick={() => setBillingPeriod('yearly')}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                    billingPeriod === 'yearly'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-                  }`}
-                >
-                  Yearly
-                </button>
+                {(['monthly', 'yearly'] as const).map(period => (
+                  <button
+                    key={period}
+                    type="button"
+                    onClick={() => setBillingPeriod(period)}
+                    aria-pressed={billingPeriod === period}
+                    className={billingPeriod === period ? buttonPrimary : buttonSecondary}
+                  >
+                    {period === 'monthly' ? 'Monthly' : 'Yearly'}
+                  </button>
+                ))}
               </div>
             )}
 
             {subscribeError && (
-              <p className="text-sm text-red-600 dark:text-red-400 mb-3">{subscribeError}</p>
+              <p role="alert" className={`${errorBox} mb-3`}>{subscribeError}</p>
             )}
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -686,7 +678,7 @@ function PublicProfileContent() {
                 return (
                   <div
                     key={tier.id}
-                    className={`bg-white dark:bg-gray-800 rounded-xl shadow-sm border p-5 flex flex-col ${
+                    className={`bg-white dark:bg-gray-800 rounded-lg border p-5 flex flex-col ${
                       subscribedTierId === tier.id
                         ? 'border-green-500 dark:border-green-400'
                         : 'border-gray-200 dark:border-gray-700'
@@ -704,7 +696,7 @@ function PublicProfileContent() {
                       <ul className="space-y-1.5 mb-4">
                         {(tier.benefits as string[]).map((benefit, i) => (
                           <li key={i} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                            <svg className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                             </svg>
                             {benefit}
@@ -714,46 +706,41 @@ function PublicProfileContent() {
                     )}
                     <div className="mt-auto">
                       {tier.earlyAccessDays >= 99999 ? (
-                        <p className="text-xs text-green-600 dark:text-green-400 mb-3">Instant access to all chapters</p>
+                        <p className="text-xs text-green-700 dark:text-green-400 mb-3">Instant access to all chapters</p>
                       ) : tier.earlyAccessDays === 0 ? (
                         <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">Access on release day</p>
                       ) : (
-                        <p className="text-xs text-green-600 dark:text-green-400 mb-3">
+                        <p className="text-xs text-green-700 dark:text-green-400 mb-3">
                           {tier.earlyAccessDays} day{tier.earlyAccessDays !== 1 ? 's' : ''} early access
                         </p>
                       )}
                       {subscribedTierId === tier.id ? (
-                        <Link
-                          href="/settings/subscriptions"
-                          className="block w-full px-4 py-2 bg-green-600 text-white rounded-lg text-sm text-center font-medium hover:bg-green-700 transition-colors"
-                        >
-                          Subscribed
-                        </Link>
+                        <>
+                          <p className="mb-2 text-sm font-medium text-green-700 dark:text-green-400">Your tier</p>
+                          <Link href="/settings/subscriptions" className={`${buttonSecondary} w-full`}>
+                            Manage subscription
+                          </Link>
+                        </>
                       ) : subscribedTierId ? (
-                        <Link
-                          href="/settings/subscriptions"
-                          className="block w-full px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 rounded-lg text-sm text-center font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                        >
-                          Manage Subscription
+                        <Link href="/settings/subscriptions" className={`${buttonSecondary} w-full`}>
+                          Manage subscription
                         </Link>
                       ) : !canSubscribe ? (
-                        <div className="w-full px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-lg text-sm text-center">
+                        <p className="text-sm text-center text-gray-600 dark:text-gray-300">
                           Author hasn&apos;t enabled payments yet
-                        </div>
+                        </p>
                       ) : session?.user ? (
                         <button
-                          className="w-full px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
+                          type="button"
+                          className={`${buttonPrimary} w-full`}
                           onClick={() => handleSubscribe(tier.id)}
                           disabled={subscribing !== null}
                         >
                           {subscribing === tier.id ? 'Subscribing...' : 'Subscribe'}
                         </button>
                       ) : (
-                        <Link
-                          href="/login"
-                          className="block w-full px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors text-center"
-                        >
-                          Sign in to Subscribe
+                        <Link href="/login" className={`${buttonPrimary} w-full`}>
+                          Sign in to subscribe
                         </Link>
                       )}
                     </div>

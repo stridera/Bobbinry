@@ -160,7 +160,7 @@ export function BobbinManagerPopover({ projectId, installedBobbins, onOpenFullMa
               className={`flex-1 px-4 py-2.5 text-xs font-medium transition-colors ${
                 activeTab === 'installed'
                   ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               Installed ({installedBobbins.length})
@@ -170,7 +170,7 @@ export function BobbinManagerPopover({ projectId, installedBobbins, onOpenFullMa
               className={`flex-1 px-4 py-2.5 text-xs font-medium transition-colors ${
                 activeTab === 'browse'
                   ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
               Browse
@@ -181,7 +181,7 @@ export function BobbinManagerPopover({ projectId, installedBobbins, onOpenFullMa
           <div className="flex-1 overflow-y-auto min-h-0">
             {activeTab === 'installed' ? (
               installedBobbins.length === 0 ? (
-                <div className="p-6 text-center text-sm text-gray-400 dark:text-gray-500">
+                <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
                   No bobbins installed yet.
                 </div>
               ) : (
@@ -206,30 +206,30 @@ export function BobbinManagerPopover({ projectId, installedBobbins, onOpenFullMa
                               <span className={`text-[10px] px-1 py-0.5 rounded font-medium ${
                                 scope === 'collection'
                                   ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                                  : 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300'
+                                  : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
                               }`}>
                                 {scope === 'collection' ? 'series' : 'global'}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-400 dark:text-gray-500">v{bobbin.version}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">v{bobbin.version}</p>
                         </div>
                         {isCore ? (
                           <span
-                            className="text-xs text-gray-400 dark:text-gray-500 shrink-0 px-2 py-1"
+                            className="text-xs text-gray-500 dark:text-gray-400 shrink-0 px-2 py-1"
                             title="Core bobbins are built in and cannot be uninstalled"
                           >
                             Built in
                           </span>
                         ) : isShared ? (
-                          <span className="text-xs text-gray-400 dark:text-gray-500 shrink-0 px-2 py-1">
+                          <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0 px-2 py-1">
                             Shared
                           </span>
                         ) : (
                           <button
                             onClick={() => handleUninstall(bobbin.id)}
                             disabled={busyId === bobbin.id}
-                            className="text-xs text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 disabled:opacity-50 px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors shrink-0"
+                            className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 disabled:opacity-50 px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors shrink-0"
                           >
                             {busyId === bobbin.id ? 'Removing...' : 'Remove'}
                           </button>
@@ -248,12 +248,12 @@ export function BobbinManagerPopover({ projectId, installedBobbins, onOpenFullMa
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     placeholder="Search bobbins..."
-                    className="w-full px-3 py-1.5 text-sm bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 text-sm bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
 
                 {marketplaceStatus === 'loading' ? (
-                  <div className="p-6 text-center text-sm text-gray-400 dark:text-gray-500">
+                  <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
                     Loading bobbins...
                   </div>
                 ) : (
@@ -264,7 +264,7 @@ export function BobbinManagerPopover({ projectId, installedBobbins, onOpenFullMa
                           <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                             {bobbin.name}
                           </p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500 truncate">
+                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                             {bobbin.description}
                           </p>
                         </div>
@@ -291,7 +291,7 @@ export function BobbinManagerPopover({ projectId, installedBobbins, onOpenFullMa
                       </div>
                     ))}
                     {filteredBobbins.length === 0 && (
-                      <div className="p-4 text-center text-sm text-gray-400 dark:text-gray-500">
+                      <div className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
                         No bobbins found.
                       </div>
                     )}
@@ -308,7 +308,7 @@ export function BobbinManagerPopover({ projectId, installedBobbins, onOpenFullMa
                 onClick={() => { onOpenFullMarketplace(); setIsOpen(false) }}
                 className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
               >
-                Open full marketplace &rarr;
+                See all bobbins
               </button>
             </div>
           )}

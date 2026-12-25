@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { useSession } from 'next-auth/react'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -8,6 +8,7 @@ import { apiFetch } from '@/lib/api'
 import { SiteNav } from '@/components/SiteNav'
 import { SkeletonPanel } from '@/components/LoadingState'
 import { OptimizedImage } from '@/components/OptimizedImage'
+import { buttonDanger, buttonPrimary, buttonQuiet, buttonSecondary, errorBox, field, textLink } from '@/lib/ui'
 
 interface ProfileForm {
   username: string
@@ -66,6 +67,11 @@ function DiscordIcon({ className }: { className?: string }) {
   )
 }
 
+const panel = 'rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 sm:p-6'
+const labelClass = 'mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300'
+const textInput = `${field} w-full min-w-0`
+const codeInput = `${textInput} text-center font-mono !text-lg tracking-widest`
+
 // Reusable input with optional leading icon
 function SocialInput({
   icon,
@@ -80,21 +86,23 @@ function SocialInput({
   onChange: (val: string) => void
   placeholder: string
 }) {
+  const id = useId()
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <div className="relative">
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none">
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none">
           {icon}
         </div>
         <input
+          id={id}
           type="text"
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full pl-10 pr-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          className={`${textInput} !pl-10`}
         />
       </div>
     </div>
@@ -192,12 +200,12 @@ function TwoFactorSection({ apiToken }: { apiToken: string }) {
   if (isCredentialsUser === false) return null
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-      <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Two-Factor Authentication</h2>
+    <div className={panel}>
+      <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Two-factor authentication</h2>
 
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 mb-4">
-          <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+        <div role="alert" className={`${errorBox} mb-4`}>
+          <p>{error}</p>
         </div>
       )}
 
@@ -218,7 +226,7 @@ function TwoFactorSection({ apiToken }: { apiToken: string }) {
           <button
             type="button"
             onClick={() => setBackupCodes(null)}
-            className="mt-3 text-sm text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300 font-medium"
+            className={`${buttonSecondary} mt-3`}
           >
             I&apos;ve saved my codes
           </button>
@@ -236,30 +244,31 @@ function TwoFactorSection({ apiToken }: { apiToken: string }) {
             <img src={setupData.qrCode} alt="TOTP QR Code" className="w-48 h-48 rounded-lg border border-gray-200 dark:border-gray-600" />
           </div>
           <div className="text-center">
-            <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">Or enter this key manually:</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Or enter this key manually:</p>
             <code className="text-xs font-mono bg-gray-100 dark:bg-gray-900 px-3 py-1 rounded text-gray-700 dark:text-gray-300 select-all">
               {setupData.secret}
             </code>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              Verification Code
+            <label htmlFor="totp-verify" className={labelClass}>
+              Verification code
             </label>
             <input
+              id="totp-verify"
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
               value={verifyCode}
               onChange={e => setVerifyCode(e.target.value)}
               placeholder="000000"
-              className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-lg tracking-widest font-mono"
+              className={codeInput}
             />
           </div>
           <div className="flex gap-3">
             <button
               type="button"
               onClick={() => { setSetupData(null); setVerifyCode(''); setError(null) }}
-              className="flex-1 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-sm font-medium"
+              className={`${buttonSecondary} flex-1`}
             >
               Cancel
             </button>
@@ -267,9 +276,9 @@ function TwoFactorSection({ apiToken }: { apiToken: string }) {
               type="button"
               onClick={enableTotp}
               disabled={loading || !verifyCode}
-              className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 text-sm font-medium"
+              className={`${buttonPrimary} flex-1`}
             >
-              {loading ? 'Verifying...' : 'Enable 2FA'}
+              {loading ? 'Verifying…' : 'Enable 2FA'}
             </button>
           </div>
         </div>
@@ -283,26 +292,27 @@ function TwoFactorSection({ apiToken }: { apiToken: string }) {
             <span className="text-sm text-gray-700 dark:text-gray-300">Two-factor authentication is enabled</span>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              Enter code to disable
+            <label htmlFor="totp-disable" className={labelClass}>
+              Enter a code to disable
             </label>
             <input
+              id="totp-disable"
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
               value={disableCode}
               onChange={e => setDisableCode(e.target.value)}
               placeholder="000000"
-              className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-lg tracking-widest font-mono"
+              className={codeInput}
             />
           </div>
           <button
             type="button"
             onClick={disableTotp}
             disabled={loading || !disableCode}
-            className="px-4 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 text-sm font-medium"
+            className={buttonDanger}
           >
-            {loading ? 'Disabling...' : 'Disable 2FA'}
+            {loading ? 'Disabling…' : 'Disable 2FA'}
           </button>
         </div>
       )}
@@ -317,14 +327,21 @@ function TwoFactorSection({ apiToken }: { apiToken: string }) {
             type="button"
             onClick={startSetup}
             disabled={loading}
-            className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 text-sm font-medium"
+            className={buttonPrimary}
           >
-            {loading ? 'Setting up...' : 'Enable Two-Factor Authentication'}
+            {loading ? 'Setting up…' : 'Enable two-factor authentication'}
           </button>
         </div>
       )}
     </div>
   )
+}
+
+const badgeColors: Record<string, string> = {
+  owner: 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300',
+  supporter: 'bg-purple-100 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300',
+  moderator: 'bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300',
+  crowdfunder: 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300',
 }
 
 export default function SettingsPage() {
@@ -335,6 +352,7 @@ export default function SettingsPage() {
   const [success, setSuccess] = useState<string | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [profileLoaded, setProfileLoaded] = useState(false)
+  const [profileFailed, setProfileFailed] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [profile, setProfile] = useState<ProfileForm>({
     username: '',
@@ -352,23 +370,24 @@ export default function SettingsPage() {
     if (!apiToken || !sessionUserId) return
     try {
       const res = await apiFetch(`/api/users/${sessionUserId}/profile`, apiToken)
-      if (res.ok) {
-        const data = await res.json()
-        const p = data.profile
-        setProfile({
-          username: p.username || '',
-          displayName: p.displayName || '',
-          bio: p.bio || '',
-          avatarUrl: p.avatarUrl || '',
-          websiteUrl: p.websiteUrl || '',
-          blueskyHandle: p.blueskyHandle || '',
-          threadsHandle: p.threadsHandle || '',
-          instagramHandle: p.instagramHandle || '',
-          discordHandle: p.discordHandle || ''
-        })
-      }
+      if (!res.ok) throw new Error(`Profile failed (${res.status})`)
+      const data = await res.json()
+      const p = data.profile
+      setProfile({
+        username: p.username || '',
+        displayName: p.displayName || '',
+        bio: p.bio || '',
+        avatarUrl: p.avatarUrl || '',
+        websiteUrl: p.websiteUrl || '',
+        blueskyHandle: p.blueskyHandle || '',
+        threadsHandle: p.threadsHandle || '',
+        instagramHandle: p.instagramHandle || '',
+        discordHandle: p.discordHandle || ''
+      })
+      setProfileFailed(false)
     } catch (err) {
       console.error('Failed to load profile:', err)
+      setProfileFailed(true)
     } finally {
       setProfileLoaded(true)
     }
@@ -441,14 +460,14 @@ export default function SettingsPage() {
         if (profile.displayName) {
           await updateSession({ name: profile.displayName })
         }
-        setSuccess('Profile saved successfully!')
+        setSuccess('Profile saved')
         setTimeout(() => setSuccess(null), 3000)
       } else {
         const data = await res.json().catch(() => ({}))
-        setProfileError(data.error || 'Failed to save profile')
+        setProfileError(data.error || 'Your profile was not saved. Try again.')
       }
     } catch {
-      setProfileError('Failed to save profile')
+      setProfileError('Your profile was not saved. Try again.')
     } finally {
       setSaving(false)
     }
@@ -482,80 +501,69 @@ export default function SettingsPage() {
       {/* Sub-header */}
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">User Settings</h1>
+          <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">User settings</h1>
         </div>
       </header>
 
       {/* Main content */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fade-in">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Success/Error messages */}
         {success && (
-          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+          <div role="status" className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
             <p className="text-sm text-green-700 dark:text-green-300">{success}</p>
           </div>
         )}
         {profileError && (
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-            <p className="text-sm text-red-700 dark:text-red-300">{profileError}</p>
+          <div role="alert" className={errorBox}>
+            <p>{profileError}</p>
           </div>
         )}
 
         {/* Account Information */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Account Information</h2>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                Name
-              </label>
-              <input
-                type="text"
-                value={session.user.name || ''}
-                disabled
-                className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg cursor-not-allowed opacity-60"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                Email
-              </label>
-              <input
-                type="email"
-                value={session.user.email || ''}
-                disabled
-                className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg cursor-not-allowed opacity-60"
-              />
-            </div>
-          </div>
+        <div className={panel}>
+          <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Account</h2>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {[['Name', session.user.name], ['Email', session.user.email]].map(([term, value]) => (
+              <div key={term} className="min-w-0">
+                <dt className="text-sm text-gray-500 dark:text-gray-400">{term}</dt>
+                <dd className="break-words text-gray-900 dark:text-gray-100">{value || 'Not set'}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         {/* Two-Factor Authentication (only for password-based accounts) */}
         {session.apiToken && session.user.hasPassword && <TwoFactorSection apiToken={session.apiToken} />}
 
         {/* Public Profile */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Public Profile</h2>
+        <div className={panel}>
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Public profile</h2>
             {profile.username && (
               <Link
                 href={`/u/${profile.username}`}
-                className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                className={`${textLink} inline-flex min-h-10 items-center text-sm sm:min-h-0`}
               >
-                View profile &rarr;
+                View profile
               </Link>
             )}
           </div>
 
           {!profileLoaded ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">Loading profile...</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Loading profile…</p>
+          ) : profileFailed ? (
+            <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+              <p>Your profile didn&apos;t load. Nothing was changed.</p>
+              <button type="button" onClick={() => void loadProfile()} className={buttonSecondary}>
+                Try again
+              </button>
+            </div>
           ) : (
             <div className="space-y-6">
               {/* Identity */}
-              <div className="flex gap-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
                 {/* Avatar */}
-                <div className="flex-shrink-0">
+                <div className="flex shrink-0 items-center gap-4 sm:block">
                   <div className="relative w-24 h-24 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-700 group">
                     {profile.avatarUrl ? (
                       <OptimizedImage
@@ -565,20 +573,20 @@ export default function SettingsPage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-400 dark:text-gray-500">
+                      <div className="w-full h-full flex items-center justify-center text-gray-500 dark:text-gray-400">
                         <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
                       </div>
                     )}
                   </div>
-                  <div className="flex flex-col items-center gap-1 mt-2">
-                    <label className="px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors cursor-pointer">
-                      {uploadingAvatar ? 'Uploading...' : profile.avatarUrl ? 'Change' : 'Upload'}
+                  <div className="flex flex-col items-center gap-1 sm:mt-2">
+                    <label className={`${buttonSecondary} focus-within:ring-2 focus-within:ring-blue-500`}>
+                      {uploadingAvatar ? 'Uploading…' : profile.avatarUrl ? 'Change photo' : 'Upload photo'}
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp,image/gif"
-                        className="hidden"
+                        className="sr-only"
                         disabled={uploadingAvatar}
                         onChange={(e) => {
                           const file = e.target.files?.[0]
@@ -591,7 +599,7 @@ export default function SettingsPage() {
                       <button
                         type="button"
                         onClick={() => setProfile(p => ({ ...p, avatarUrl: '' }))}
-                        className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors cursor-pointer"
+                        className={`${buttonQuiet} !text-red-700 dark:!text-red-400`}
                       >
                         Remove
                       </button>
@@ -600,49 +608,46 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Name fields */}
-                <div className="flex-1 space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                <div className="min-w-0 flex-1 space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                        Username
-                      </label>
+                      <label htmlFor="profile-username" className={labelClass}>Username</label>
                       <input
                         type="text"
+                        id="profile-username"
                         value={profile.username}
                         onChange={e => setProfile(p => ({ ...p, username: e.target.value }))}
                         placeholder="your-username"
-                        className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className={textInput}
                       />
                       {usernameError ? (
-                        <p className="text-xs text-red-500 dark:text-red-400 mt-1">{usernameError}</p>
+                        <p className="text-xs text-red-600 dark:text-red-400 mt-1">{usernameError}</p>
                       ) : (
-                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Used for your public profile URL</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Used for your public profile URL</p>
                       )}
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                        Display Name
-                      </label>
+                      <label htmlFor="profile-display-name" className={labelClass}>Display name</label>
                       <input
                         type="text"
+                        id="profile-display-name"
                         value={profile.displayName}
                         onChange={e => setProfile(p => ({ ...p, displayName: e.target.value }))}
                         placeholder="Your Name"
-                        className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className={textInput}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                      Bio
-                    </label>
+                    <label htmlFor="profile-bio" className={labelClass}>Bio</label>
                     <textarea
+                      id="profile-bio"
                       value={profile.bio}
                       onChange={e => setProfile(p => ({ ...p, bio: e.target.value }))}
                       placeholder="Tell readers about yourself..."
                       rows={3}
-                      className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                      className={`${textInput} py-2 resize-none`}
                     />
                   </div>
                 </div>
@@ -650,17 +655,15 @@ export default function SettingsPage() {
 
               {/* Divider + Social Links section */}
               <div className="border-t border-gray-100 dark:border-gray-700 pt-5">
-                <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">
-                  Links & Socials
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                  Links and socials
                 </h3>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                      Website
-                    </label>
+                    <label htmlFor="profile-website" className={labelClass}>Website</label>
                     <div className="relative">
-                      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none">
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none">
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
                           <circle cx="12" cy="12" r="10" />
                           <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -668,15 +671,16 @@ export default function SettingsPage() {
                       </div>
                       <input
                         type="url"
+                        id="profile-website"
                         value={profile.websiteUrl}
                         onChange={e => setProfile(p => ({ ...p, websiteUrl: e.target.value }))}
                         placeholder="https://yoursite.com"
-                        className="w-full pl-10 pr-4 py-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className={`${textInput} !pl-10`}
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <SocialInput
                       icon={<BlueskyIcon className="w-4 h-4" />}
                       label="Bluesky"
@@ -693,7 +697,7 @@ export default function SettingsPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <SocialInput
                       icon={<InstagramIcon className="w-4 h-4" />}
                       label="Instagram"
@@ -716,162 +720,60 @@ export default function SettingsPage() {
                 <button
                   onClick={saveProfile}
                   disabled={saving}
-                  className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 font-medium text-sm"
+                  className={buttonPrimary}
                 >
-                  {saving ? 'Saving...' : 'Save Profile'}
+                  {saving ? 'Saving…' : 'Save profile'}
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* Membership */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Membership</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                {session.user.membershipTier === 'supporter'
-                  ? 'You are a Supporter! Enjoy higher limits and explore boost.'
-                  : 'Free plan. Upgrade to Supporter for more projects and higher upload limits.'}
-              </p>
-              {session.user.badges && session.user.badges.length > 0 && (
-                <div className="flex gap-1 mt-2">
-                  {session.user.badges.map((badge: string) => {
-                    const colors: Record<string, string> = {
-                      owner: 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300',
-                      supporter: 'bg-purple-100 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300',
-                      moderator: 'bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300',
-                      crowdfunder: 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300',
-                    }
-                    return (
+        <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
+          {[
+            {
+              href: '/membership',
+              title: 'Membership',
+              description: session.user.membershipTier === 'supporter'
+                ? 'You are a Supporter, with higher limits and Explore boost.'
+                : 'Free plan. Upgrade to Supporter for more projects and higher upload limits.',
+              action: session.user.membershipTier === 'supporter' ? 'Manage' : 'Upgrade',
+              badges: session.user.badges,
+            },
+            { href: '/settings/subscriptions', title: 'Subscriptions', description: 'Manage your author subscriptions and billing.' },
+            { href: '/settings/monetization', title: 'Monetization', description: 'Manage subscription tiers, Stripe connection, and discount codes.' },
+            { href: '/settings/beta-readers', title: 'Beta readers and access', description: 'Manage beta readers and grant access to specific users.' },
+            { href: '/settings/notifications', title: 'Notifications', description: 'Control which emails you receive and mute individual projects.' },
+            { href: '/settings/manuscript-display', title: 'Manuscript display', description: 'Default paragraph spacing, indents, scene breaks, and code-block wrap. Projects and chapters can override.' },
+            { href: '/settings/api-keys', title: 'API keys', description: 'Create and manage API keys for programmatic access to your data.' },
+          ].map((item) => (
+            <li key={item.href} className="flex items-center justify-between gap-4 p-4 sm:px-6">
+              <div className="min-w-0">
+                <h2 className="font-display text-base font-semibold text-gray-900 dark:text-gray-100">{item.title}</h2>
+                <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{item.description}</p>
+                {item.badges && item.badges.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {item.badges.map((badge: string) => (
                       <span
                         key={badge}
-                        className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${colors[badge] || 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'}`}
+                        className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${badgeColors[badge] || 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}`}
                       >
                         {badge.charAt(0).toUpperCase() + badge.slice(1)}
                       </span>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-            <Link
-              href="/membership"
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              {session.user.membershipTier === 'supporter' ? 'Manage' : 'Upgrade'} &rarr;
-            </Link>
-          </div>
-        </div>
-
-        {/* Subscriptions */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Subscriptions</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Manage your author subscriptions and billing.
-              </p>
-            </div>
-            <Link
-              href="/settings/subscriptions"
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Manage &rarr;
-            </Link>
-          </div>
-        </div>
-
-        {/* Monetization link */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Monetization</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Manage subscription tiers, Stripe connection, and discount codes.
-              </p>
-            </div>
-            <Link
-              href="/settings/monetization"
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Manage &rarr;
-            </Link>
-          </div>
-        </div>
-
-        {/* Beta Readers & Access */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Beta Readers & Access</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Manage beta readers and grant access to specific users.
-              </p>
-            </div>
-            <Link
-              href="/settings/beta-readers"
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Manage &rarr;
-            </Link>
-          </div>
-        </div>
-
-        {/* Notifications */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Notifications</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Control which emails you receive and mute individual projects.
-              </p>
-            </div>
-            <Link
-              href="/settings/notifications"
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Manage &rarr;
-            </Link>
-          </div>
-        </div>
-
-        {/* Manuscript display */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Manuscript Display</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Default paragraph spacing, indents, scene breaks, and code-block wrap for your manuscripts. Projects and chapters can override.
-              </p>
-            </div>
-            <Link
-              href="/settings/manuscript-display"
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Manage &rarr;
-            </Link>
-          </div>
-        </div>
-
-        {/* API Keys */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">API Keys</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Create and manage API keys for programmatic access to your data.
-              </p>
-            </div>
-            <Link
-              href="/settings/api-keys"
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Manage &rarr;
-            </Link>
-          </div>
-        </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <Link
+                href={item.href}
+                aria-label={`${item.action ?? 'Manage'} ${item.title.toLowerCase()}`}
+                className={`${buttonSecondary} shrink-0`}
+              >
+                {item.action ?? 'Manage'}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   )

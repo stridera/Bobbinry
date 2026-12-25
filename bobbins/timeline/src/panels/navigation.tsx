@@ -12,7 +12,7 @@ import {
   PanelPill,
   PanelSectionTitle,
 } from '@bobbinry/sdk'
-import { Dialog } from '@bobbinry/ui-components'
+import { Dialog, CloseIcon, PlusIcon, RefreshIcon } from '@bobbinry/ui-components'
 
 interface NavigationPanelProps {
   context?: {
@@ -107,7 +107,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
   async function createTimeline() {
     try {
       const newTimeline = await sdk.entities.create('timelines', {
-        name: 'New Timeline',
+        name: 'New timeline',
         description: '',
         scale: 'years',
         color: null,
@@ -117,7 +117,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
 
       await loadData()
       setEditingId(newTimeline.id)
-      setEditingValue('New Timeline')
+      setEditingValue('New timeline')
     } catch (error) {
       console.error('Failed to create timeline:', error)
     }
@@ -153,7 +153,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
     }
   }
 
-  if (loading) {
+  if (loading && timelines.length === 0) {
     return <PanelLoadingState label="Loading timelines…" />
   }
 
@@ -164,28 +164,17 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
   return (
     <PanelFrame>
       <PanelActions>
-        <PanelIconButton
-          onClick={createTimeline}
-          title="New Timeline"
-        >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 5v14M5 12h14" />
-          </svg>
+        <PanelIconButton onClick={createTimeline} title="New timeline" aria-label="New timeline">
+          <PlusIcon />
         </PanelIconButton>
-        <PanelIconButton
-          onClick={loadData}
-          title="Refresh"
-        >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v6h6M20 20v-6h-6" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 9a8 8 0 00-13.66-4.95L4 10M4 15a8 8 0 0013.66 4.95L20 14" />
-          </svg>
+        <PanelIconButton onClick={loadData} title="Refresh" aria-label="Refresh timelines">
+          <RefreshIcon />
         </PanelIconButton>
       </PanelActions>
 
       <PanelBody className="space-y-3" padded={false}>
         <div className="flex items-center justify-between gap-3 px-3 pt-3">
-          <PanelSectionTitle>Timeline Collections</PanelSectionTitle>
+          <PanelSectionTitle>Timeline collections</PanelSectionTitle>
           <PanelPill>{timelines.length} total</PanelPill>
         </div>
 
@@ -213,13 +202,13 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
             return (
               <div
                 key={timeline.id}
-                className={`cursor-pointer border-b border-gray-200 px-3 py-2 dark:border-gray-700/50 ${
+                className={`group cursor-pointer border-b border-gray-200 px-3 py-2 dark:border-gray-700/50 ${
                   isSelected ? 'bg-gray-100 dark:bg-gray-700' : 'hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
                 onClick={() => handleTimelineClick(timeline)}
                 onContextMenu={(e) => { e.preventDefault(); setPendingDeleteId(timeline.id) }}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 max-lg:min-h-10">
                   {timeline.color && (
                     <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: timeline.color }} />
                   )}
@@ -239,12 +228,28 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
                       onClick={(e) => e.stopPropagation()}
                     />
                   ) : (
-                    <span className="flex-1 truncate text-sm text-gray-800 dark:text-gray-200">{timeline.name}</span>
+                    // Its click bubbles to the row, which opens the timeline.
+                    <button
+                      type="button"
+                      aria-current={isSelected ? 'page' : undefined}
+                      className="min-w-0 flex-1 self-stretch cursor-pointer truncate rounded text-left font-story text-sm text-gray-800 dark:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    >
+                      {timeline.name}
+                    </button>
                   )}
-                  <PanelPill>{count}</PanelPill>
+                  <PanelPill>{count}<span className="sr-only"> events</span></PanelPill>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setPendingDeleteId(timeline.id) }}
+                    aria-label={`Delete ${timeline.name}`}
+                    title="Delete timeline"
+                    className="flex h-10 w-10 lg:h-6 lg:w-6 shrink-0 items-center justify-center rounded text-gray-500 lg:opacity-0 hover:text-red-700 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 dark:text-gray-400 dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <CloseIcon className="h-3.5 w-3.5" />
+                  </button>
                 </div>
                 {timeline.scale && (
-                  <div className="mt-1 pl-4 text-[11px] uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
+                  <div className="mt-1 pl-4 text-[11px] capitalize text-gray-500 dark:text-gray-400">
                     {timeline.scale}
                   </div>
                 )}

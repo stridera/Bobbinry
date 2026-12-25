@@ -5,6 +5,7 @@
  * Used for schema mode: 'list' (e.g., abilities, subclasses).
  */
 
+import { ChevronRightIcon, ArrowUpIcon, ArrowDownIcon, CloseIcon, PlusIcon } from '@bobbinry/ui-components'
 import { useState } from 'react'
 import type { JsonSchema } from '../../types'
 import { JsonSchemaFieldInput } from './JsonSchemaFieldInput'
@@ -89,31 +90,37 @@ export function ListFormRenderer({ schema, value, onChange }: ListFormRendererPr
               className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-800/50 cursor-pointer"
               onClick={() => setExpandedIndex(isExpanded ? null : index)}
             >
-              <span className="text-xs text-gray-400">{isExpanded ? '▼' : '▶'}</span>
-              <span className="flex-1 text-sm font-medium text-gray-800 dark:text-gray-200 truncate">
-                {title}
-              </span>
+              {/* Its click bubbles to the header, which opens and closes the item. */}
+              <button type="button" aria-expanded={isExpanded} className="flex min-h-10 lg:min-h-0 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                <ChevronRightIcon className={`h-3 w-3 shrink-0 text-gray-500 dark:text-gray-400 ${isExpanded ? 'rotate-90' : ''}`} />
+                <span className="flex-1 text-sm font-medium text-gray-800 dark:text-gray-200 truncate">
+                  {title}
+                </span>
+              </button>
               <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
                   onClick={() => handleMoveUp(index)}
                   disabled={index === 0}
-                  className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                  className="p-1 max-lg:p-3 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-30 cursor-pointer disabled:cursor-default"
                   title="Move up"
-                >↑</button>
+                  aria-label={`Move ${title} up`}
+                ><ArrowUpIcon className="h-3.5 w-3.5" /></button>
                 <button
                   type="button"
                   onClick={() => handleMoveDown(index)}
                   disabled={index >= items.length - 1}
-                  className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                  className="p-1 max-lg:p-3 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-30 cursor-pointer disabled:cursor-default"
                   title="Move down"
-                >↓</button>
+                  aria-label={`Move ${title} down`}
+                ><ArrowDownIcon className="h-3.5 w-3.5" /></button>
                 <button
                   type="button"
                   onClick={() => handleRemove(index)}
-                  className="p-1 text-red-400 hover:text-red-600 cursor-pointer"
+                  className="p-1 max-lg:p-3 text-red-600 dark:text-red-400 hover:text-red-700 cursor-pointer"
                   title={`Remove ${itemLabel.toLowerCase()}`}
-                >&times;</button>
+                  aria-label={`Remove ${title}`}
+                ><CloseIcon className="h-3.5 w-3.5" /></button>
               </div>
             </div>
 
@@ -140,7 +147,7 @@ export function ListFormRenderer({ schema, value, onChange }: ListFormRendererPr
         onClick={handleAdd}
         className="w-full px-3 py-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-500 dark:text-gray-400 hover:border-blue-400 hover:text-blue-500 dark:hover:border-blue-500 dark:hover:text-blue-400 cursor-pointer"
       >
-        + Add {itemLabel}
+        Add {itemLabel.toLowerCase()}
       </button>
     </div>
   )

@@ -22,11 +22,12 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react'
 import { PanelActionsProvider, PanelBadgeProvider, type PanelBadge } from '@bobbinry/sdk'
-import { extensionRegistry, RegisteredExtension } from '@/lib/extensions'
-import { useExtensions } from './ExtensionProvider'
+import { RegisteredExtension } from '@/lib/extensions'
+import { useSlotExtensions } from '@/hooks/useSlotExtensions'
+import type { CompactRail } from './CompactPanelBar'
+import { SheetCloseButton } from './SheetCloseButton'
 import { PanelIcon } from './icons/PanelIcon'
 import { RAIL_WIDTH } from './LeftPanelRail'
 import { useShellPref } from '@/lib/shell-prefs'
@@ -52,9 +53,11 @@ interface RightPanelRailProps {
    * saved arrangement is never written from this mode.
    */
   soloPanelId?: string | undefined
+  /** Show one chosen panel full width, without the icon rail. */
+  compact?: CompactRail | undefined
+  /** Panels raise badges while hidden; the phone bar shows them too. */
+  onBadgesChange?: ((badges: Map<string, PanelBadge>) => void) | undefined
 }
-
-const noopSubscribe = () => () => {}
 
 function clampSplit(value: number, containerHeight: number): number {
   const available = containerHeight - 2 * PANE_HEADER_HEIGHT - DIVIDER_HEIGHT
@@ -120,12 +123,14 @@ function PaneHeader({
   pinned,
   onPin,
   canPin,
+  onClose,
 }: {
   title: string
   actionsRef: (el: HTMLDivElement | null) => void
   pinned: boolean
   onPin: () => void
   canPin: boolean
+  onClose?: (() => void) | undefined
 }) {
   return (
     <div
@@ -144,12 +149,13 @@ function PaneHeader({
           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
             pinned
               ? 'text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/30'
-              : 'text-gray-400 hover:bg-gray-200 hover:text-gray-600 dark:text-gray-500 dark:hover:bg-gray-600 dark:hover:text-gray-200'
+              : 'text-gray-500 hover:bg-gray-200 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-600 dark:hover:text-gray-200'
           }`}
         >
           <PinIcon filled={pinned} />
         </button>
       ) : null}
+      {onClose && <SheetCloseButton onClick={onClose} />}
     </div>
   )
 }
@@ -163,12 +169,9 @@ export function RightPanelRail({
   onOpenMarketplace,
   emptyFallback,
   soloPanelId,
+  compact,
+  onBadgesChange,
 }: RightPanelRailProps) {
-  const extensionContext = useExtensions()
-  const registeredCount = extensionContext?.extensions?.length ?? 0
-  const [slotChangeVersion, setSlotChangeVersion] = useState(0)
-  const isHydrated = useSyncExternalStore(noopSubscribe, () => true, () => false)
-
   // Rail state follows the user (lib/shell-prefs); a saved split outside
   // (0, 1) is treated as the default.
   const [activeId, setActiveId] = useShellPref<string | null>('rightRail', 'active', null)
@@ -180,15 +183,9 @@ export function RightPanelRail({
   const [lowerActionsEl, setLowerActionsEl] = useState<HTMLDivElement | null>(null)
   const columnRef = useRef<HTMLDivElement>(null)
 
-  const extensions = useMemo(() => {
-    if (!isHydrated) return []
-    return extensionRegistry.getExtensionsForSlot(SLOT_ID, context)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [context, isHydrated, registeredCount, slotChangeVersion])
+  const extensions = useSlotExtensions(SLOT_ID, context)
 
-  useEffect(() => {
-    return extensionRegistry.onSlotChange(SLOT_ID, () => setSlotChangeVersion(v => v + 1))
-  }, [])
+  useEffect(() => { onBadgesChange?.(badges) }, [badges, onBadgesChange])
 
   // One-time cleanup of the retired stacked-layout state for this slot.
   useEffect(() => {
@@ -204,15 +201,15 @@ export function RightPanelRail({
   // A saved id may point at an uninstalled bobbin or a panel whose `when`
   // is false on this view. Fall back without overwriting the preference.
   const pinnedExtension = useMemo(() => {
-    if (!pinnedId || extensions.length < 2) return null
+    if (compact || !pinnedId || extensions.length < 2) return null
     return extensions.find(ext => ext.id === pinnedId) ?? null
-  }, [extensions, pinnedId])
+  }, [extensions, pinnedId, compact])
 
   const activeExtension = useMemo(() => {
-    const candidate = extensions.find(ext => ext.id === activeId)
+    const candidate = extensions.find(ext => ext.id === (compact?.panelId ?? activeId))
     if (candidate && candidate.id !== pinnedExtension?.id) return candidate
     return extensions.find(ext => ext.id !== pinnedExtension?.id) ?? null
-  }, [extensions, activeId, pinnedExtension])
+  }, [extensions, activeId, pinnedExtension, compact?.panelId])
 
   const soloExtension = useMemo(
     () => (soloPanelId ? extensions.find(ext => ext.id === soloPanelId) ?? null : null),
@@ -228,12 +225,12 @@ export function RightPanelRail({
     const handleReveal = (event: Event) => {
       const detail = (event as CustomEvent).detail as { slotId?: string; panelId?: string } | undefined
       if (!detail?.panelId || detail.slotId !== SLOT_ID) return
-      if (detail.panelId === pinnedId) return
+      if (compact || detail.panelId === pinnedId) return
       activate(detail.panelId)
     }
     window.addEventListener('bobbinry:reveal-panel', handleReveal)
     return () => window.removeEventListener('bobbinry:reveal-panel', handleReveal)
-  }, [activate, pinnedId])
+  }, [activate, pinnedId, compact])
 
   const handleIconClick = (ext: RegisteredExtension) => {
     if (ext.id === pinnedExtension?.id) {
@@ -313,12 +310,12 @@ export function RightPanelRail({
       {/* Panel column */}
       <div
         className={`overflow-hidden ${animate ? 'transition-all duration-300' : ''}`}
-        style={{ width: isSolo ? '100%' : collapsed ? 0 : columnWidth }}
+        style={{ width: isSolo || compact ? '100%' : collapsed ? 0 : columnWidth }}
       >
         <div
           ref={columnRef}
           className="flex h-full flex-col"
-          style={isSolo ? undefined : { width: columnWidth }}
+          style={isSolo || compact ? undefined : { width: columnWidth }}
         >
           {extensions.length === 0 ? (
             emptyFallback ?? null
@@ -331,7 +328,8 @@ export function RightPanelRail({
                     actionsRef={setUpperActionsEl}
                     pinned={false}
                     onPin={handlePinActive}
-                    canPin={extensions.length > 1}
+                    canPin={!compact && extensions.length > 1}
+                    onClose={compact?.onClose}
                   />
                 </div>
               ) : null}
@@ -390,7 +388,7 @@ export function RightPanelRail({
 
       {/* Icon rail — outer edge. The active tab shares the column's surface
           and cancels the border between them, like a folder tab. */}
-      {!isSolo ? (
+      {!isSolo && !compact ? (
         <div
           className={`relative flex shrink-0 flex-col items-center border-l bg-gray-50 py-1 dark:bg-gray-800 ${
             collapsed ? 'border-transparent' : 'border-gray-200 dark:border-gray-700'
@@ -429,7 +427,7 @@ export function RightPanelRail({
                       ? 'text-blue-700 dark:text-blue-300'
                       : isPinned
                         ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
-                        : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-300'
+                        : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200'
                   }`}
                 >
                   <PanelIcon
@@ -455,7 +453,7 @@ export function RightPanelRail({
               type="button"
               title="Browse bobbins"
               onClick={onOpenMarketplace}
-              className="flex h-11 w-full items-center justify-center text-gray-400 transition-colors hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-500 dark:hover:text-gray-300"
+              className="flex h-11 w-full items-center justify-center text-gray-500 transition-colors hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-gray-200"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 5v14M5 12h14" />

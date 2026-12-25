@@ -1,13 +1,16 @@
 'use client'
 
-import { useState, useCallback, useEffect, type ReactNode } from 'react'
+import { useState, useCallback, useRef, type ReactNode } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { apiFetch } from '@/lib/api'
 import { OptimizedImage } from '@/components/OptimizedImage'
 import { SearchReplaceLauncher } from '@/components/SearchReplaceLauncher'
 import { StatusBadge } from '@/components/project/StatusBadge'
-import { ProjectSettingsLink } from '@/components/project/ProjectSettingsLink'
+import { ProjectActions } from '@/components/project/ProjectActions'
+import { ThreadCover } from '@/components/ThreadCover'
+import { ModalFrame } from '@bobbinry/ui-components'
+import { buttonDanger, buttonPrimary, buttonQuiet, buttonSecondary, errorBox, field, focusRing } from '@/lib/ui'
 
 export interface MastheadStats {
   /** Sum of word_count across active narrative-type entities. */
@@ -62,17 +65,16 @@ export function ProjectMasthead({
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [viewingCover, setViewingCover] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const coverButtonRef = useRef<HTMLButtonElement>(null)
 
   const isLive = publishingMode === 'live'
 
-  useEffect(() => {
-    if (!viewingCover) return
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setViewingCover(false)
-    }
-    document.addEventListener('keydown', handleKey)
-    return () => document.removeEventListener('keydown', handleKey)
-  }, [viewingCover])
+  const closeCover = () => {
+    setViewingCover(false)
+    coverButtonRef.current?.focus()
+  }
 
   const startEditing = () => {
     setEditName(name)
@@ -83,6 +85,7 @@ export function ProjectMasthead({
   const handleSave = async () => {
     if (!editName.trim() || !apiToken) return
     setSaving(true)
+    setError(null)
     try {
       const response = await apiFetch(`/api/projects/${projectId}`, apiToken, {
         method: 'PUT',
@@ -93,20 +96,25 @@ export function ProjectMasthead({
           coverImage
         })
       })
-      if (response.ok) {
-        onUpdate({ name: editName.trim(), description: editDescription.trim() || null })
-        setEditing(false)
-      }
+      if (!response.ok) throw new Error(`Save failed (${response.status})`)
+      onUpdate({ name: editName.trim(), description: editDescription.trim() || null })
+      setEditing(false)
     } catch (err) {
       console.error('Failed to save:', err)
+      setError('Your changes were not saved. Check your connection and try again.')
     } finally {
       setSaving(false)
     }
   }
 
   const handleUpload = useCallback(async (file: File) => {
-    if (!file.type.startsWith('image/') || !apiToken) return
+    if (!apiToken) return
+    if (!file.type.startsWith('image/')) {
+      setError('That file is not an image. Choose a JPG, PNG, WebP or GIF.')
+      return
+    }
     setUploading(true)
+    setError(null)
     try {
       const presignRes = await apiFetch('/api/uploads/presign', apiToken, {
         method: 'POST',
@@ -134,14 +142,18 @@ export function ProjectMasthead({
       const { url } = await confirmRes.json()
 
       // Also persist to project
-      await apiFetch(`/api/projects/${projectId}`, apiToken, {
+      const saveRes = await apiFetch(`/api/projects/${projectId}`, apiToken, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, description, coverImage: url })
       })
+      if (!saveRes.ok) {
+        throw new Error(`Saving the cover failed (${saveRes.status})`)
+      }
       onUpdate({ coverImage: url })
     } catch (err) {
       console.error('Cover upload failed:', err)
+      setError('The cover was not uploaded. Check your connection and try again.')
     } finally {
       setUploading(false)
     }
@@ -149,15 +161,18 @@ export function ProjectMasthead({
 
   const handleRemoveCover = async () => {
     if (!apiToken) return
+    setError(null)
     try {
-      await apiFetch(`/api/projects/${projectId}`, apiToken, {
+      const res = await apiFetch(`/api/projects/${projectId}`, apiToken, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, description, coverImage: null })
       })
+      if (!res.ok) throw new Error(`Remove failed (${res.status})`)
       onUpdate({ coverImage: null })
     } catch (err) {
       console.error('Failed to remove cover:', err)
+      setError('The cover was not removed. Check your connection and try again.')
     }
   }
 
@@ -178,23 +193,25 @@ export function ProjectMasthead({
     }
   }
 
+  const openFilePicker = () => fileInputRef.current?.click()
+
   return (
     <>
     <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
-          <Link href="/dashboard" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">Projects</Link>
-          <svg className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+          <Link href="/dashboard" className={`inline-flex min-h-10 sm:min-h-0 items-center rounded-sm hover:text-gray-900 dark:hover:text-gray-100 ${focusRing}`}>Projects</Link>
+          <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
-          <span className="text-gray-700 dark:text-gray-200 truncate">{name}</span>
-        </div>
+          <span className="font-story text-gray-700 dark:text-gray-200 truncate">{name}</span>
+        </nav>
 
-        <div className="mt-3 flex items-start gap-4 sm:gap-5">
-          {/* Cover thumbnail — a book cover, not a banner */}
+        <div className="mt-3 grid grid-cols-[72px_minmax(0,1fr)] sm:grid-cols-[88px_minmax(0,1fr)_auto] items-start gap-x-4 sm:gap-x-5 gap-y-3 sm:gap-y-2">
+          {/* Cover thumbnail: a book cover, not a banner */}
           <div
-            className="group relative shrink-0 w-[68px] h-[100px] sm:w-20 sm:h-[118px] rounded-md overflow-hidden shadow-sm ring-1 ring-black/10 dark:ring-white/10 bg-gray-100 dark:bg-gray-700"
+            className="sm:row-span-3 flex flex-col items-center gap-1"
             onDrop={(e) => {
               e.preventDefault()
               const file = e.dataTransfer.files[0]
@@ -202,210 +219,142 @@ export function ProjectMasthead({
             }}
             onDragOver={(e) => e.preventDefault()}
           >
-            {coverImage ? (
-              <button
-                type="button"
-                onClick={() => setViewingCover(true)}
-                className="block w-full h-full cursor-zoom-in"
-                title="View cover"
-              >
-                <OptimizedImage
-                  src={coverImage}
-                  variant="thumb"
-                  alt="Project cover"
-                  className="w-full h-full object-cover"
-                />
-              </button>
-            ) : (
-              <label
-                className="flex w-full h-full items-center justify-center bg-gradient-to-br from-teal-500/80 via-teal-600/60 to-amber-500/40 dark:from-teal-700/80 dark:via-teal-800/60 dark:to-amber-700/40 cursor-pointer"
-                title="Add a cover image"
-              >
-                <span className="font-display text-3xl font-bold text-white/90 select-none">
-                  {name.charAt(0).toUpperCase()}
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) handleUpload(file)
-                    e.target.value = ''
-                  }}
-                />
-              </label>
-            )}
-
-            {/* Hover controls */}
-            <div className={`absolute inset-x-0 bottom-0 flex divide-x divide-white/20 bg-black/60 backdrop-blur-sm text-[11px] font-medium text-white transition-opacity ${uploading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'}`}>
-              {uploading ? (
-                <span className="flex-1 py-1 text-center">Uploading…</span>
+            <button
+              ref={coverButtonRef}
+              type="button"
+              onClick={coverImage ? () => setViewingCover(true) : openFilePicker}
+              disabled={uploading}
+              aria-label={coverImage ? 'View cover' : 'Add a cover image'}
+              title={coverImage ? 'View cover' : 'Add a cover image'}
+              className={`block w-full aspect-[2/3] rounded-md overflow-hidden shadow-sm bg-gray-100 dark:bg-gray-700 cursor-pointer ${focusRing}`}
+            >
+              {coverImage ? (
+                <OptimizedImage src={coverImage} variant="thumb" alt="" className="w-full h-full object-cover" />
               ) : (
-                <>
-                  <label className="flex-1 py-1 text-center hover:bg-white/15 cursor-pointer">
-                    {coverImage ? 'Change' : 'Add'}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) handleUpload(file)
-                        e.target.value = ''
-                      }}
-                    />
-                  </label>
-                  {coverImage && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveCover}
-                      className="flex-1 py-1 text-center hover:bg-red-600/70 cursor-pointer"
-                      title="Remove cover"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </>
+                <ThreadCover title={name} decorative />
               )}
-            </div>
+            </button>
+            <button type="button" onClick={openFilePicker} disabled={uploading} className={`${buttonQuiet} w-full !px-0 !text-xs`}>
+              {uploading ? 'Uploading…' : coverImage ? 'Change cover' : 'Add cover'}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              aria-label="Cover image file"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) handleUpload(file)
+                e.target.value = ''
+              }}
+            />
           </div>
 
-          {/* Identity + actions */}
-          <div className="min-w-0 flex-1">
-            {editing ? (
-              <div className="space-y-3">
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false) }}
-                  className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 outline-none w-full"
-                  placeholder="Project name"
-                  autoFocus
-                />
-                <textarea
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                  rows={2}
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 bg-gray-50/50 dark:bg-gray-900/50 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 outline-none resize-y text-sm"
-                  placeholder="Add a description for your project..."
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleSave}
-                    disabled={saving || !editName.trim()}
-                    className="px-4 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg disabled:opacity-50 font-medium transition-colors cursor-pointer"
-                  >
-                    {saving ? 'Saving...' : 'Save'}
-                  </button>
-                  <button
-                    onClick={() => setEditing(false)}
-                    className="px-4 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 border border-gray-200 dark:border-gray-600 rounded-lg transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
+          {editing ? (
+            <div className="min-w-0 sm:col-span-2 space-y-3">
+              <input
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false) }}
+                aria-label="Project name"
+                className={`${field} w-full font-story !text-xl font-semibold`}
+                placeholder="Project name"
+                autoFocus
+              />
+              <textarea
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                rows={3}
+                aria-label="Project description"
+                className={`${field} w-full py-2 font-story resize-y`}
+                placeholder="What is it about?"
+              />
+              <div className="flex gap-2">
+                <button type="button" onClick={handleSave} disabled={saving || !editName.trim()} className={buttonPrimary}>
+                  {saving ? 'Saving…' : 'Save'}
+                </button>
+                <button type="button" onClick={() => setEditing(false)} className={buttonSecondary}>
+                  Cancel
+                </button>
               </div>
-            ) : (
-              <>
-              {/* Title row: name + status on the left, actions on the right.
-                  The description sits below the row so it can use the full
-                  column width instead of wrapping beside the buttons. */}
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-x-6">
-                <div className="min-w-0 sm:flex-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <h1
-                    className="font-display text-2xl sm:text-[28px] leading-tight font-bold text-gray-900 dark:text-gray-100 cursor-text hover:underline decoration-gray-300 dark:decoration-gray-600 underline-offset-4 break-words"
-                    onClick={startEditing}
-                    title="Click to edit"
-                  >
-                    {name}
-                  </h1>
-                  <StatusBadge isLive={isLive} visibility={projectVisibility} />
-                </div>
+            </div>
+          ) : (
+            <>
+              <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <h1
+                  className="min-w-0 font-story text-2xl sm:text-[28px] leading-tight font-semibold text-gray-900 dark:text-gray-100 cursor-text break-words"
+                  onClick={startEditing}
+                  title="Click to edit"
+                >
+                  {name}
+                </h1>
+                <StatusBadge isLive={isLive} visibility={projectVisibility} />
+                <button
+                  type="button"
+                  onClick={startEditing}
+                  aria-label="Edit name and description"
+                  title="Edit name and description"
+                  className={`inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer ${focusRing}`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />
+                  </svg>
+                </button>
+              </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="col-span-2 sm:col-span-1">
+                <ProjectActions projectId={projectId} readerHref={isLive ? readerHref : null}>
                   <SearchReplaceLauncher projectId={projectId} apiToken={apiToken} defaultScope="project" iconOnly />
-                  <ProjectSettingsLink projectId={projectId} />
-                  {isLive && readerHref && (
-                    <Link
-                      href={readerHref}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg font-medium text-sm transition-colors"
-                    >
-                      Reader page
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                      </svg>
-                    </Link>
-                  )}
-                  <Link
-                    href={`/publish/${projectId}`}
-                    className="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg font-medium text-sm transition-colors"
-                  >
-                    Publisher
-                  </Link>
-                  <Link
-                    href={`/projects/${projectId}/write`}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg font-medium text-sm transition-colors"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                    Write
-                  </Link>
-                </div>
+                </ProjectActions>
               </div>
+
               <p
-                className={`mt-2 text-sm leading-relaxed cursor-text ${description ? 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200' : 'text-gray-400 dark:text-gray-500 italic hover:text-gray-600 dark:hover:text-gray-300'} transition-colors`}
+                className={`col-span-2 sm:col-start-2 font-story text-sm leading-relaxed cursor-text ${description ? 'text-gray-600 dark:text-gray-400' : 'text-gray-500 dark:text-gray-400 italic'}`}
                 onClick={startEditing}
                 title="Click to edit"
               >
-                {description || 'Add a description…'}
+                {description || 'Add a description'}
               </p>
-              </>
-            )}
 
-            {!editing && (
-              <dl className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1.5">
+              <dl className="col-span-2 sm:col-start-2 grid grid-cols-3 gap-x-3 gap-y-2 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-5">
                 {statItems.map(item => (
-                  <div key={item.label} className="flex items-baseline gap-1.5" title={item.title}>
-                    <dd className="font-display text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-100 leading-none">
+                  <div key={item.label} className="flex flex-wrap items-baseline gap-x-1.5" title={item.title}>
+                    <dd className="font-display text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-100 leading-tight">
                       {item.value.toLocaleString()}
                     </dd>
                     <dt className="text-xs text-gray-500 dark:text-gray-400">{item.label}</dt>
                   </div>
                 ))}
               </dl>
-            )}
-          </div>
+            </>
+          )}
         </div>
+
+        {error && <p role="alert" className={`${errorBox} mt-3`}>{error}</p>}
 
         {children}
       </div>
     </header>
 
-    {/* Cover lightbox — kept outside any animated container, which would trap fixed positioning */}
-    {coverImage && (
-      <div
-        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm transition-opacity duration-300 ${viewingCover ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        onClick={() => setViewingCover(false)}
-      >
-        <button
-          onClick={() => setViewingCover(false)}
-          className="absolute top-4 right-4 text-white/70 hover:text-white transition-colors cursor-pointer"
-          aria-label="Close"
-        >
-          <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-        <OptimizedImage
-          src={coverImage}
-          variant="medium"
-          alt="Project cover"
-          className={`max-w-[90vw] max-h-[90vh] object-contain rounded-lg shadow-2xl transition-transform duration-300 ${viewingCover ? 'scale-100' : 'scale-95'}`}
-        />
-      </div>
+    {/* Cover lightbox */}
+    {coverImage && viewingCover && (
+      <ModalFrame onClose={closeCover} ariaLabel={`Cover of ${name}`}>
+        <div className="flex max-h-full flex-col items-center gap-3">
+          <OptimizedImage
+            src={coverImage}
+            variant="medium"
+            alt={`Cover of ${name}`}
+            className="min-h-0 max-w-full max-h-[75vh] object-contain rounded-lg"
+          />
+          <div className="flex gap-2 rounded-lg bg-white dark:bg-gray-800 p-2">
+            <button type="button" onClick={closeCover} autoFocus className={buttonSecondary}>Close</button>
+            <button type="button" onClick={() => { closeCover(); openFilePicker() }} className={buttonSecondary}>Change cover</button>
+            <button type="button" onClick={() => { closeCover(); void handleRemoveCover() }} className={buttonDanger}>Remove cover</button>
+          </div>
+        </div>
+      </ModalFrame>
     )}
     </>
   )

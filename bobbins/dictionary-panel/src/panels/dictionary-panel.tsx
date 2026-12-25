@@ -292,7 +292,7 @@ export default function DictionaryPanel({ context }: DictionaryPanelProps) {
 
               {(dictionaryEntry.meanings || []).map((meaning, index) => (
                 <div key={`${meaning.partOfSpeech || 'meaning'}-${index}`} className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">
                     {meaning.partOfSpeech || 'Meaning'}
                   </p>
                   <ol className="space-y-2">
@@ -358,7 +358,7 @@ export default function DictionaryPanel({ context }: DictionaryPanelProps) {
         ) : (
           <div className="space-y-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Synonyms</p>
+              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Synonyms</p>
               {thesaurusSummary.synonyms.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {thesaurusSummary.synonyms.map((word) => (
@@ -378,7 +378,7 @@ export default function DictionaryPanel({ context }: DictionaryPanelProps) {
             </div>
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Antonyms</p>
+              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Antonyms</p>
               {thesaurusSummary.antonyms.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {thesaurusSummary.antonyms.map((word) => (

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { SiteNav } from '@/components/SiteNav'
+import { buttonPrimary, textLink } from '@/lib/ui'
 import {
   BobbinCard,
   BobbinDetailModal,
@@ -69,26 +70,20 @@ function BobbinsContent() {
       <SiteNav />
 
       {/* Header */}
-      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-6 py-6">
+      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 sm:px-6 py-6">
         <div className="max-w-6xl mx-auto">
-          <div className="flex items-center justify-between mb-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">Bobbins</h1>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                {availableBobbins.length} bobbins available
-                <span className="mx-1.5">·</span>
-                <Link
-                  href="/docs"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  Want to build your own? Developer Guide →
-                </Link>
+                {availableBobbins.length} to choose from. You can also{' '}
+                <Link href="/docs" className={textLink}>build your own</Link>.
               </p>
             </div>
             {!session && (
               <Link
                 href="/login"
-                className="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                className={buttonPrimary}
               >
                 Sign in to install
               </Link>
@@ -98,7 +93,7 @@ function BobbinsContent() {
       </div>
 
       {/* Filters */}
-      <div className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 px-6 py-4">
+      <div className="px-4 sm:px-6 pt-6">
         <div className="max-w-6xl mx-auto">
           <BobbinFilters
             bobbins={availableBobbins}
@@ -116,10 +111,10 @@ function BobbinsContent() {
       </div>
 
       {/* Bobbin Grid */}
-      <div className="max-w-6xl mx-auto px-6 py-8">
+      <div className="px-4 sm:px-6 py-6"><div className="max-w-6xl mx-auto">
         {filteredBobbins.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-500 dark:text-gray-400">No bobbins found matching your filters.</p>
+            <p className="text-gray-500 dark:text-gray-400">No bobbins match. Try another word or category.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -129,14 +124,7 @@ function BobbinsContent() {
                 bobbin={bobbin}
                 onViewDetails={() => setSelectedBobbin(bobbin)}
                 actionSlot={
-                  !session ? (
-                    <Link
-                      href="/login"
-                      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                    >
-                      Sign in
-                    </Link>
-                  ) : bobbin.core ? (
+                  !session ? undefined : bobbin.core ? (
                     <span
                       className="px-4 py-2 text-sm text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 rounded-md select-none"
                       title="Core bobbins are built in to every project and cannot be uninstalled"
@@ -146,7 +134,7 @@ function BobbinsContent() {
                   ) : (
                     <button
                       onClick={() => setPickerBobbin(pickerBobbin?.id === bobbin.id ? null : bobbin)}
-                      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                      className={buttonPrimary}
                     >
                       Install
                     </button>
@@ -156,7 +144,7 @@ function BobbinsContent() {
             ))}
           </div>
         )}
-      </div>
+      </div></div>
 
       {/* Project Picker Modal */}
       {pickerBobbin && (

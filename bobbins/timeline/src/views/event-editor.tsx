@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { ChevronLeftIcon, CloseIcon } from '@bobbinry/ui-components'
 import type { BobbinrySDK } from '@bobbinry/sdk'
 
 interface EventEditorViewProps {
@@ -144,11 +145,11 @@ export default function EventEditorView({
           <div className="flex items-center gap-3">
             <button
               onClick={goBack}
-              className="text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
+              className="text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 inline-flex min-h-10 lg:min-h-0 items-center gap-0.5"
             >
-              ← Back
+              <ChevronLeftIcon /> Back
             </button>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-500 dark:text-gray-400">
               {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'unsaved' ? 'Unsaved' : 'Saved'}
             </span>
           </div>
@@ -173,7 +174,7 @@ export default function EventEditorView({
         {/* Date Label & Sort Order */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date Label</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date label</label>
             <input
               type="text"
               value={event.date_label || ''}
@@ -184,7 +185,7 @@ export default function EventEditorView({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sort Order</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sort order</label>
             <input
               type="number"
               value={event.sort_order || 0}
@@ -197,7 +198,7 @@ export default function EventEditorView({
 
         {/* Duration */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Duration Label</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Duration label</label>
           <input
             type="text"
             value={event.duration_label || ''}
@@ -231,7 +232,7 @@ export default function EventEditorView({
                 className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-xs"
               >
                 {tag}
-                <button onClick={() => handleRemoveTag(tag)} className="text-gray-400 hover:text-red-500">×</button>
+                <button type="button" onClick={() => handleRemoveTag(tag)} aria-label={`Remove tag ${tag}`} className="flex max-lg:h-8 max-lg:w-8 items-center justify-center rounded text-gray-500 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-300"><CloseIcon className="h-3 w-3" /></button>
               </span>
             ))}
           </div>
@@ -245,6 +246,8 @@ export default function EventEditorView({
               className="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
             />
             <button
+              type="button"
+              aria-label="Add tag"
               onClick={handleAddTag}
               className="px-3 py-1.5 text-sm bg-gray-200 dark:bg-gray-700 rounded hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300"
             >

@@ -31,7 +31,7 @@ export function SiteNav() {
         {/* Wordmark */}
         <Link
           href={session ? '/dashboard' : '/'}
-          className="font-display text-xl font-bold text-gray-900 dark:text-gray-100 tracking-tight flex-shrink-0"
+          className="font-story text-xl font-bold text-gray-900 dark:text-gray-100 tracking-tight flex-shrink-0"
         >
           Bobbinry
         </Link>
@@ -94,13 +94,13 @@ export function SiteNav() {
                 href="/login"
                 className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
               >
-                Sign In
+                Sign in
               </Link>
               <Link
                 href="/signup"
                 className="px-4 py-1.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
               >
-                Get Started
+                Create account
               </Link>
             </div>
           )}

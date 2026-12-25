@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { SiteNav } from '@/components/SiteNav'
+import { BackToSettings } from '@/components/BackToSettings'
 import { apiFetch } from '@/lib/api'
 import { fetchReaderBobbinCatalog, type ReaderBobbinCatalogEntry } from '@/hooks/useReaderBobbins'
 
@@ -145,11 +145,9 @@ export default function ReaderBobbinsPage() {
 
       <div className="max-w-3xl mx-auto px-4 py-8">
         <div className="mb-8">
-          <Link href="/settings" className="text-sm text-blue-600 dark:text-blue-400 hover:underline mb-2 inline-block">
-            &larr; Settings
-          </Link>
+          <BackToSettings />
           <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">
-            Reader Bobbins
+            Reader bobbins
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Customize your reading experience. Reading extensions are on for everyone; switch off any you don&apos;t want.
@@ -159,14 +157,14 @@ export default function ReaderBobbinsPage() {
         {/* Reader-type bobbins: on by default, opt-out */}
         <section className="mb-10">
           <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-            Reading Extensions
+            Reading extensions
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
             These bobbins add controls to the chapter reader.
           </p>
           <div className="space-y-3">
             {readerBobbins.length === 0 && (
-              <p className="text-sm text-gray-400 dark:text-gray-500">No reading extensions are available right now.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">No reading extensions are available right now.</p>
             )}
             {readerBobbins.map(bobbin => {
               const row = rowFor(bobbin.id)
@@ -177,7 +175,7 @@ export default function ReaderBobbinsPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="font-medium text-gray-900 dark:text-gray-100">{bobbin.name}</h3>
-                      <span className="text-[10px] text-gray-400 dark:text-gray-500">v{bobbin.version}</span>
+                      <span className="text-[10px] text-gray-500 dark:text-gray-400">v{bobbin.version}</span>
                     </div>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{bobbin.description}</p>
                   </div>
@@ -185,7 +183,7 @@ export default function ReaderBobbinsPage() {
                     onClick={() => setReaderBobbinEnabled(bobbin.id, !enabled)}
                     disabled={busy}
                     aria-pressed={enabled}
-                    className={`px-3 py-1.5 text-xs rounded transition-colors flex-shrink-0 disabled:opacity-50 ${
+                    className={`max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 text-xs rounded transition-colors flex-shrink-0 disabled:opacity-50 ${
                       enabled
                         ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800'
                         : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
@@ -209,7 +207,7 @@ export default function ReaderBobbinsPage() {
           </p>
           <div className="space-y-3">
             {automationBobbins.length === 0 && (
-              <p className="text-sm text-gray-400 dark:text-gray-500">No automations are available yet.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">No automations are available yet.</p>
             )}
             {automationBobbins.map(bobbin => {
               const row = rowFor(bobbin.id)
@@ -225,7 +223,7 @@ export default function ReaderBobbinsPage() {
                       <button
                         onClick={() => toggleRow(row)}
                         disabled={busy}
-                        className={`px-3 py-1.5 text-xs rounded transition-colors disabled:opacity-50 ${
+                        className={`max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 text-xs rounded transition-colors disabled:opacity-50 ${
                           row.isEnabled
                             ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800'
                             : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
@@ -236,7 +234,7 @@ export default function ReaderBobbinsPage() {
                       <button
                         onClick={() => removeRow(row)}
                         disabled={busy}
-                        className="px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 rounded transition-colors disabled:opacity-50"
+                        className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 rounded transition-colors disabled:opacity-50"
                       >
                         Remove
                       </button>
@@ -245,7 +243,7 @@ export default function ReaderBobbinsPage() {
                     <button
                       onClick={() => installAutomation(bobbin.id)}
                       disabled={busy}
-                      className="px-3 py-1.5 text-xs bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors disabled:opacity-50 flex-shrink-0"
+                      className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 text-xs bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors disabled:opacity-50 flex-shrink-0"
                     >
                       {busy ? 'Installing...' : 'Install'}
                     </button>
@@ -277,7 +275,7 @@ export default function ReaderBobbinsPage() {
                   <button
                     onClick={() => removeRow(row)}
                     disabled={actionInProgress === row.id}
-                    className="px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 rounded transition-colors disabled:opacity-50"
+                    className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 rounded transition-colors disabled:opacity-50"
                   >
                     Remove
                   </button>

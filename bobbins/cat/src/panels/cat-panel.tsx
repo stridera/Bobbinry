@@ -151,13 +151,13 @@ export default function CatPanel() {
       )}
 
       {(milestone > 0 || bonusCats > 0) && (
-        <p className="text-xs text-gray-400 dark:text-gray-500 text-center mt-auto">
+        <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-auto">
           {milestone + bonusCats} {milestone + bonusCats === 1 ? 'cat' : 'cats'} earned
           {bonusCats > 0 && ` (${bonusCats} bonus)`}
         </p>
       )}
 
-      <p className="text-xs text-gray-400 dark:text-gray-500 text-center italic">
+      <p className="text-xs text-gray-500 dark:text-gray-400 text-center italic">
         Type &quot;cat&quot; or &quot;meow&quot; for a bonus cat
       </p>
     </div>

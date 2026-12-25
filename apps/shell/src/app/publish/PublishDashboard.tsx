@@ -7,6 +7,10 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { SiteNav } from '@/components/SiteNav'
 import { SkeletonList } from '@/components/LoadingState'
 import { EmptyState } from '@/components/EmptyState'
+import { ThreadCover } from '@/components/ThreadCover'
+import { OptimizedImage } from '@/components/OptimizedImage'
+import { buttonDanger, buttonPrimary, buttonQuiet, buttonSecondary, errorBox, field, focusRing } from '@/lib/ui'
+import { publishProject, unpublishProject } from './publishing'
 import { config } from '@/lib/config'
 import { apiFetch } from '@/lib/api'
 
@@ -20,6 +24,7 @@ interface Project {
   id: string
   name: string
   description: string | null
+  coverImage?: string | null
   shortUrl: string | null
   isArchived: boolean
   createdAt: string
@@ -37,7 +42,9 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
   const router = useRouter()
   const [projects, setProjects] = useState<Project[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [actionInProgress, setActionInProgress] = useState<string | null>(null)
+  const [confirmingUnpublish, setConfirmingUnpublish] = useState<string | null>(null)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [publications, setPublications] = useState<Record<string, Record<string, ChapterPublication>>>({})
   const [slugInputs, setSlugInputs] = useState<Record<string, string>>({})
@@ -58,39 +65,40 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
   const loadProjects = useCallback(async () => {
     try {
       const res = await apiFetch('/api/users/me/projects/grouped', apiToken)
-      if (res.ok) {
-        const data = await res.json()
-        const allProjects: Project[] = [
-          ...(data.uncategorized || []),
-          ...(data.collections || []).flatMap((collection: any) => collection.projects || []),
-        ]
-        const activeProjects = allProjects.filter((project) => !project.isArchived)
-        setProjects(activeProjects)
+      if (!res.ok) throw new Error(`Projects failed (${res.status})`)
+      const data = await res.json()
+      const allProjects: Project[] = [
+        ...(data.uncategorized || []),
+        ...(data.collections || []).flatMap((collection: any) => collection.projects || []),
+      ]
+      const activeProjects = allProjects.filter((project) => !project.isArchived)
+      setProjects(activeProjects)
 
-        // Load publication counts for live projects
-        const published = activeProjects.filter((project) => project.shortUrl)
-        const pubResults = await Promise.allSettled(
-          published.map((project) =>
-            apiFetch(`/api/projects/${project.id}/publications?status=all`, apiToken)
-              .then((response) => response.json())
-              .then((data) => ({ projectId: project.id, publications: data.publications || [] }))
-          )
+      // Load publication counts for live projects
+      const published = activeProjects.filter((project) => project.shortUrl)
+      const pubResults = await Promise.allSettled(
+        published.map((project) =>
+          apiFetch(`/api/projects/${project.id}/publications?status=all`, apiToken)
+            .then((response) => response.json())
+            .then((data) => ({ projectId: project.id, publications: data.publications || [] }))
         )
+      )
 
-        const pubMap: Record<string, Record<string, ChapterPublication>> = {}
-        for (const result of pubResults) {
-          if (result.status === 'fulfilled') {
-            const { projectId, publications: projectPublications } = result.value
-            pubMap[projectId] = {}
-            for (const publication of projectPublications) {
-              pubMap[projectId][publication.chapterId] = publication
-            }
+      const pubMap: Record<string, Record<string, ChapterPublication>> = {}
+      for (const result of pubResults) {
+        if (result.status === 'fulfilled') {
+          const { projectId, publications: projectPublications } = result.value
+          pubMap[projectId] = {}
+          for (const publication of projectPublications) {
+            pubMap[projectId][publication.chapterId] = publication
           }
         }
-        setPublications(pubMap)
       }
+      setPublications(pubMap)
+      setLoadFailed(false)
     } catch (err) {
       console.error('Failed to load projects:', err)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -157,35 +165,20 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
     setMessage(null)
 
     try {
-      const customUrl = slugInputs[projectId] || generateDefaultSlug(project.name)
-
-      const urlRes = await apiFetch(`/api/projects/${projectId}/short-url`, apiToken, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customUrl }),
-      })
-
-      if (!urlRes.ok) {
-        const errData = await urlRes.json().catch(() => ({}))
-        throw new Error(errData.error || 'Failed to claim publishing URL')
-      }
-
-      await apiFetch(`/api/projects/${projectId}/publish-config`, apiToken, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          publishingMode: 'live',
-          defaultVisibility: 'public',
-          projectVisibility: visibilityInputs[projectId] || 'private',
-        }),
-      })
-
+      await publishProject(
+        projectId,
+        apiToken,
+        slugInputs[projectId] || generateDefaultSlug(project.name),
+        visibilityInputs[projectId] || 'private',
+      )
       router.push(`/publish/${projectId}`)
     } catch (err) {
       setMessage({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Failed to enable publishing',
+        text: err instanceof Error ? err.message : 'The project was not published. Try again.',
       })
+      // Show what the server actually has now.
+      await loadProjects()
     } finally {
       setActionInProgress(null)
     }
@@ -196,23 +189,17 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
     setMessage(null)
 
     try {
-      await apiFetch(`/api/projects/${projectId}/publish-config`, apiToken, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ publishingMode: 'draft' }),
-      })
-
-      await apiFetch(`/api/projects/${projectId}/short-url`, apiToken, {
-        method: 'DELETE',
-      })
-
-      setMessage({ type: 'success', text: 'Publishing disabled.' })
+      await unpublishProject(projectId, apiToken)
+      setConfirmingUnpublish(null)
+      setMessage({ type: 'success', text: 'Project unpublished.' })
       await loadProjects()
     } catch (err) {
       setMessage({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Failed to disable publishing',
+        text: err instanceof Error ? err.message : 'The project is still published. Try again.',
       })
+      // Show what the server actually has now.
+      await loadProjects()
     } finally {
       setActionInProgress(null)
     }
@@ -238,13 +225,25 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
     )
   }
 
+  const cover = (project: Project) => (
+    <div className="h-[72px] w-12 shrink-0 overflow-hidden rounded" aria-hidden="true">
+      {project.coverImage ? (
+        <OptimizedImage src={project.coverImage} variant="thumb" alt="" className="h-full w-full object-cover" />
+      ) : (
+        <ThreadCover title={project.name} shape="swatch" decorative />
+      )}
+    </div>
+  )
+
+  const list = 'divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800'
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <SiteNav />
 
       <header className="border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div>
               <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">
                 Publisher
@@ -253,24 +252,19 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
                 Select a project to manage its publishing workflow.
               </p>
             </div>
-            <Link
-              href="/settings/monetization"
-              className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+            <Link href="/settings/monetization" className={`${buttonQuiet} -ml-2.5 sm:ml-0`}>
               Monetization
             </Link>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {profileLoaded && !username && <UsernameNudge className="mb-6" />}
         {message ? (
           <div
-            className={`mb-6 rounded-lg border p-4 text-sm ${
+            role={message.type === 'error' ? 'alert' : 'status'}
+            className={`mb-6 rounded-lg border p-3 text-sm ${
               message.type === 'success'
                 ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300'
                 : 'border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300'
@@ -280,26 +274,31 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
           </div>
         ) : null}
 
+        {loadFailed && (
+          <div role="alert" className={`${errorBox} mb-6 flex flex-wrap items-center justify-between gap-3`}>
+            <p>Your projects didn&apos;t load. Check your connection and try again.</p>
+            <button type="button" onClick={() => void loadProjects()} className={buttonSecondary}>
+              Try again
+            </button>
+          </div>
+        )}
+
         {projects.length === 0 ? (
-          <EmptyState
-            icon={
-              <svg className="h-12 w-12 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-              </svg>
-            }
-            title="No projects yet"
-            description="Create a project first, then come back here to publish it."
-            action={{ label: 'Create Project', href: '/projects/new' }}
-          />
+          !loadFailed && (
+            <EmptyState
+              title="No projects yet"
+              description="Create a project first, then come back here to publish it."
+              action={{ label: 'New project', href: '/projects/new' }}
+            />
+          )
         ) : (
           <div className="space-y-8">
             {publishedProjects.length > 0 ? (
               <section>
-                <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-semibold text-gray-900 dark:text-gray-100">
-                  <span className="h-2 w-2 rounded-full bg-green-500" />
+                <h2 className="mb-3 font-display text-lg font-semibold text-gray-900 dark:text-gray-100">
                   Live projects ({publishedProjects.length})
                 </h2>
-                <div className="space-y-3">
+                <ul className={list}>
                   {publishedProjects.map((project) => {
                     const projectPublications = publications[project.id] || {}
                     const publishedCount = Object.values(projectPublications).filter(
@@ -310,81 +309,103 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
                     )
 
                     return (
-                      <Link
-                        key={project.id}
-                        href={`/publish/${project.id}`}
-                        className="group block overflow-hidden rounded-xl border border-gray-200 bg-white p-5 transition-colors hover:border-blue-300 hover:bg-blue-50/30 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-blue-700 dark:hover:bg-blue-950/10"
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="min-w-0 flex-1">
-                            <div className="mb-1 flex items-center gap-2">
-                              <h3 className="truncate font-display text-lg font-semibold text-gray-900 dark:text-gray-100">
-                                {project.name}
-                              </h3>
-                              <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                                Live
-                              </span>
-                            </div>
-                            {project.description ? (
-                              <p className="mb-2 text-sm text-gray-500 dark:text-gray-400 line-clamp-1">
-                                {project.description}
-                              </p>
-                            ) : null}
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-                              <span className="font-mono">/read/{authorId}/{project.shortUrl}</span>
-                              <span>{publishedCount} published</span>
-                              {totalViews > 0 && <span>{totalViews.toLocaleString()} views</span>}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 flex-shrink-0" onClick={(e) => e.preventDefault()}>
-                            <button
-                              onClick={() => void disablePublishing(project.id)}
-                              disabled={actionInProgress === project.id}
-                              className="rounded-md px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-900/10"
-                            >
-                              {actionInProgress === project.id ? 'Disabling...' : 'Disable'}
-                            </button>
+                      <li key={project.id} className="relative flex flex-wrap items-start gap-x-4 gap-y-2 p-4 hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                        {cover(project)}
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-story text-lg font-semibold leading-snug text-gray-900 dark:text-gray-100 break-words">
+                            {/* The link covers the row; the button below sits above it. */}
+                            <Link href={`/publish/${project.id}`} className={`rounded-sm after:absolute after:inset-0 ${focusRing}`}>
+                              {project.name}
+                            </Link>
+                          </h3>
+                          {project.description ? (
+                            <p className="font-story text-sm text-gray-500 dark:text-gray-400 line-clamp-2 sm:line-clamp-1">
+                              {project.description}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 break-all font-mono text-xs text-gray-500 dark:text-gray-400">/read/{authorId}/{project.shortUrl}</p>
+                          <div className="flex flex-wrap gap-x-4 text-xs text-gray-500 dark:text-gray-400">
+                            <span>{publishedCount} published</span>
+                            {totalViews > 0 && <span>{totalViews.toLocaleString()} views</span>}
                           </div>
                         </div>
-                      </Link>
+                        {confirmingUnpublish === project.id ? (
+                          <div role="group" aria-label={`Unpublish ${project.name}`} className="relative w-full rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
+                            <p className="text-sm text-red-800 dark:text-red-200">
+                              Readers will lose access right away and the reader address is released. Your chapters are kept.
+                            </p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void disablePublishing(project.id)}
+                                disabled={actionInProgress === project.id}
+                                className={buttonDanger}
+                              >
+                                {actionInProgress === project.id ? 'Unpublishing…' : 'Unpublish project'}
+                              </button>
+                              <button type="button" autoFocus onClick={() => setConfirmingUnpublish(null)} className={buttonSecondary}>
+                                Keep published
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          // Under the text on phones, so the title keeps the row's width.
+                          <div className="w-full pl-[3.375rem] sm:w-auto sm:pl-0">
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingUnpublish(project.id)}
+                              aria-label={`Unpublish project ${project.name}`}
+                              className={`${buttonQuiet} relative !text-red-700 dark:!text-red-400`}
+                            >
+                              Unpublish project
+                            </button>
+                          </div>
+                        )}
+                      </li>
                     )
                   })}
-                </div>
+                </ul>
               </section>
             ) : null}
 
             {draftProjects.length > 0 ? (
               <section>
-                <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-semibold text-gray-900 dark:text-gray-100">
-                  <span className="h-2 w-2 rounded-full bg-gray-400 dark:bg-gray-600" />
+                <h2 className="mb-3 font-display text-lg font-semibold text-gray-900 dark:text-gray-100">
                   Not yet published ({draftProjects.length})
                 </h2>
-                <div className="space-y-3">
+                <ul className={list}>
                   {draftProjects.map((project) => {
                     const currentSlug = slugInputs[project.id] ?? generateDefaultSlug(project.name)
                     const availability = slugAvailability[currentSlug]
                     const checking = slugChecking[currentSlug]
 
                     return (
-                      <div
-                        key={project.id}
-                        className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
-                      >
-                        <div className="flex items-start justify-between gap-4">
+                      <li key={project.id} className="p-4">
+                        <div className="flex items-start gap-4">
+                          {cover(project)}
                           <div className="min-w-0 flex-1">
-                            <h3 className="mb-1 truncate font-display font-semibold text-gray-900 dark:text-gray-100">
+                            <h3 className="font-story text-lg font-semibold leading-snug text-gray-900 dark:text-gray-100 break-words">
                               {project.name}
                             </h3>
                             {project.description ? (
-                              <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">
+                              <p className="font-story text-sm text-gray-500 dark:text-gray-400">
                                 {project.description}
                               </p>
                             ) : null}
-                            <div className="flex items-center gap-2">
-                              <span className="flex-shrink-0 font-mono text-xs text-gray-400 dark:text-gray-500">
+                          </div>
+                        </div>
+
+                        <div className="mt-3 grid gap-3 sm:pl-16 sm:max-w-xl">
+                          <div>
+                            <label htmlFor={`slug-${project.id}`} className="block text-sm text-gray-700 dark:text-gray-300 mb-1">
+                              Reader address
+                            </label>
+                            <div className="flex flex-wrap items-center gap-x-2">
+                              <span className="break-all font-mono text-xs text-gray-500 dark:text-gray-400">
                                 /read/{authorId}/
                               </span>
                               <input
+                                id={`slug-${project.id}`}
                                 type="text"
                                 value={currentSlug}
                                 onChange={(event) => {
@@ -393,61 +414,50 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
                                 }}
                                 onBlur={() => void checkSlugAvailability(currentSlug)}
                                 placeholder={generateDefaultSlug(project.name)}
-                                className="max-w-xs flex-1 rounded border border-gray-200 bg-gray-50 px-2.5 py-1.5 font-mono text-xs text-gray-900 focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                                className={`${field} min-w-[12rem] flex-1 font-mono`}
                               />
-                              {checking ? (
-                                <span className="text-xs text-gray-400">checking...</span>
-                              ) : null}
-                              {!checking && availability === true ? (
-                                <span className="text-xs text-green-600 dark:text-green-400">available</span>
-                              ) : null}
-                              {!checking && availability === false ? (
-                                <span className="text-xs text-red-600 dark:text-red-400">taken</span>
-                              ) : null}
                             </div>
-                            <div className="mt-2 flex items-center gap-2">
-                              <label className="flex-shrink-0 text-xs text-gray-400 dark:text-gray-500">
-                                Visibility
-                              </label>
-                              <select
-                                value={visibilityInputs[project.id] ?? 'private'}
-                                onChange={(event) =>
-                                  setVisibilityInputs((current) => ({ ...current, [project.id]: event.target.value }))
-                                }
-                                className="rounded border border-gray-200 bg-gray-50 px-2 py-1 text-xs text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-                              >
-                                <option value="private">Private — only you, beta readers & invitees</option>
-                                <option value="unlisted">Unlisted — anyone with the link</option>
-                                <option value="public">Public — listed on Explore</option>
-                              </select>
-                            </div>
+                            <p role="status" className={`text-xs ${availability === false ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
+                              {checking ? 'Checking…' : availability === true ? 'Available' : availability === false ? 'Taken. Choose another address.' : ''}
+                            </p>
                           </div>
-
-                          <div className="flex items-center gap-2">
-                            <Link
-                              href={`/projects/${project.id}`}
-                              className="rounded-md bg-gray-100 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                          <label className="block text-sm text-gray-700 dark:text-gray-300">
+                            <span className="mb-1 block">Visibility</span>
+                            <select
+                              value={visibilityInputs[project.id] ?? 'private'}
+                              onChange={(event) =>
+                                setVisibilityInputs((current) => ({ ...current, [project.id]: event.target.value }))
+                              }
+                              className={`${field} w-full cursor-pointer`}
                             >
-                              Project dashboard
-                            </Link>
+                              <option value="private">Beta readers only</option>
+                              <option value="unlisted">Unlisted, anyone with the link</option>
+                              <option value="public">Public, listed on Explore</option>
+                            </select>
+                          </label>
+                          <div className="flex flex-wrap gap-2">
                             <button
+                              type="button"
                               onClick={() => void enablePublishing(project.id)}
                               disabled={actionInProgress === project.id || availability === false}
-                              className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+                              className={buttonPrimary}
                             >
-                              {actionInProgress === project.id ? 'Enabling...' : 'Set up publishing'}
+                              {actionInProgress === project.id ? 'Publishing…' : 'Publish project'}
                             </button>
+                            <Link href={`/projects/${project.id}`} className={buttonQuiet}>
+                              Project dashboard
+                            </Link>
                           </div>
                         </div>
-                      </div>
+                      </li>
                     )
                   })}
-                </div>
+                </ul>
               </section>
             ) : null}
           </div>
         )}
-      </div>
+      </main>
     </div>
   )
 }

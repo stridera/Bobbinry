@@ -7,6 +7,7 @@ import { ImportManuscript } from './ImportManuscript'
 import { useBackupStatus } from './useBackupStatus'
 import { relativeTime } from '@/lib/relative-time'
 import { CogIcon } from '@/components/project/ProjectSettingsLink'
+import { focusRing, textLink } from '@/lib/ui'
 
 interface Tag {
   id: string
@@ -45,12 +46,12 @@ export function DashboardRail({ projectId, tags, onTagsChange, publishConfig, re
     <aside className="divide-y divide-gray-200 dark:divide-gray-700 [&>section]:py-5 [&>section:first-child]:pt-0">
       {/* About */}
       <section>
-        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">About</h2>
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">About</h2>
         <dl className="space-y-1.5 text-sm">
           <div className="flex items-center justify-between gap-3">
             <dt className="text-gray-500 dark:text-gray-400">Status</dt>
             <dd className="text-gray-900 dark:text-gray-100">
-              {isLive ? `Live · ${visibilityLabel(publishConfig.projectVisibility)}` : 'Draft, not published'}
+              {isLive ? `Live, ${visibilityLabel(publishConfig.projectVisibility).toLowerCase()}` : 'Draft, not published'}
             </dd>
           </div>
           {isLive && readerHref && (
@@ -59,7 +60,7 @@ export function DashboardRail({ projectId, tags, onTagsChange, publishConfig, re
               <dd className="min-w-0">
                 <Link
                   href={readerHref}
-                  className="inline-flex items-center gap-1 max-w-full text-blue-600 dark:text-blue-400 hover:underline"
+                  className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 max-w-full ${textLink}`}
                   title={readerHref}
                 >
                   <span className="truncate">{readerHref.replace(/^\/read\//, '')}</span>
@@ -80,9 +81,9 @@ export function DashboardRail({ projectId, tags, onTagsChange, publishConfig, re
         </dl>
         <Link
           href={`/publish/${projectId}`}
-          className="mt-2.5 inline-block text-xs text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+          className={`mt-1 inline-flex min-h-10 sm:min-h-8 items-center text-sm ${textLink}`}
         >
-          Change in Publisher &rarr;
+          Change in Publisher
         </Link>
       </section>
 
@@ -91,7 +92,7 @@ export function DashboardRail({ projectId, tags, onTagsChange, publishConfig, re
 
       {/* Tools */}
       <section>
-        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Tools</h2>
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">Tools</h2>
         <ul className="-mx-2">
           <li>
             <ImportManuscript projectId={projectId} onImportComplete={onImportComplete}>
@@ -130,9 +131,9 @@ function FeatureRow({ label, on, detail }: { label: string; on: boolean; detail?
   return (
     <div className="flex items-center justify-between gap-3">
       <dt className="text-gray-500 dark:text-gray-400">{label}</dt>
-      <dd className={`inline-flex items-center gap-1.5 ${on ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'}`}>
+      <dd className={`inline-flex items-center gap-1.5 ${on ? 'text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'}`}>
         <span className={`w-1.5 h-1.5 rounded-full ${on ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`} aria-hidden="true" />
-        {on ? (detail ? `On · ${detail}` : 'On') : 'Off'}
+        {on ? (detail ? `On, ${detail}` : 'On') : 'Off'}
       </dd>
     </div>
   )
@@ -143,19 +144,19 @@ function BackupMeta({ projectId }: { projectId: string }) {
   const { status, loading } = useBackupStatus()
   if (loading || !status) return null
   if (!status.connection.connected) {
-    return <span className="text-gray-400 dark:text-gray-500">Not connected</span>
+    return <span className="text-gray-500 dark:text-gray-400">Not connected</span>
   }
   const project = status.projects.find(p => p.id === projectId)
   if (project && !project.isBackedUp) {
-    return <span className="text-gray-400 dark:text-gray-500">Off</span>
+    return <span className="text-gray-500 dark:text-gray-400">Off</span>
   }
   if (project?.lastSyncStatus === 'failed') {
     return <span className="text-red-600 dark:text-red-400">Failed</span>
   }
   if (project?.lastSyncedAt) {
-    return <span className="text-gray-400 dark:text-gray-500">{relativeTime(project.lastSyncedAt)}</span>
+    return <span className="text-gray-500 dark:text-gray-400">{relativeTime(project.lastSyncedAt)}</span>
   }
-  return <span className="text-gray-400 dark:text-gray-500">Pending</span>
+  return <span className="text-gray-500 dark:text-gray-400">Pending</span>
 }
 
 type RailRowProps = {
@@ -168,10 +169,10 @@ type RailRowProps = {
 )
 
 function RailRow({ icon, label, meta, ...rest }: RailRowProps) {
-  const className = 'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100 transition-colors cursor-pointer'
+  const className = `flex w-full min-h-10 sm:min-h-8 items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100 transition-colors cursor-pointer ${focusRing}`
   const inner = (
     <>
-      <span className="shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true">{icon}</span>
+      <span className="shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true">{icon}</span>
       <span className="flex-1 truncate text-left">{label}</span>
       {meta && <span className="shrink-0 text-xs">{meta}</span>}
     </>

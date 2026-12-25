@@ -254,9 +254,9 @@ export default function ChapterNotesPanel({ context }: ChapterNotesPanelProps) {
   return (
     <PanelFrame>
       <PanelActions>
-        <PanelPill>{activeChapter.label}</PanelPill>
+        <PanelPill className="max-w-40 truncate !block font-story">{activeChapter.label}</PanelPill>
         {statusLabel ? (
-          <span className={`text-[11px] ${saveStatus === 'error' ? 'text-red-500' : 'text-gray-400 dark:text-gray-500'}`}>
+          <span className={`text-[11px] ${saveStatus === 'error' ? 'text-red-700 dark:text-red-300' : 'text-gray-500 dark:text-gray-400'}`}>
             {statusLabel}
           </span>
         ) : null}

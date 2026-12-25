@@ -3,9 +3,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { config } from '@/lib/config'
 import { apiFetch } from '@/lib/api'
+import { sendFollow } from '@/lib/follow'
+import { buttonPrimary, buttonSecondary, errorBox, field, focusRing, textLink } from '@/lib/ui'
+import { LoadError } from '@/components/LoadError'
+import { ThreadCover } from '@/components/ThreadCover'
 import { SiteNav } from '@/components/SiteNav'
 import { SkeletonGrid } from '@/components/LoadingState'
 import { EmptyState } from '@/components/EmptyState'
@@ -57,7 +60,6 @@ type AuthorSort = 'popular' | 'recent' | 'alphabetical'
 
 export default function ExplorePage() {
   const { data: session } = useSession()
-  const router = useRouter()
   const [activeTab, setActiveTab] = useState<ActiveTab>('stories')
   const [searchQuery, setSearchQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
@@ -84,6 +86,9 @@ export default function ExplorePage() {
   const [loadingProjects, setLoadingProjects] = useState(true)
   const [loadingAuthors, setLoadingAuthors] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  // 'list' is the first page; 'more' keeps what is already shown.
+  const [projectsFailed, setProjectsFailed] = useState<'list' | 'more' | null>(null)
+  const [authorsFailed, setAuthorsFailed] = useState<'list' | 'more' | null>(null)
   const [genresExpanded, setGenresExpanded] = useState(false)
   const genreContainerRef = useRef<HTMLDivElement>(null)
   const [genresOverflow, setGenresOverflow] = useState(false)
@@ -95,7 +100,7 @@ export default function ExplorePage() {
   useEffect(() => {
     const el = genreContainerRef.current
     if (!el || tags.length === 0) return
-    // A single row is ~40px; if scrollHeight exceeds that, we have overflow
+    // One row is one pill high; anything taller has wrapped.
     const checkOverflow = () => setGenresOverflow(el.scrollHeight > 48)
     checkOverflow()
     window.addEventListener('resize', checkOverflow)
@@ -128,6 +133,7 @@ export default function ExplorePage() {
   const loadProjects = useCallback(async (append = false) => {
     if (append) setLoadingMore(true)
     else setLoadingProjects(true)
+    setProjectsFailed(null)
 
     try {
       const params = new URLSearchParams()
@@ -138,6 +144,7 @@ export default function ExplorePage() {
       if (append) params.set('offset', String(projects.length))
 
       const res = await fetch(`${config.apiUrl}/api/discover/projects?${params}`)
+      if (!res.ok) throw new Error(`Failed to load projects (${res.status})`)
       const data = await res.json()
 
       if (append) {
@@ -149,6 +156,7 @@ export default function ExplorePage() {
       setProjectsHasMore(data.hasMore || false)
     } catch {
       if (!append) setProjects([])
+      setProjectsFailed(append ? 'more' : 'list')
     } finally {
       setLoadingProjects(false)
       setLoadingMore(false)
@@ -159,6 +167,7 @@ export default function ExplorePage() {
   const loadAuthors = useCallback(async (append = false) => {
     if (append) setLoadingMore(true)
     else setLoadingAuthors(true)
+    setAuthorsFailed(null)
 
     try {
       const params = new URLSearchParams()
@@ -168,6 +177,7 @@ export default function ExplorePage() {
       if (append) params.set('offset', String(authors.length))
 
       const res = await fetch(`${config.apiUrl}/api/discover/authors?${params}`)
+      if (!res.ok) throw new Error(`Failed to load authors (${res.status})`)
       const data = await res.json()
 
       if (append) {
@@ -179,6 +189,7 @@ export default function ExplorePage() {
       setAuthorsHasMore(data.hasMore || false)
     } catch {
       if (!append) setAuthors([])
+      setAuthorsFailed(append ? 'more' : 'list')
     } finally {
       setLoadingAuthors(false)
       setLoadingMore(false)
@@ -232,23 +243,19 @@ export default function ExplorePage() {
   }, [userId, apiToken])
 
   const storySentinelRef = useInfiniteScrollSentinel({
-    enabled: activeTab === 'stories',
+    // A failed page waits for "Try again" instead of firing on every scroll.
+    enabled: activeTab === 'stories' && !projectsFailed,
     hasMore: projectsHasMore,
     loading: loadingMore,
     onLoadMore: () => void loadProjects(true),
   })
 
   const authorSentinelRef = useInfiniteScrollSentinel({
-    enabled: activeTab === 'authors',
+    enabled: activeTab === 'authors' && !authorsFailed,
     hasMore: authorsHasMore,
     loading: loadingMore,
     onLoadMore: () => void loadAuthors(true),
   })
-
-  const failFollow = async (res: Response | null, fallback: string) => {
-    const data = res ? await res.json().catch(() => ({})) : {}
-    setFollowError(data.error || fallback)
-  }
 
   // Optimistic: flip the card first, restore it if the API refuses.
   const handleFollow = async (authorId: string) => {
@@ -275,28 +282,18 @@ export default function ExplorePage() {
     inFlightFollowsRef.current.add(key)
     touchedFollowsRef.current.add(key)
     apply(!wasFollowing)
-    try {
-      const res = wasFollowing
-        ? await apiFetch(`/api/users/${userId}/follow/${authorId}`, apiToken, { method: 'DELETE' })
-        : await apiFetch(`/api/users/${userId}/follow`, apiToken, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ followingId: authorId })
-          })
-      if (!res.ok) {
-        // Already in the state we wanted (stale view): keep it rather than flip back.
-        const data = await res.clone().json().catch(() => ({}))
-        if (!(res.status === 400 && /already following/i.test(data.error || ''))) {
-          apply(wasFollowing)
-          await failFollow(res, 'Unable to update follow.')
-        }
-      }
-    } catch {
+    const failure = wasFollowing
+      ? await sendFollow(`/api/users/${userId}/follow/${authorId}`, apiToken, { method: 'DELETE' }, false)
+      : await sendFollow(`/api/users/${userId}/follow`, apiToken, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ followingId: authorId })
+        }, true)
+    if (failure) {
       apply(wasFollowing)
-      setFollowError('Unable to update follow.')
-    } finally {
-      inFlightFollowsRef.current.delete(key)
+      setFollowError(failure)
     }
+    inFlightFollowsRef.current.delete(key)
   }
 
   const handleFollowProject = async (projectId: string) => {
@@ -316,23 +313,17 @@ export default function ExplorePage() {
     inFlightFollowsRef.current.add(key)
     touchedFollowsRef.current.add(key)
     apply(!wasFollowing)
-    try {
-      const res = await apiFetch(`/api/projects/${projectId}/follow`, apiToken, {
-        method: wasFollowing ? 'DELETE' : 'POST'
-      })
-      if (!res.ok) {
-        const data = await res.clone().json().catch(() => ({}))
-        if (!(res.status === 400 && /already following/i.test(data.error || ''))) {
-          apply(wasFollowing)
-          await failFollow(res, 'Unable to update follow.')
-        }
-      }
-    } catch {
+    const failure = await sendFollow(
+      `/api/projects/${projectId}/follow`,
+      apiToken,
+      { method: wasFollowing ? 'DELETE' : 'POST' },
+      !wasFollowing
+    )
+    if (failure) {
       apply(wasFollowing)
-      setFollowError('Unable to update follow.')
-    } finally {
-      inFlightFollowsRef.current.delete(key)
+      setFollowError(failure)
     }
+    inFlightFollowsRef.current.delete(key)
   }
 
   function formatNumber(n: number): string {
@@ -347,43 +338,67 @@ export default function ExplorePage() {
     return '#'
   }
 
+  const tabClass = (tab: ActiveTab) =>
+    `min-h-11 shrink-0 cursor-pointer px-3 sm:px-4 text-sm font-medium border-b-2 -mb-px transition-colors focus-visible:ring-inset ${focusRing} ${
+      activeTab === tab
+        ? 'border-blue-500 text-blue-700 dark:text-blue-400'
+        : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+    }`
+  const countClass = 'ml-1.5 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full'
+  const genreClass = (selected: boolean) =>
+    `min-h-10 sm:min-h-8 cursor-pointer px-3 text-sm rounded-full transition-colors focus-visible:ring-inset ${focusRing} ${
+      selected
+        ? 'bg-blue-600 text-white dark:bg-blue-700'
+        : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+    }`
+  const cardClass = 'bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 hover:border-blue-300 dark:hover:border-blue-700 transition-colors'
+  const moreSpinner = (what: string) => (
+    <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+      </svg>
+      Loading more {what}...
+    </div>
+  )
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <SiteNav />
 
       <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Hero search area */}
-        <div className="text-center mb-8">
-          <h1 className="font-display text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-            Discover Stories & Authors
+        {/* Search */}
+        <div className="text-center mb-6">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+            Find stories and authors
           </h1>
-          <p className="text-gray-500 dark:text-gray-400 mb-6">
-            Find your next favorite read or follow new authors
-          </p>
 
-          {/* Search bar */}
           <div className="max-w-2xl mx-auto relative">
             <svg
-              className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 dark:text-gray-400 pointer-events-none"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <input
               type="text"
-              placeholder={activeTab === 'stories' ? 'Search stories by title or description...' : 'Search authors by name or bio...'}
+              aria-label={activeTab === 'stories' ? 'Search stories' : 'Search authors'}
+              placeholder={activeTab === 'stories' ? 'Search stories' : 'Search authors'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 text-base border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm"
+              className={`${field} w-full min-h-11 sm:min-h-11 pl-11 pr-11`}
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                aria-label="Clear search"
+                className={`absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${focusRing}`}
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -391,44 +406,40 @@ export default function ExplorePage() {
           </div>
         </div>
 
-        {/* Genre tag pills */}
+        {/* Genre filters */}
         {activeTab === 'stories' && tags.length > 0 && (
-          <div className="mb-6">
+          <div className="mb-4 text-center">
             <div
               ref={genreContainerRef}
-              className={`flex flex-wrap justify-center gap-2 overflow-hidden transition-[max-height] duration-300 ${
-                genresExpanded || !genresOverflow ? 'max-h-96' : 'max-h-[40px]'
+              className={`flex flex-wrap justify-center gap-2 overflow-hidden ${
+                genresExpanded || !genresOverflow ? 'max-h-96' : 'max-h-[40px] sm:max-h-[32px]'
               }`}
             >
               <button
+                type="button"
                 onClick={() => setSelectedGenre(null)}
-                className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
-                  !selectedGenre
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                }`}
+                aria-pressed={!selectedGenre}
+                className={genreClass(!selectedGenre)}
               >
-                All Genres
+                All genres
               </button>
               {tags.map(tag => (
                 <button
                   key={tag.name}
+                  type="button"
                   onClick={() => setSelectedGenre(selectedGenre === tag.name ? null : tag.name)}
-                  className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
-                    selectedGenre === tag.name
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                  }`}
+                  aria-pressed={selectedGenre === tag.name}
+                  className={genreClass(selectedGenre === tag.name)}
                 >
-                  {tag.name}
-                  <span className="ml-1 opacity-60">({tag.projectCount})</span>
+                  {tag.name} ({tag.projectCount})
                 </button>
               ))}
             </div>
             {genresOverflow && (
               <button
+                type="button"
                 onClick={() => setGenresExpanded(!genresExpanded)}
-                className="mt-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
+                className={`${textLink} mt-1 min-h-10 sm:min-h-8 cursor-pointer text-sm`}
               >
                 {genresExpanded ? 'Show fewer genres' : `Show all ${tags.length} genres`}
               </button>
@@ -437,60 +448,51 @@ export default function ExplorePage() {
         )}
 
         {followError && (
-          <div role="alert" className="mb-4 p-3 rounded text-sm bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 flex items-center justify-between">
+          <div role="alert" className={`${errorBox} mb-4 flex items-center justify-between gap-3`}>
             <span>{followError}</span>
-            <button onClick={() => setFollowError(null)} className="ml-3 text-red-500 hover:text-red-700 dark:hover:text-red-200" aria-label="Dismiss">
-              &times;
+            <button
+              type="button"
+              onClick={() => setFollowError(null)}
+              aria-label="Dismiss"
+              className={`inline-flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 cursor-pointer items-center justify-center rounded-md ${focusRing}`}
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </div>
         )}
 
-        {/* Tab bar + sort controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 border-b border-gray-200 dark:border-gray-800">
+        {/* Tabs + sort, on one row */}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 mb-6 border-b border-gray-200 dark:border-gray-800">
           <div className="flex gap-1">
             <button
+              type="button"
               onClick={() => setActiveTab('stories')}
-              className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'stories'
-                  ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-              }`}
+              aria-current={activeTab === 'stories' ? 'page' : undefined}
+              className={tabClass('stories')}
             >
               Stories
-              {projectsTotal > 0 && activeTab === 'stories' && (
-                <span className="ml-1.5 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full">
-                  {projectsTotal}
-                </span>
-              )}
+              {projectsTotal > 0 && activeTab === 'stories' && <span className={countClass}>{projectsTotal}</span>}
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('authors')}
-              className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'authors'
-                  ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-              }`}
+              aria-current={activeTab === 'authors' ? 'page' : undefined}
+              className={tabClass('authors')}
             >
               Authors
-              {authorsTotal > 0 && activeTab === 'authors' && (
-                <span className="ml-1.5 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full">
-                  {authorsTotal}
-                </span>
-              )}
+              {authorsTotal > 0 && activeTab === 'authors' && <span className={countClass}>{authorsTotal}</span>}
             </button>
           </div>
 
-          {/* Sort dropdown */}
-          <div className="flex items-center gap-2 pb-2 sm:pb-2 -mt-1 sm:mt-0">
-            <svg className="w-4 h-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
-            </svg>
+          <div className="ml-auto py-1">
             {activeTab === 'stories' ? (
               <select
                 value={storySort}
                 onChange={(e) => setStorySort(e.target.value as StorySort)}
                 aria-label="Sort stories"
-                className="text-sm font-medium border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-1.5 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
+                className={`${field} cursor-pointer`}
               >
                 <option value="recent">Recent</option>
                 <option value="popular">Popular</option>
@@ -502,11 +504,11 @@ export default function ExplorePage() {
                 value={authorSort}
                 onChange={(e) => setAuthorSort(e.target.value as AuthorSort)}
                 aria-label="Sort authors"
-                className="text-sm font-medium border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-1.5 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
+                className={`${field} cursor-pointer`}
               >
                 <option value="popular">Popular</option>
                 <option value="recent">Recent</option>
-                <option value="alphabetical">A-Z</option>
+                <option value="alphabetical">A to Z</option>
               </select>
             )}
           </div>
@@ -517,13 +519,10 @@ export default function ExplorePage() {
           <div>
             {loadingProjects ? (
               <SkeletonGrid count={6} />
+            ) : projectsFailed === 'list' ? (
+              <LoadError message="Couldn't load stories." onRetry={() => void loadProjects(false)} />
             ) : projects.length === 0 ? (
               <EmptyState
-                icon={
-                  <svg className="w-12 h-12 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                  </svg>
-                }
                 title="No published stories found"
                 description={searchQuery || selectedGenre ? 'Try adjusting your search or filters.' : 'Check back later for new content.'}
               />
@@ -531,13 +530,9 @@ export default function ExplorePage() {
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {projects.map(project => (
-                    <Link
-                      key={project.id}
-                      href={getProjectUrl(project)}
-                      className="group bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden"
-                    >
-                      {/* Cover image or placeholder */}
-                      <div className="aspect-[16/9] bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 relative overflow-hidden">
+                    // The title's link covers the card; other controls sit above it.
+                    <article key={project.id} className={`relative flex flex-col overflow-hidden ${cardClass}`}>
+                      <div className="aspect-[16/9] bg-gray-100 dark:bg-gray-800 relative overflow-hidden">
                         {project.coverImage ? (
                           <OptimizedImage
                             src={project.coverImage}
@@ -546,75 +541,51 @@ export default function ExplorePage() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <span className="text-4xl font-bold text-blue-300 dark:text-blue-700 opacity-50">
-                              {project.name.charAt(0).toUpperCase()}
-                            </span>
-                          </div>
+                          <ThreadCover title={project.name} shape="wide" decorative />
                         )}
                       </div>
 
-                      <div className="p-4">
-                        {/* Title */}
-                        <div className="flex items-center gap-1.5">
-                          <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                            {project.name}
-                          </h3>
-                          {project.subscriberOnly && (
-                            <span
-                              className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400 font-medium"
-                              title="Chapters require a subscription"
-                            >
-                              <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4" />
-                              </svg>
-                              Subscribers
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Collection */}
-                        {project.collectionName && project.collectionId && (
-                          <span
-                            role="link"
-                            tabIndex={0}
-                            onClick={(e) => {
-                              e.preventDefault()
-                              e.stopPropagation()
-                              router.push(`/read/${project.authorUsername}/collection/${project.collectionId}`)
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault()
-                                e.stopPropagation()
-                                router.push(`/read/${project.authorUsername}/collection/${project.collectionId}`)
-                              }
-                            }}
-                            className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 flex items-center gap-1 hover:text-blue-500 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                      <div className="flex flex-1 flex-col p-4">
+                        <h2 className="font-story font-semibold leading-snug text-gray-900 dark:text-gray-100">
+                          <Link
+                            href={getProjectUrl(project)}
+                            className={`rounded-sm line-clamp-2 after:absolute after:inset-0 ${focusRing}`}
                           >
-                            <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                            </svg>
-                            <span className="truncate">{project.collectionName}</span>
+                            {project.name}
+                          </Link>
+                        </h2>
+
+                        {project.subscriberOnly && (
+                          <span
+                            className="mt-1 self-start inline-flex items-center text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 font-medium"
+                            title="Chapters require a subscription"
+                          >
+                            Subscribers
                           </span>
                         )}
 
-                        {/* Author */}
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 flex flex-wrap items-center gap-1.5">
                           <span>by {project.authorDisplayName}</span>
                           {project.authorBadges && project.authorBadges.length > 0 && (
                             <UserBadges badges={project.authorBadges} />
                           )}
                         </p>
 
-                        {/* Description */}
+                        {project.collectionName && project.collectionId && (
+                          <Link
+                            href={`/read/${project.authorUsername}/collection/${project.collectionId}`}
+                            className={`relative z-10 self-start inline-flex min-h-10 sm:min-h-6 items-center rounded-sm text-xs text-gray-500 dark:text-gray-400 hover:underline ${focusRing}`}
+                          >
+                            Part of {project.collectionName}
+                          </Link>
+                        )}
+
                         {project.description && (
-                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 line-clamp-2">
+                          <p className="font-story text-sm text-gray-600 dark:text-gray-400 mt-2 line-clamp-2">
                             {project.description}
                           </p>
                         )}
 
-                        {/* Genre tags */}
                         {project.tags.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 mt-3">
                             {project.tags.slice(0, 3).map(tag => (
@@ -626,82 +597,46 @@ export default function ExplorePage() {
                               </span>
                             ))}
                             {project.tags.length > 3 && (
-                              <span className="text-xs text-gray-400">+{project.tags.length - 3}</span>
+                              <span className="text-xs text-gray-500 dark:text-gray-400">+{project.tags.length - 3}</span>
                             )}
                           </div>
                         )}
 
-                        {/* Stats row */}
-                        <div className="flex items-center gap-3 mt-3 text-xs text-gray-400 dark:text-gray-500">
-                          <span className="flex items-center gap-1">
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                            </svg>
-                            {formatNumber(project.totalViews)}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            {project.chapterCount} ch.
-                          </span>
+                        <div className="mt-auto pt-3 flex items-center justify-between gap-3">
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {formatNumber(project.totalViews)} view{project.totalViews === 1 ? '' : 's'}, {project.chapterCount} chapter{project.chapterCount === 1 ? '' : 's'}
+                          </p>
                           {!session ? (
-                            <span
-                              role="link"
-                              tabIndex={0}
-                              onClick={(e) => {
-                                e.preventDefault()
-                                e.stopPropagation()
-                                router.push('/login?callbackUrl=%2Fexplore')
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault()
-                                  e.stopPropagation()
-                                  router.push('/login?callbackUrl=%2Fexplore')
-                                }
-                              }}
-                              className="ml-auto text-xs text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                            <Link
+                              href="/login?callbackUrl=%2Fexplore"
+                              className={`${textLink} relative z-10 inline-flex min-h-10 sm:min-h-8 items-center text-sm`}
                             >
-                              Sign in to Follow
-                            </span>
+                              Sign in to follow
+                            </Link>
                           ) : userId !== project.authorId ? (
                             <button
                               type="button"
                               aria-pressed={followedProjects.has(project.id)}
-                              onClick={(e) => {
-                                e.preventDefault()
-                                e.stopPropagation()
-                                void handleFollowProject(project.id)
-                              }}
-                              className={`ml-auto text-xs px-3 py-1 rounded-full transition-colors ${
-                                followedProjects.has(project.id)
-                                  ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400'
-                                  : 'bg-blue-600 text-white hover:bg-blue-700'
-                              }`}
+                              onClick={() => void handleFollowProject(project.id)}
+                              className={`${followedProjects.has(project.id) ? buttonSecondary : buttonPrimary} relative z-10`}
                             >
                               {followedProjects.has(project.id) ? 'Following' : 'Follow'}
                             </button>
                           ) : null}
                         </div>
                       </div>
-                    </Link>
+                    </article>
                   ))}
                 </div>
+
+                {projectsFailed === 'more' && (
+                  <LoadError message="Couldn't load more stories." onRetry={() => void loadProjects(true)} className="mt-6" />
+                )}
 
                 {/* Infinite scroll sentinel */}
                 {projectsHasMore && (
                   <div ref={storySentinelRef} className="flex justify-center py-8">
-                    {loadingMore && (
-                      <div className="flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500">
-                        <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                        </svg>
-                        Loading more stories...
-                      </div>
-                    )}
+                    {loadingMore && moreSpinner('stories')}
                   </div>
                 )}
               </>
@@ -714,13 +649,10 @@ export default function ExplorePage() {
           <div>
             {loadingAuthors ? (
               <SkeletonGrid count={6} />
+            ) : authorsFailed === 'list' ? (
+              <LoadError message="Couldn't load authors." onRetry={() => void loadAuthors(false)} />
             ) : authors.length === 0 ? (
               <EmptyState
-                icon={
-                  <svg className="w-12 h-12 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                }
                 title="No authors found"
                 description={searchQuery ? 'Try a different search term.' : 'Check back later for new authors.'}
               />
@@ -728,13 +660,10 @@ export default function ExplorePage() {
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {authors.map(author => (
-                    <div
-                      key={author.userId}
-                      className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 p-5"
-                    >
+                    <div key={author.userId} className={`flex flex-col p-5 ${cardClass}`}>
                       <div className="flex items-start gap-4">
-                        {/* Avatar */}
-                        <Link href={`/u/${author.username || author.userId}`} className="flex-shrink-0">
+                        {/* The name beside it is the link's name; this is a larger target. */}
+                        <Link href={`/u/${author.username || author.userId}`} className="shrink-0" tabIndex={-1} aria-hidden="true">
                           {author.avatarUrl ? (
                             <OptimizedImage
                               src={author.avatarUrl}
@@ -743,7 +672,7 @@ export default function ExplorePage() {
                               className="w-14 h-14 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-purple-400 to-blue-500 flex items-center justify-center text-white font-bold text-xl">
+                            <div className="w-14 h-14 rounded-full bg-blue-600 dark:bg-blue-700 flex items-center justify-center text-white font-bold text-xl">
                               {author.displayName.charAt(0).toUpperCase()}
                             </div>
                           )}
@@ -752,12 +681,12 @@ export default function ExplorePage() {
                         <div className="flex-1 min-w-0">
                           <Link
                             href={`/u/${author.username || author.userId}`}
-                            className="font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate block"
+                            className={`block truncate rounded-sm py-1 font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 ${focusRing}`}
                           >
                             {author.displayName}
                           </Link>
                           {author.username && (
-                            <p className="text-sm text-gray-500 dark:text-gray-400">@{author.username}</p>
+                            <p className="text-sm text-gray-500 dark:text-gray-400 truncate">@{author.username}</p>
                           )}
                           {author.badges && author.badges.length > 0 && (
                             <UserBadges badges={author.badges} className="mt-0.5" />
@@ -765,39 +694,32 @@ export default function ExplorePage() {
                         </div>
                       </div>
 
-                      {/* Bio */}
                       {author.bio && (
                         <p className="text-sm text-gray-600 dark:text-gray-400 mt-3 line-clamp-2">
                           {author.bio}
                         </p>
                       )}
 
-                      {/* Stats + follow */}
-                      <div className="flex items-center justify-between mt-4">
-                        <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
-                          <span>{formatNumber(author.followerCount)} followers</span>
-                          <span>{author.publishedProjectCount} works</span>
-                        </div>
+                      <div className="mt-auto pt-4 flex items-center justify-between gap-3">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {formatNumber(author.followerCount)} follower{author.followerCount === 1 ? '' : 's'}, {author.publishedProjectCount} work{author.publishedProjectCount === 1 ? '' : 's'}
+                        </p>
 
-                        {/* Follow button */}
                         {userId && userId !== author.userId ? (
                           <button
+                            type="button"
                             onClick={() => handleFollow(author.userId)}
                             aria-pressed={followedAuthors.has(author.userId)}
-                            className={`text-xs px-3 py-1.5 rounded-full transition-colors ${
-                              followedAuthors.has(author.userId)
-                                ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400'
-                                : 'bg-blue-600 text-white hover:bg-blue-700'
-                            }`}
+                            className={followedAuthors.has(author.userId) ? buttonSecondary : buttonPrimary}
                           >
                             {followedAuthors.has(author.userId) ? 'Following' : 'Follow'}
                           </button>
                         ) : !session ? (
                           <Link
                             href="/login?callbackUrl=%2Fexplore%3Ftab%3Dauthors"
-                            className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                            className={`${textLink} inline-flex min-h-10 sm:min-h-8 items-center text-sm`}
                           >
-                            Sign in to Follow
+                            Sign in to follow
                           </Link>
                         ) : null}
                       </div>
@@ -805,18 +727,14 @@ export default function ExplorePage() {
                   ))}
                 </div>
 
+                {authorsFailed === 'more' && (
+                  <LoadError message="Couldn't load more authors." onRetry={() => void loadAuthors(true)} className="mt-6" />
+                )}
+
                 {/* Infinite scroll sentinel */}
                 {authorsHasMore && (
                   <div ref={authorSentinelRef} className="flex justify-center py-8">
-                    {loadingMore && (
-                      <div className="flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500">
-                        <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                        </svg>
-                        Loading more authors...
-                      </div>
-                    )}
+                    {loadingMore && moreSpinner('authors')}
                   </div>
                 )}
               </>

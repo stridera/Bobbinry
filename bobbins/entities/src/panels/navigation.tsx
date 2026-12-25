@@ -20,6 +20,8 @@ import {
   PanelPill,
   PanelSectionTitle,
 } from '@bobbinry/sdk'
+import { ChevronRightIcon, CloseIcon, PlusIcon } from '@bobbinry/ui-components'
+import { newEntryLabel } from '../labels'
 import { getTypeId } from '../types'
 import type { EntityTypeDefinition } from '../types'
 
@@ -31,6 +33,8 @@ interface NavigationViewProps {
     apiToken?: string
   }
 }
+
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500'
 
 export default function NavigationView({ context }: NavigationViewProps) {
   const [entityTypes, setEntityTypes] = useState<EntityTypeDefinition[]>([])
@@ -46,6 +50,17 @@ export default function NavigationView({ context }: NavigationViewProps) {
   // Type-ahead filter across all types (lazily bulk-loads unloaded types)
   const [filterQuery, setFilterQuery] = useState('')
   const bulkRequestedRef = useRef<Set<string>>(new Set())
+
+  // The entry open in the editor, marked in the list.
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  useEffect(() => {
+    function handleViewContextChange(e: Event) {
+      const detail = (e as CustomEvent).detail
+      if (detail?.entityId) setSelectedId(detail.entityId)
+    }
+    window.addEventListener('bobbinry:view-context-change', handleViewContextChange)
+    return () => window.removeEventListener('bobbinry:view-context-change', handleViewContextChange)
+  }, [])
 
   // Get projectId from context
   const projectId = context?.projectId || context?.currentProject
@@ -201,6 +216,7 @@ export default function NavigationView({ context }: NavigationViewProps) {
 
   function handleEntityClick(entity: any, type: EntityTypeDefinition) {
     const typeId = getTypeId(type)
+    setSelectedId(entity.id)
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('bobbinry:navigate', {
@@ -295,7 +311,7 @@ export default function NavigationView({ context }: NavigationViewProps) {
     return (
       <PanelFrame>
         <PanelBody>
-          <PanelSectionTitle>Entity Types</PanelSectionTitle>
+          <PanelSectionTitle>Entity types</PanelSectionTitle>
           <PanelCard className="text-xs text-red-700 dark:text-red-300">{error}</PanelCard>
         </PanelBody>
       </PanelFrame>
@@ -308,29 +324,29 @@ export default function NavigationView({ context }: NavigationViewProps) {
         <PanelIconButton
           onClick={handleTypesClick}
           title="All types"
+          aria-label="All types"
         >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg aria-hidden className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </PanelIconButton>
         <PanelIconButton
           onClick={handleConfigClick}
           title="New entity type"
+          aria-label="New entity type"
         >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v14M5 12h14" />
-          </svg>
+          <PlusIcon />
         </PanelIconButton>
       </PanelActions>
 
       <PanelBody className="space-y-2">
         <div className="flex items-center justify-between gap-3">
-          <PanelSectionTitle>Entity Types</PanelSectionTitle>
-          <PanelPill>{entityTypes.length} types</PanelPill>
+          <PanelSectionTitle>Entity types</PanelSectionTitle>
+          <PanelPill>{entityTypes.length} {entityTypes.length === 1 ? 'type' : 'types'}</PanelPill>
         </div>
         {entityTypes.length > 0 && (
           <div className="relative">
-            <svg className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 dark:text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden>
+            <svg className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500 dark:text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden>
               <circle cx="11" cy="11" r="7" />
               <path d="M21 21l-4.4-4.4" />
             </svg>
@@ -340,25 +356,24 @@ export default function NavigationView({ context }: NavigationViewProps) {
               onChange={(e) => setFilterQuery(e.target.value)}
               placeholder="Filter entities…"
               aria-label="Filter entities"
-              className="w-full rounded-md border border-gray-200 bg-white py-1 pl-7 pr-7 text-xs text-gray-700 placeholder-gray-400 outline-none focus:border-blue-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500 dark:focus:border-blue-500"
+              className="w-full rounded-md border border-gray-200 bg-white py-1 pl-7 pr-7 text-xs max-lg:min-h-10 max-lg:text-base text-gray-700 placeholder-gray-500 outline-none focus:border-blue-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-400 dark:focus:border-blue-500"
             />
             {filterQuery && (
               <button
                 onClick={() => setFilterQuery('')}
                 title="Clear filter"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+                aria-label="Clear filter"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 max-lg:right-0 max-lg:p-3.5 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               >
-                <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
+                <CloseIcon className="h-3 w-3" />
               </button>
             )}
           </div>
         )}
         {filterQuery.trim() ? (
-          <PanelCard className="px-0 py-0.5">
+          <div className="-mx-1">
             {filterStillLoading && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-400 dark:text-gray-500">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400">
                 <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -367,25 +382,27 @@ export default function NavigationView({ context }: NavigationViewProps) {
               </div>
             )}
             {filterMatches.length === 0 && !filterStillLoading ? (
-              <div className="px-3 py-2 text-xs text-gray-400 dark:text-gray-500">
+              <div className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
                 No matches for &ldquo;{filterQuery.trim()}&rdquo;
               </div>
             ) : (
               filterMatches.map(({ entity, type }) => (
-                <div
+                <button
+                  type="button"
                   key={`${getTypeId(type)}:${entity.id}`}
-                  className="flex cursor-pointer items-center gap-2 py-1 px-2 text-[13px] rounded-md mx-1 hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors"
+                  aria-current={selectedId === entity.id ? 'page' : undefined}
+                  className={`flex w-full cursor-pointer items-center gap-2 py-1 px-2 text-left text-[13px] rounded-md max-lg:min-h-10 hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors ${focusRing}`}
                   onClick={() => handleEntityClick(entity, type)}
                 >
-                  <span className="text-sm flex-shrink-0">{type.icon}</span>
+                  <span aria-hidden className="text-sm flex-shrink-0">{type.icon}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-gray-700 dark:text-gray-300">{entity.name || 'Untitled'}</span>
-                    <span className="block truncate text-[10px] text-gray-400 dark:text-gray-500">{type.label}</span>
+                    <span className="block truncate text-[11px] text-gray-500 dark:text-gray-400">{type.label}</span>
                   </span>
-                </div>
+                </button>
               ))
             )}
-          </PanelCard>
+          </div>
         ) : entityTypes.length === 0 ? (
           <PanelEmptyState
             title="No entity types yet"
@@ -393,14 +410,14 @@ export default function NavigationView({ context }: NavigationViewProps) {
             action={
               <button
                 onClick={handleConfigClick}
-                className="rounded-md border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700 dark:border-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500"
+                className="max-lg:min-h-10 rounded-md border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700 dark:border-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 Create entity type
               </button>
             }
           />
         ) : (
-          <PanelCard className="px-0 py-0.5">
+          <div className="-mx-1">
             {entityTypes.map(type => {
             const typeId = getTypeId(type)
             const isExpanded = expandedTypes.has(typeId)
@@ -412,27 +429,27 @@ export default function NavigationView({ context }: NavigationViewProps) {
               <div key={type.id}>
                 {/* Type row */}
                 <div
-                  className="group/type flex cursor-pointer items-center gap-2 py-1.5 pr-2 text-sm rounded-md mx-1 hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors"
-                  style={{ paddingLeft: '6px' }}
+                  className="group/type flex cursor-pointer items-center gap-1 pr-1 text-sm rounded-md hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors"
                   onClick={() => toggleType(typeId)}
                 >
-                  <svg
-                    className={`w-3 h-3 flex-shrink-0 text-gray-400 dark:text-gray-500 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
-                    fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  {/* Its click bubbles to the row, which opens and closes the type. */}
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md py-1.5 pl-1.5 text-left max-lg:min-h-10 ${focusRing}`}
                   >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                  </svg>
-                  <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-md bg-gray-100 dark:bg-gray-700/50 text-sm">{type.icon}</span>
-                  <span className="flex-1 font-medium text-gray-800 dark:text-gray-200 truncate text-[13px]">{type.label}</span>
-                  <span className="text-[10px] tabular-nums text-gray-400 dark:text-gray-500 mr-0.5">{count}</span>
+                    <ChevronRightIcon className={`w-3 h-3 flex-shrink-0 text-gray-500 dark:text-gray-400 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`} />
+                    <span aria-hidden className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-md bg-gray-100 dark:bg-gray-700/50 text-sm">{type.icon}</span>
+                    <span className="flex-1 font-medium text-gray-800 dark:text-gray-200 truncate text-[13px]">{type.label}</span>
+                    <span className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400 mr-0.5">{count}</span>
+                  </button>
                   <PanelIconButton
                     onClick={(e) => { e.stopPropagation(); handleNewEntity(type) }}
-                    title={`New ${type.label}`}
-                    className="h-5 w-5 !p-0 opacity-40 group-hover/type:opacity-100 transition-opacity"
+                    title={newEntryLabel(type.label)}
+                    aria-label={newEntryLabel(type.label)}
+                    className="h-6 w-6 shrink-0 !p-0"
                   >
-                    <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v14M5 12h14" />
-                    </svg>
+                    <PlusIcon className="h-3.5 w-3.5" />
                   </PanelIconButton>
                 </div>
 
@@ -440,7 +457,7 @@ export default function NavigationView({ context }: NavigationViewProps) {
                 {isExpanded && (
                   <div className="pb-1">
                     {isLoadingType ? (
-                      <div className="py-1.5 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1.5" style={{ paddingLeft: '36px' }}>
+                      <div className="py-1.5 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5" style={{ paddingLeft: '36px' }}>
                         <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -452,32 +469,41 @@ export default function NavigationView({ context }: NavigationViewProps) {
                         className="py-1.5 flex items-center gap-1"
                         style={{ paddingLeft: '36px' }}
                       >
-                        <span className="text-xs text-gray-400 dark:text-gray-500 italic">Empty</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 italic">Empty</span>
                         <button
+                          type="button"
                           onClick={() => handleNewEntity(type)}
-                          className="text-[11px] text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
+                          aria-label={newEntryLabel(type.label)}
+                          className={`ml-1 rounded px-1 text-xs text-blue-700 dark:text-blue-400 hover:underline cursor-pointer max-lg:min-h-10 ${focusRing}`}
                         >
-                          + Add first
+                          Add first
                         </button>
                       </div>
                     ) : (
                       entities.map((entity: any) => (
                         <div
                           key={entity.id}
-                          className="group/entity flex cursor-pointer items-center gap-1.5 py-0.5 pr-2 text-[13px] rounded-md mx-1 hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors"
-                          style={{ paddingLeft: '30px' }}
+                          className={`group/entity flex cursor-pointer items-center gap-1.5 pr-1 text-[13px] rounded-md hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors ${selectedId === entity.id ? 'bg-gray-100 dark:bg-gray-700/60' : ''}`}
+                          style={{ paddingLeft: '28px' }}
                           onClick={() => handleEntityClick(entity, type)}
                         >
-                          <span className="text-[10px] flex-shrink-0 opacity-50">{type.icon}</span>
-                          <span className="flex-1 text-gray-700 dark:text-gray-300 truncate">
-                            {entity.name || 'Untitled'}
-                          </span>
+                          <button
+                            type="button"
+                            aria-current={selectedId === entity.id ? 'page' : undefined}
+                            className={`flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded py-0.5 text-left max-lg:min-h-10 ${focusRing}`}
+                          >
+                            <span aria-hidden className="text-[10px] flex-shrink-0 opacity-50">{type.icon}</span>
+                            <span className="flex-1 text-gray-700 dark:text-gray-300 truncate">
+                              {entity.name || 'Untitled'}
+                            </span>
+                          </button>
                           <PanelIconButton
                             onClick={(e) => handleEntityPreview(e, entity, type)}
-                            className="h-5 w-5 !p-0 opacity-0 transition-opacity group-hover/entity:opacity-100"
+                            className="h-6 w-6 shrink-0 !p-0 opacity-0 group-hover/entity:opacity-100 group-has-[:focus-visible]/entity:opacity-100 max-lg:opacity-100 pointer-coarse:opacity-100"
                             title={`Preview ${entity.name || 'entity'}`}
+                            aria-label={`Preview ${entity.name || 'entity'}`}
                           >
-                            <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 3h6m0 0v6m0-6L10 14" />
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7H7a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-2" />
                             </svg>
@@ -490,7 +516,7 @@ export default function NavigationView({ context }: NavigationViewProps) {
               </div>
             )
           })}
-          </PanelCard>
+          </div>
         )}
       </PanelBody>
     </PanelFrame>

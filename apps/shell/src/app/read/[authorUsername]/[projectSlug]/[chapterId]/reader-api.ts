@@ -125,7 +125,8 @@ export const readerApi = {
     return res.ok
   },
 
-  async deleteAnnotation(chapterId: string, token: string, annotationId: string): Promise<void> {
-    await publicFetch(`/public/chapters/${chapterId}/annotations/${annotationId}`, token, { method: 'DELETE' })
+  async deleteAnnotation(chapterId: string, token: string, annotationId: string): Promise<boolean> {
+    const res = await publicFetch(`/public/chapters/${chapterId}/annotations/${annotationId}`, token, { method: 'DELETE' })
+    return res.ok
   },
 }

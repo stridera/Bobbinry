@@ -80,7 +80,7 @@ function Field({
           <HintTip>{hint}</HintTip>
         </span>
         {inheritNote && (
-          <span className="text-[11px] text-gray-400 dark:text-gray-500 truncate">{inheritNote}</span>
+          <span className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{inheritNote}</span>
         )}
       </div>
       {children}
@@ -216,7 +216,7 @@ export function ManuscriptDisplaySettings({ projectId }: { projectId: string }) 
             <button
               type="button"
               onClick={clearOverrides}
-              className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
             >
               Reset
             </button>
@@ -355,7 +355,7 @@ export function ManuscriptDisplaySettings({ projectId }: { projectId: string }) 
             One-click sets the fields above to a known style. The highlighted style is the one the
             current settings match; the individual controls still override.
           </HintTip>
-          <span className="text-xs text-gray-400 dark:text-gray-500">— applies to this project</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">— applies to this project</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {DISPLAY_PRESETS.map(preset => {
@@ -367,7 +367,7 @@ export function ManuscriptDisplaySettings({ projectId }: { projectId: string }) 
                 onClick={() => applyPreset(preset.id)}
                 title={preset.description}
                 aria-pressed={active}
-                className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
+                className={`max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
                   active
                     ? 'border-blue-400 dark:border-blue-600 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
                     : preset.id === 'inherit'
