@@ -1,8 +1,8 @@
 # ---- Build stage ----
-FROM node:24.22.1-slim AS builder
+FROM node:24.24.0-slim AS builder
 
 # Install bun
-RUN npm install -g bun@1.3.13
+RUN npm install -g bun@1.3.14
 
 WORKDIR /app
 
@@ -58,7 +58,7 @@ RUN npx turbo build --filter=api
 RUN npx tsc -p bobbins/google-drive-backup/tsconfig.actions.json
 
 # ---- Runtime stage ----
-FROM node:24.22.1-slim AS runtime
+FROM node:24.24.0-slim AS runtime
 
 WORKDIR /app
 

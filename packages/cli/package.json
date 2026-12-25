@@ -36,15 +36,15 @@
   "author": "Bobbinry",
   "license": "AGPL-3.0-only",
   "dependencies": {
-    "commander": "^15.0.0"
+    "commander": "^15.1.0"
   },
   "devDependencies": {
     "@bobbinry/types": "workspace:*",
-    "@jest/globals": "^30.5.1",
+    "@jest/globals": "^30.5.2",
     "@types/jest": "^30.0.0",
-    "@types/node": "^26.4.1",
-    "jest": "^30.5.1",
-    "ts-jest": "^29.4.12",
+    "@types/node": "^26.6.12",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
     "typescript": "6.0.3"
   }
 }

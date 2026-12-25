@@ -1,7 +1,7 @@
 {
   "name": "@bobbinry/ai-tools",
   "version": "0.1.0",
-  "description": "AI analysis and suggestion tools \u2014 synopsis generation and structured feedback",
+  "description": "AI analysis and suggestion tools — synopsis generation and structured feedback",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
@@ -17,9 +17,9 @@
     "@bobbinry/sdk": "workspace:*"
   },
   "peerDependencies": {
-    "react": "^19.2.8"
+    "react": "^19.3.1"
   },
   "devDependencies": {
-    "@types/react": "^19.2.18"
+    "@types/react": "^19.3.4"
   }
 }

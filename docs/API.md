@@ -14,7 +14,7 @@ The API is available at `http://localhost:4100` (dev) or `https://api.bobbinry.c
 
 ## Technology Stack
 
-- **Runtime**: Bun + Node.js 20+
+- **Runtime**: Bun + Node.js 22.18+
 - **Framework**: Fastify 5.x
 - **Language**: TypeScript
 - **Database**: PostgreSQL 15+ with Drizzle ORM

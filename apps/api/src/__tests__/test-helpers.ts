@@ -140,5 +140,15 @@ export async function cleanupAllTestData() {
       `Set DATABASE_URL to a test database (e.g. bobbins_test) before running integration tests.`
     )
   }
-  await db.execute(sql.raw(`TRUNCATE ${ALL_TABLES.join(', ')} CASCADE`))
+  // Publishing starts notification queries that outlive the request. One still
+  // running here can deadlock with the TRUNCATE, and Postgres may cancel either.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await db.execute(sql.raw(`TRUNCATE ${ALL_TABLES.join(', ')} CASCADE`))
+      return
+    } catch (err) {
+      const code = (err as { cause?: { code?: string } }).cause?.code
+      if (code !== '40P01' || attempt === 3) throw err
+    }
+  }
 }
