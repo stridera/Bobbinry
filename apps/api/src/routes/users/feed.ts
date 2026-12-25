@@ -87,10 +87,11 @@ const feedRoutes: FastifyPluginAsync = async (fastify) => {
       }
       for (const p of candidates) {
         const a = access.get(p.id)!
-        if (a.status !== 'ok' && a.status !== 'subscribers_only') continue
+        if (a.status === 'beta_only') continue
         for (const c of a.grantedChapterIds) grantedChapterIds.add(c)
-        // Chapter-scoped grants only: those chapters and nothing else.
-        if (a.grantOnly) continue
+        // A hidden project, or chapter-scoped grants only: those chapters and
+        // nothing else.
+        if (a.status === 'hidden' || a.grantOnly) continue
         const maxDays = a.tiers.reduce((m, t) => Math.max(m, t.earlyAccessDays), 0)
         if (a.privileged) privilegedIds.push(p.id)
         else if (a.subscriberEarlyAccessDays !== null) group(subscribedByDays, a.subscriberEarlyAccessDays, p.id)

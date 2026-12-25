@@ -460,7 +460,7 @@ describe('AI Tools routes', () => {
         projectId: project.id, entityId: chapter.id, synopsis: '  A concise synopsis.  ', model: 'claude-sonnet-4-20250514',
       })
       expect(res.statusCode).toBe(200)
-      expect(JSON.parse(res.payload)).toEqual({ success: true, version: chapter.version + 1 })
+      expect(JSON.parse(res.payload)).toEqual({ success: true, version: chapter.version + 1, previousVersion: chapter.version })
 
       const [row] = await db.select().from(entities).where(eq(entities.id, chapter.id))
       expect((row!.entityData as any).synopsis).toBe('A concise synopsis.')
@@ -644,11 +644,30 @@ describe('AI Tools routes', () => {
       const res = await inject(token, 'POST', '/api/ai-tools/review', { projectId: project.id, entityId: chapter.id })
 
       expect(res.statusCode).toBe(200)
-      expect(JSON.parse(res.payload).version).toBe(chapter.version + 1)
+      expect(JSON.parse(res.payload)).toMatchObject({ saved: true, version: chapter.version + 1, previousVersion: chapter.version })
       const [row] = await db.select().from(entities).where(eq(entities.id, chapter.id))
       expect(row!.version).toBe(chapter.version + 1)
       expect(row!.lastEditedBy).toBeNull()
       expect(await db.select().from(entityChanges).where(eq(entityChanges.entityId, chapter.id))).toHaveLength(1)
+    })
+
+    it('returns the review with saved: false when it cannot be written', async () => {
+      const { user, token } = await verifiedUser()
+      const project = await createTestProject(user.id)
+      const chapter = await createChapterEntity(project.id, LONG_BODY)
+      await configureAI(token)
+      mockAnthropicSuccess('Solid.')
+      const answer = global.fetch
+      global.fetch = jest.fn(async (url: any, init: any) => {
+        await db.update(entities).set({ deletedAt: new Date() }).where(eq(entities.id, chapter.id))
+        return answer(url, init)
+      }) as any
+
+      const res = await inject(token, 'POST', '/api/ai-tools/review', { projectId: project.id, entityId: chapter.id })
+
+      expect(res.statusCode).toBe(200)
+      expect(JSON.parse(res.payload)).toMatchObject({ saved: false, review: 'Solid.' })
+      expect(await db.select().from(entityChanges).where(eq(entityChanges.entityId, chapter.id))).toHaveLength(0)
     })
 
     it('refuses a non-content target before calling the model', async () => {

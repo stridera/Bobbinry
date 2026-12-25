@@ -10,9 +10,9 @@
  */
 
 import { db } from '../db/connection'
-import { subscriptions, siteMemberships, projects, projectPublishConfig } from '../db/schema'
-import { eq, and, lt, inArray, isNotNull, isNull } from 'drizzle-orm'
-import { downgradeAfterSubscriptionsEnd } from '../lib/author-subscriptions'
+import { subscriptions, siteMemberships } from '../db/schema'
+import { eq, and, lt, inArray, isNotNull } from 'drizzle-orm'
+import { downgradeAfterSubscriptionsEnd, strandedAuthorIds } from '../lib/author-subscriptions'
 import { getStripe, getSubscriptionPeriod } from '../lib/stripe'
 import { moduleLogger } from '../lib/logger'
 
@@ -44,13 +44,10 @@ export async function processSubscriptionExpiration(): Promise<void> {
 async function reconcileAuthorSubscriptions(now: Date): Promise<void> {
   const stripe = getStripe()
 
-  const endedAuthorIds = new Set<string>()
-
   // 1. Active locally but period has passed
   const expired = await db
     .select({
       id: subscriptions.id,
-      authorId: subscriptions.authorId,
       stripeSubscriptionId: subscriptions.stripeSubscriptionId,
     })
     .from(subscriptions)
@@ -75,13 +72,10 @@ async function reconcileAuthorSubscriptions(now: Date): Promise<void> {
           updatedAt: now,
         }).where(eq(subscriptions.id, sub.id))
       } else {
-        const status = mapStripeStatus(stripeSub.status)
         await db.update(subscriptions).set({
-          status,
+          status: mapStripeStatus(stripeSub.status),
           updatedAt: now,
         }).where(eq(subscriptions.id, sub.id))
-        // past_due may still recover; only a finished subscription counts.
-        if (status !== 'past_due') endedAuthorIds.add(sub.authorId)
       }
     } catch (err) {
       log.error({ err }, `Failed to reconcile subscription ${sub.id}`)
@@ -122,23 +116,8 @@ async function reconcileAuthorSubscriptions(now: Date): Promise<void> {
     }))
   }
 
-  // Subscriptions with no Stripe billing behind them (free tiers, full
-  // discounts) are not rewritten here, but their access stops at the period
-  // end. Only authors who still have a subscribers-only project matter.
-  const lapsed = await db
-    .selectDistinct({ authorId: subscriptions.authorId })
-    .from(subscriptions)
-    .innerJoin(projects, eq(projects.ownerId, subscriptions.authorId))
-    .innerJoin(projectPublishConfig, eq(projectPublishConfig.projectId, projects.id))
-    .where(and(
-      eq(subscriptions.status, 'active'),
-      isNull(subscriptions.stripeSubscriptionId),
-      lt(subscriptions.currentPeriodEnd, now),
-      eq(projectPublishConfig.defaultVisibility, 'subscribers_only')
-    ))
-  for (const { authorId } of lapsed) endedAuthorIds.add(authorId)
-
-  await downgradeAfterSubscriptionsEnd(endedAuthorIds)
+  // Runs after the reconciliation above, so it sees this run's endings too.
+  await downgradeAfterSubscriptionsEnd(await strandedAuthorIds())
 
   if (expired.length > 0) {
     log.info(`Reconciled ${expired.length} expired author subscriptions`)

@@ -29,7 +29,7 @@ function reply(body: unknown) {
 }
 
 describe('AI Tools panel saves', () => {
-  const versions: Array<{ entityId: string; version: number }> = []
+  const versions: Array<{ entityId: string; version: number; previousVersion: number }> = []
   const listener = (e: Event) => versions.push((e as CustomEvent).detail)
 
   beforeEach(() => {
@@ -38,8 +38,8 @@ describe('AI Tools panel saves', () => {
     mockFetch.mockImplementation((path: string) => {
       if (path === '/ai-tools/config') return reply({ configured: true, provider: 'anthropic', keyConfigured: true })
       if (path === '/ai-tools/synopsis') return reply({ synopsis: 'Short.', model: 'm' })
-      if (path === '/ai-tools/synopsis/save') return reply({ success: true, version: 4 })
-      if (path === '/ai-tools/review') return reply({ review: 'Solid.', model: 'm', generatedAt: '2026-01-01T00:00:00.000Z', version: 5 })
+      if (path === '/ai-tools/synopsis/save') return reply({ success: true, version: 4, previousVersion: 3 })
+      if (path === '/ai-tools/review') return reply({ review: 'Solid.', model: 'm', generatedAt: '2026-01-01T00:00:00.000Z', saved: true, version: 5, previousVersion: 4 })
       return reply({ exists: false })
     })
   })
@@ -53,9 +53,33 @@ describe('AI Tools panel saves', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /generate synopsis/i }))
     fireEvent.click(await screen.findByRole('button', { name: 'Save to Synopsis' }))
-    await waitFor(() => expect(versions).toEqual([{ entityId: 'c1', version: 4 }]))
+    const first = { entityId: 'c1', version: 4, previousVersion: 3 }
+    await waitFor(() => expect(versions).toEqual([first]))
 
     fireEvent.click(screen.getByRole('button', { name: 'Get Feedback' }))
-    await waitFor(() => expect(versions).toEqual([{ entityId: 'c1', version: 4 }, { entityId: 'c1', version: 5 }]))
+    await waitFor(() => expect(versions).toEqual([first, { entityId: 'c1', version: 5, previousVersion: 4 }]))
+  })
+
+  it('shows an unsaved review as unsaved, with copy and retry', async () => {
+    const writeText = jest.fn(async () => {})
+    Object.assign(navigator, { clipboard: { writeText } })
+    mockFetch.mockImplementation((path: string) => {
+      if (path === '/ai-tools/config') return reply({ configured: true, provider: 'anthropic', keyConfigured: true })
+      if (path === '/ai-tools/review') return reply({ review: 'Solid.', model: 'm', generatedAt: '2026-01-01T00:00:00.000Z', saved: false })
+      return reply({ exists: false })
+    })
+    await act(async () => {
+      render(<AIToolsPanel context={{ projectId: 'p1', apiToken: 't', bobbinId: 'manuscript', entityType: 'content', entityId: 'c1' }} />)
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Get Feedback' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('not saved')
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Regenerate' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy()
+    expect(writeText).toHaveBeenCalledWith('Solid.')
+    expect(versions).toEqual([])
   })
 })

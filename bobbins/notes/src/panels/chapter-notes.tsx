@@ -73,7 +73,7 @@ export default function ChapterNotesPanel({ context }: ChapterNotesPanelProps) {
       const newVersion = result?._meta?.version ?? null
       if (newVersion != null) {
         window.dispatchEvent(new CustomEvent('bobbinry:entity-version-changed', {
-          detail: { entityId, version: newVersion }
+          detail: { entityId, version: newVersion, previousVersion: newVersion - 1 }
         }))
       }
 
@@ -202,7 +202,7 @@ export default function ChapterNotesPanel({ context }: ChapterNotesPanelProps) {
             const newVersion = result?._meta?.version ?? null
             if (newVersion != null && typeof window !== 'undefined') {
               window.dispatchEvent(new CustomEvent('bobbinry:entity-version-changed', {
-                detail: { entityId: eid, version: newVersion },
+                detail: { entityId: eid, version: newVersion, previousVersion: newVersion - 1 },
               }))
             }
           })

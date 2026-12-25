@@ -364,7 +364,7 @@ async function patchContentEntity(
       : null
 
     serverEventBus.fire(contentEdited(projectId, entityId, userId, updated.collectionName))
-    return { row: updated, revisionId }
+    return { row: updated, previousVersion: current.version, revisionId }
   }
 
   return null
@@ -615,7 +615,7 @@ const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
         actor: userId,
       }])
 
-      return reply.send({ success: true, version: saved.row.version })
+      return reply.send({ success: true, version: saved.row.version, previousVersion: saved.previousVersion })
     }
   )
 
@@ -683,7 +683,11 @@ const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
             focus: focus?.trim() || null,
             generatedAt,
           },
-        }, { authorEdit: false })
+        }, { authorEdit: false }).catch(error => {
+          // The model call is already paid for: a failed save still returns the text.
+          fastify.log.error({ error, entityId }, 'Failed to save review')
+          return null
+        })
 
         if (saved) {
           await db.insert(provenanceEvents).values({
@@ -717,7 +721,9 @@ const aiToolsPlugin: FastifyPluginAsync = async (fastify) => {
           model: result.model,
           focus: focus?.trim() || null,
           generatedAt,
+          saved: !!saved,
           version: saved?.row.version,
+          previousVersion: saved?.previousVersion,
           inputTokens: result.inputTokens,
           outputTokens: result.outputTokens,
         })

@@ -26,8 +26,8 @@ export interface ProjectAccessInput {
  * - subscribers_only: subscribers-only and the viewer is not one, but the
  *   author takes subscriptions — worth showing as a locked teaser.
  * - beta_only: private and the viewer has no access.
- * - hidden: subscribers-only but the author cannot take subscriptions, so the
- *   viewer has no way in. Never shown.
+ * - hidden: subscribers-only but the author cannot take subscriptions, so there
+ *   is nothing to offer the viewer. Only individually granted chapters show.
  */
 export type ProjectAccessStatus = 'ok' | 'subscribers_only' | 'beta_only' | 'hidden'
 

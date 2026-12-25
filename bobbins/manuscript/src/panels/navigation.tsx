@@ -102,7 +102,8 @@ function broadcastVersionChange(entityId: string, result: any) {
   if (version == null || typeof window === 'undefined') return
   window.dispatchEvent(
     new CustomEvent('bobbinry:entity-version-changed', {
-      detail: { entityId, version },
+      // PUT /entities/:id bumps by exactly one.
+      detail: { entityId, version, previousVersion: version - 1 },
     })
   )
 }
@@ -884,7 +885,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
       if (newVersion != null) {
         window.dispatchEvent(
           new CustomEvent('bobbinry:entity-version-changed', {
-            detail: { entityId: nodeId, version: newVersion }
+            detail: { entityId: nodeId, version: newVersion, previousVersion: newVersion - 1 }
           })
         )
       }
@@ -1217,7 +1218,7 @@ export default function NavigationPanel({ context }: NavigationPanelProps) {
         )
         window.dispatchEvent(
           new CustomEvent('bobbinry:entity-version-changed', {
-            detail: { entityId: nodeId, version: nextVersion },
+            detail: { entityId: nodeId, version: nextVersion, previousVersion: nextVersion - 1 },
           }),
         )
       }

@@ -1,9 +1,10 @@
 /** Beta reader management. Registered by ./index.ts under the /api prefix. */
 import type { FastifyPluginAsync } from 'fastify'
 import { db } from '../../db/connection'
-import { userProfiles, betaReaders, projects, projectPublishConfig, users, chapterPublications } from '../../db/schema'
+import { userProfiles, betaReaders, projects, projectPublishConfig, users, chapterPublications, entities } from '../../db/schema'
 import { eq, and, or, isNull, count, isNotNull, inArray } from 'drizzle-orm'
 import { requireAuth, requireSelf } from '../../middleware/auth'
+import { notDeleted } from '../../lib/entity-scope'
 import { isUuid as isValidUUID } from '../../lib/slugs'
 
 const betaReadersRoutes: FastifyPluginAsync = async (fastify) => {
@@ -310,6 +311,7 @@ const betaReadersRoutes: FastifyPluginAsync = async (fastify) => {
           count: count()
         })
           .from(chapterPublications)
+          .innerJoin(entities, and(eq(entities.id, chapterPublications.chapterId), notDeleted()))
           .where(and(
             inArray(chapterPublications.projectId, projectIds),
             // What a beta reader can open: published, or shared with them.

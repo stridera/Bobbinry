@@ -139,7 +139,7 @@ export function useDisplaySettings(
         if (newVersion != null && typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent('bobbinry:entity-version-changed', {
-              detail: { entityId, version: newVersion },
+              detail: { entityId, version: newVersion, previousVersion: newVersion - 1 },
             }),
           )
         }

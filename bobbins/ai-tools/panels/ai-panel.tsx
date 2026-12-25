@@ -61,11 +61,15 @@ function getToolContext(bobbinId?: string, entityType?: string): ToolContext {
   return 'unsupported'
 }
 
-/** A save bumped the entity version; an open editor must adopt it or its next autosave 409s. */
-function announceVersion(entityId: string, version: unknown) {
-  if (typeof version !== 'number') return
+/**
+ * A save bumped the entity version; an open editor must adopt it or its next
+ * autosave 409s. It adopts only if it held `previousVersion`, so a stale body
+ * still conflicts instead of overwriting another session's edit.
+ */
+function announceVersion(entityId: string, version: unknown, previousVersion: unknown) {
+  if (typeof version !== 'number' || typeof previousVersion !== 'number') return
   window.dispatchEvent(new CustomEvent('bobbinry:entity-version-changed', {
-    detail: { entityId, version }
+    detail: { entityId, version, previousVersion }
   }))
 }
 
@@ -102,6 +106,8 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
   const [reviewLoading, setReviewLoading] = useState(false)
   const [reviewFocus, setReviewFocus] = useState('')
   const [existingReview, setExistingReview] = useState<ExistingReview | null>(null)
+  const [reviewUnsaved, setReviewUnsaved] = useState(false)
+  const [reviewCopied, setReviewCopied] = useState(false)
 
   // Names state
   const [namesResult, setNamesResult] = useState<string[] | null>(null)
@@ -179,6 +185,8 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
     setReviewResult(null)
     setReviewFocus('')
     setExistingReview(null)
+    setReviewUnsaved(false)
+    setReviewCopied(false)
     setNamesResult(null)
     setNamesGenre('')
     setCopiedName(null)
@@ -320,7 +328,7 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
         return
       }
 
-      announceVersion(activeEntity.entityId, data.version)
+      announceVersion(activeEntity.entityId, data.version, data.previousVersion)
       setSynopsisSaved(true)
       setExistingSynopsis(synopsisResult)
     } catch {
@@ -350,18 +358,32 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
         return
       }
 
-      announceVersion(activeEntity.entityId, data.version)
+      announceVersion(activeEntity.entityId, data.version, data.previousVersion)
       setReviewResult(data.review)
-      setExistingReview({
-        review: data.review,
-        model: data.model,
-        focus: data.focus,
-        generatedAt: data.generatedAt,
-      })
+      setReviewUnsaved(data.saved === false)
+      setReviewCopied(false)
+      if (data.saved !== false) {
+        setExistingReview({
+          review: data.review,
+          model: data.model,
+          focus: data.focus,
+          generatedAt: data.generatedAt,
+        })
+      }
     } catch {
       setError('Failed to generate review')
     } finally {
       setReviewLoading(false)
+    }
+  }
+
+  async function handleCopyReview() {
+    if (!reviewResult) return
+    try {
+      await navigator.clipboard.writeText(reviewResult)
+      setReviewCopied(true)
+    } catch {
+      setError('Could not copy. Select the text to copy it by hand.')
     }
   }
 
@@ -744,7 +766,19 @@ export default function AIToolsPanel({ context }: AIToolsPanelProps) {
                 className="prose prose-sm max-w-none text-gray-800 dark:prose-invert dark:text-gray-200"
                 dangerouslySetInnerHTML={getSanitizedHtmlProps(renderMarkdown(reviewResult))}
               />
-              <PanelActionButton onClick={handleGenerateReview}>Regenerate</PanelActionButton>
+              {reviewUnsaved ? (
+                <>
+                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                    This feedback was not saved. Copy it before you leave this chapter.
+                  </p>
+                  <div className="flex gap-2">
+                    <PanelActionButton onClick={handleCopyReview}>{reviewCopied ? 'Copied' : 'Copy'}</PanelActionButton>
+                    <PanelActionButton onClick={handleGenerateReview}>Retry</PanelActionButton>
+                  </div>
+                </>
+              ) : (
+                <PanelActionButton onClick={handleGenerateReview}>Regenerate</PanelActionButton>
+              )}
             </PanelCard>
           ) : !existingReview ? (
             <PanelActionButton onClick={handleGenerateReview}>

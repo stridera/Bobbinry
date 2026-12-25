@@ -225,6 +225,18 @@ describe('Reader access rules', () => {
   })
 
   describe('single-chapter grants', () => {
+    it('stay in the feed when the subscribers-only author stops taking subscriptions', async () => {
+      const author = await seedAuthor()
+      const reader = await createTestUser()
+      await db.insert(userFollowers).values({ followerId: reader.id, followingId: author.id })
+      const project = await seedProject(author.id, { defaultVisibility: 'subscribers_only' })
+      const granted = await seedChapter(project.id)
+      await seedChapter(project.id)
+      await addGrant(author.id, reader.id, { projectId: project.id, chapterId: granted.id })
+
+      expect(await feedOf(reader.id)).toEqual([expect.objectContaining({ chapterId: granted.id, locked: false })])
+    })
+
     async function scenario(options: ProjectOptions) {
       const author = await seedAuthor()
       const reader = await createTestUser()
@@ -499,6 +511,42 @@ describe('Reader access rules', () => {
       await end(other.stripeSubscriptionId!)
       expect(await configOf(project.id)).toEqual(downgraded)
     })
+
+    it('retries a downgrade that nothing will trigger again', async () => {
+      // The state a failed downgrade leaves behind: tier gone, subscription
+      // already terminal, project still subscribers-only.
+      const { tier, project, sub } = await scenario()
+      await deactivate(tier.id)
+      await db.update(subscriptions).set({ status: 'canceled' }).where(eq(subscriptions.id, sub.id))
+
+      await processSubscriptionExpiration()
+
+      expect(await configOf(project.id)).toEqual(downgraded)
+    })
+
+    it.each([
+      ['past_due', { status: 'past_due' }],
+      ['past its period but unverified with Stripe', { currentPeriodEnd: new Date(Date.now() - DAY) }],
+    ])('waits while a billed subscription is %s', async (_name, state) => {
+      const { tier, project, sub } = await scenario()
+      await deactivate(tier.id)
+      await db.update(subscriptions).set(state).where(eq(subscriptions.id, sub.id))
+
+      await processSubscriptionExpiration()
+
+      expect(await configOf(project.id)).toEqual(open)
+    })
+
+    it('leaves an author with paused payments and no subscribers alone', async () => {
+      const author = await seedAuthor({ payments: true })
+      await seedTier(author.id)
+      const project = await seedProject(author.id, { defaultVisibility: 'subscribers_only' })
+      await db.update(userPaymentConfig).set({ stripeOnboardingComplete: false }).where(eq(userPaymentConfig.userId, author.id))
+
+      await processSubscriptionExpiration()
+
+      expect(await configOf(project.id)).toEqual(open)
+    })
   })
 
   describe('new chapter notifications', () => {
@@ -570,6 +618,8 @@ describe('Reader access rules', () => {
       await seedChapter(project.id)
       await seedChapter(project.id, { isPublished: false, betaShared: true })
       await seedChapter(project.id, { isPublished: false })
+      const trashed = await seedChapter(project.id)
+      await db.update(entities).set({ deletedAt: new Date() }).where(eq(entities.id, trashed.id))
 
       const res = await request('GET', `/users/${reader.id}/beta-reading`, reader.id)
       expect(JSON.parse(res.payload).betaReading[0].publishedChapterCount).toBe(2)

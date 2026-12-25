@@ -1,6 +1,6 @@
 id: notes
 name: Notes & Research
-version: 1.2.3
+version: 1.2.4
 author: "Bobbins Core"
 description: "Rich-text research notes with folders, tagging, entity linking, and pinboard"
 tags: [notes, research, organization, writing]
