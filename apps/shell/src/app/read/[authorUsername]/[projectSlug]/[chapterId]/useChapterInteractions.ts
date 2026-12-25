@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@bobbinry/sdk'
 import { readerApi } from './reader-api'
 import type { Comment, ReactionCount } from './types'
@@ -16,30 +16,35 @@ export function useChapterInteractions({ chapterId, projectId, apiToken }: UseCh
   const [reactionsFailed, setReactionsFailed] = useState(false)
   const [commentsFailed, setCommentsFailed] = useState(false)
 
-  const loadReactions = useCallback(async (isStale: () => boolean = () => false) => {
-    if (!chapterId) return
+  // The chapter and session on screen, and the newest request for each list.
+  // Every load checks both, so a slow answer can't replace a newer one.
+  const scope = `${chapterId}|${apiToken}`
+  const latest = useRef({ scope, reactions: 0, comments: 0 })
+
+  const loadReactions = useCallback(async () => {
+    if (!chapterId || latest.current.scope !== scope) return
+    const request = ++latest.current.reactions
     const fresh = await readerApi.fetchReactions(chapterId, apiToken).catch(() => null)
-    if (isStale()) return
+    if (latest.current.scope !== scope || latest.current.reactions !== request) return
     if (fresh) setReactions(fresh)
     setReactionsFailed(!fresh)
-  }, [chapterId, apiToken])
+  }, [chapterId, apiToken, scope])
 
-  const loadComments = useCallback(async (isStale: () => boolean = () => false) => {
-    if (!chapterId) return
+  const loadComments = useCallback(async () => {
+    if (!chapterId || latest.current.scope !== scope) return
+    const request = ++latest.current.comments
     const fresh = await readerApi.fetchComments(chapterId, apiToken).catch(() => null)
-    if (isStale()) return
+    if (latest.current.scope !== scope || latest.current.comments !== request) return
     if (fresh) setComments(fresh)
     setCommentsFailed(!fresh)
-  }, [chapterId, apiToken])
+  }, [chapterId, apiToken, scope])
 
   useEffect(() => {
-    let cancelled = false
-    const isStale = () => cancelled
+    latest.current.scope = scope
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-    void loadReactions(isStale)
-    void loadComments(isStale)
-    return () => { cancelled = true }
-  }, [loadReactions, loadComments])
+    void loadReactions()
+    void loadComments()
+  }, [scope, loadReactions, loadComments])
 
   /** Resolves false when the server didn't take it. */
   const toggleReaction = useCallback(async (reactionType: string): Promise<boolean> => {

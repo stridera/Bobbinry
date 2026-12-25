@@ -605,12 +605,12 @@ function PickStep({
         <code className="font-mono text-xs">.pdf</code>. HTML lands later.
       </p>
 
-      <label className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg font-medium text-sm transition-colors cursor-pointer">
+      <label className="relative inline-flex items-center gap-2 px-4 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 has-[:focus-visible]:ring-offset-2 dark:has-[:focus-visible]:ring-offset-gray-800 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg font-medium text-sm transition-colors cursor-pointer">
         Choose file…
         <input
           type="file"
           accept={ACCEPT_ATTR}
-          className="hidden"
+          className="sr-only"
           onChange={(e) => {
             const file = e.target.files?.[0]
             if (file) onPickFile(file)

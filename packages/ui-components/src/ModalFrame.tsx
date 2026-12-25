@@ -12,7 +12,10 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
 
 const focusableIn = (el: HTMLElement) =>
-  Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(node => !node.closest('[hidden], [inert]'))
+  Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(node =>
+    !node.closest('[hidden], [inert]')
+    // Controls hidden by CSS can't take focus. Older browsers and jsdom lack this check.
+    && (node.checkVisibility?.({ visibilityProperty: true }) ?? true))
 
 /**
  * Low-level overlay primitive for full-screen modals. Handles backdrop click,

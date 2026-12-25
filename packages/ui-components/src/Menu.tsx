@@ -48,7 +48,9 @@ export function Menu({ at, label, onClose, page = '', className = '', children }
   }, [at.x, at.y, page])
 
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>(ITEMS)?.focus({ preventScroll: true })
+    // With every item disabled the menu itself takes focus, so Escape still works.
+    const target = ref.current?.querySelector<HTMLElement>(ITEMS) ?? ref.current
+    target?.focus({ preventScroll: true })
   }, [page])
 
   useEffect(() => {
@@ -103,11 +105,12 @@ export function Menu({ at, label, onClose, page = '', className = '', children }
       <div
         ref={ref}
         role="menu"
+        tabIndex={-1}
         aria-label={label}
         onKeyDown={onKeyDown}
         onClick={e => e.stopPropagation()}
         onContextMenu={e => e.preventDefault()}
-        className={`fixed z-50 max-h-[calc(100dvh-16px)] min-w-[190px] max-w-[min(320px,calc(100vw-16px))] overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 ${className}`}
+        className={`fixed z-50 max-h-[calc(100dvh-16px)] min-w-[190px] max-w-[min(320px,calc(100vw-16px))] overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg focus:outline-none dark:border-gray-700 dark:bg-gray-800 ${className}`}
         style={{ left: position.x, top: position.y }}
       >
         {children}

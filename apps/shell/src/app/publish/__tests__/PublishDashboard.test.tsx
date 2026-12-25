@@ -56,15 +56,16 @@ describe('PublishDashboard', () => {
     push.mockReset()
   })
 
-  it('reports a failed publish, releases the address and stays on the page', async () => {
+  it('reports a failed publish, reloads the list and stays on the page', async () => {
     mockPublisher([project('p1', 'Draft Book', null)], 'PUT /publish-config')
     renderDashboard()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Publish project' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The project was not published. Try again.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('the project may be published')
     expect(push).not.toHaveBeenCalled()
-    expect(mockedApiFetch).toHaveBeenCalledWith('/api/projects/p1/short-url', 'token', { method: 'DELETE' })
+    const loads = mockedApiFetch.mock.calls.filter(([path]) => path.startsWith('/api/users/me/projects/grouped'))
+    expect(loads).toHaveLength(2)
   })
 
   it('asks before unpublishing and never claims success when it fails', async () => {

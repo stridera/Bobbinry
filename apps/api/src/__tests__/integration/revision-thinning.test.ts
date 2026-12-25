@@ -115,7 +115,7 @@ describe('Revision thinning', () => {
 
     const rows = await remaining()
     expect(rows).toHaveLength(1)
-    expect(rows[0]!.sessionStartedAt.getTime()).toBeGreaterThan(Date.now() - 2 * DAY)
+    expect(rows[0]!.sessionStartedAt.getTime()).toBeGreaterThan(Date.now() - 3 * DAY)
   })
 
   it('never drops labeled checkpoints, however old', async () => {
@@ -171,7 +171,8 @@ describe('Revision thinning', () => {
   })
 
   it('collapses adjacent duplicates', async () => {
-    await seed({ daysAgo: 1, hash: 'same', bucketSuffix: 1 })
+    // The anchor is up to 25 hours back and the pass only looks at two days.
+    await seed({ daysAgo: 0.8, hash: 'same', bucketSuffix: 1 })
     await seed({ daysAgo: 0.5, hash: 'same', bucketSuffix: 2 })
     await seed({ daysAgo: 0.2, hash: 'different', bucketSuffix: 3 })
 

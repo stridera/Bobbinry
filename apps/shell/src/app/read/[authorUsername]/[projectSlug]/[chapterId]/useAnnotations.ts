@@ -47,7 +47,7 @@ export function useAnnotations({ chapterId, projectId, apiToken, proseRef, reade
         if (list) setAnnotations(list)
         setLoadFailed(!list)
       })
-      .catch(() => {})
+      .catch(() => { if (!cancelled) setLoadFailed(true) })
     return () => { cancelled = true }
   }, [apiToken, projectId, chapterId, attempt])
 
@@ -57,11 +57,10 @@ export function useAnnotations({ chapterId, projectId, apiToken, proseRef, reade
     const ok = await readerApi.postAnnotation(chapterId, apiToken, { projectId, ...data }).catch(() => false)
     if (!ok) return false
     setPendingAnchor(null)
-    const list = await readerApi.fetchAnnotations(chapterId, apiToken).catch(() => null)
-    if (list) setAnnotations(list)
-    setLoadFailed(!list)
+    // Through the effect, which drops the answer if the reader has moved on.
+    reload()
     return true
-  }, [apiToken, projectId, chapterId])
+  }, [apiToken, projectId, chapterId, reload])
 
   const deleteAnnotation = useCallback(async (annotationId: string): Promise<boolean> => {
     if (!apiToken || !chapterId) return false

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { ConfirmModal } from '@bobbinry/sdk'
-import { ModalFrame } from '@bobbinry/ui-components'
+import { Menu, MenuItem, ModalFrame } from '@bobbinry/ui-components'
 
 function Opener({ children }: { children: (close: () => void) => React.ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -46,6 +46,21 @@ describe('ModalFrame', () => {
     expect(opener).toHaveFocus()
   })
 
+  it('skips controls hidden by CSS', () => {
+    render(
+      <ModalFrame onClose={() => {}}>
+        <button>First</button>
+        <button>Last</button>
+        <input type="file" aria-label="Hidden" />
+      </ModalFrame>
+    )
+    // jsdom has no layout, so stand in for the browser's visibility check.
+    ;(screen.getByLabelText('Hidden') as any).checkVisibility = () => false
+    screen.getByText('Last').focus()
+    fireEvent.keyDown(screen.getByText('Last'), { key: 'Tab' })
+    expect(screen.getByText('First')).toHaveFocus()
+  })
+
   it('leaves an autofocused field focused', () => {
     render(
       <Opener>
@@ -72,5 +87,24 @@ describe('ConfirmModal', () => {
     screen.getByRole('button', { name: 'Delete' }).focus()
     rerender(modal())
     expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus()
+  })
+})
+
+describe('Menu', () => {
+  it('closes with Escape and returns focus even when every item is disabled', () => {
+    render(
+      <Opener>
+        {close => (
+          <Menu at={{ x: 0, y: 0 }} label="Actions" onClose={close}>
+            <MenuItem disabled onSelect={() => {}}>Move up</MenuItem>
+          </Menu>
+        )}
+      </Opener>
+    )
+    const opener = open()
+    expect(screen.getByRole('menu')).toHaveFocus()
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
   })
 })

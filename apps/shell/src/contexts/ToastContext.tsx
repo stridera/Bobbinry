@@ -57,13 +57,6 @@ const VARIANT_CLASSES: Record<ToastVariant, string> = {
   warning: 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800 text-yellow-900 dark:text-yellow-100',
 }
 
-const DISMISS_ICON_CLASSES: Record<ToastVariant, string> = {
-  error:   'text-red-400 hover:text-red-600 dark:hover:text-red-300',
-  success: 'text-green-400 hover:text-green-600 dark:hover:text-green-300',
-  info:    'text-blue-400 hover:text-blue-600 dark:hover:text-blue-300',
-  warning: 'text-yellow-400 hover:text-yellow-600 dark:hover:text-yellow-300',
-}
-
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const nextIdRef = useRef(1)
@@ -121,7 +114,7 @@ function ToastItem({ toast, dismiss }: { toast: Toast; dismiss: (id: number) => 
       <p className="flex-1 text-sm font-medium">{toast.message}</p>
       <button
         onClick={() => dismiss(toast.id)}
-        className={`flex-shrink-0 ${DISMISS_ICON_CLASSES[toast.variant]}`}
+        className="flex-shrink-0 text-current opacity-80 hover:opacity-100 transition-opacity"
         aria-label="Dismiss"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

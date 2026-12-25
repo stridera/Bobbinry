@@ -177,6 +177,8 @@ export function PublishDashboard({ user, apiToken }: { user: User; apiToken: str
         type: 'error',
         text: err instanceof Error ? err.message : 'The project was not published. Try again.',
       })
+      // Show what the server actually has now.
+      await loadProjects()
     } finally {
       setActionInProgress(null)
     }
