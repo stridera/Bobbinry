@@ -6,6 +6,7 @@ import {
   entities,
   projectCollections,
   projectCollectionMemberships,
+  chapterPublications,
   userProfiles
 } from '../../db/schema'
 import { eq } from 'drizzle-orm'
@@ -277,6 +278,61 @@ describe('Dashboard API', () => {
   // ──────────────────────────────────────────
   // GET /api/users/me/recent-activity
   // ──────────────────────────────────────────
+
+  describe('GET /api/users/me/projects/grouped — shelf data', () => {
+    it('counts live narrative chapters and published ones, and lists archived projects only on request', async () => {
+      const user = await createTestUser()
+      const token = await createTestToken(user.id)
+      const project = await createTestProject(user.id, { name: 'Counted' })
+      const shelved = await createTestProject(user.id, { name: 'Shelved' })
+      await db.update(projects).set({ isArchived: true }).where(eq(projects.id, shelved.id))
+
+      const published = await createEntity(project.id)
+      await createEntity(project.id)
+      const archived = await createEntity(project.id)
+      await db.update(entities).set({ archivedAt: new Date() }).where(eq(entities.id, archived.id))
+      const outline = await createEntity(project.id)
+      await db.update(entities).set({ contentType: 'outline' }).where(eq(entities.id, outline.id))
+      await createEntity(project.id, { deletedAt: new Date() })
+      await createEntity(project.id, { collectionName: 'characters' })
+      await db.insert(chapterPublications).values({
+        projectId: project.id, chapterId: published.id, publishStatus: 'published', isPublished: true
+      })
+
+      const res = await inject('GET', '/api/users/me/projects/grouped', token)
+      expect(res.statusCode).toBe(200)
+      expect(res.json().uncategorized).toEqual([
+        expect.objectContaining({ name: 'Counted', chapterCount: 2, publishedCount: 1 })
+      ])
+
+      const all = await inject('GET', '/api/users/me/projects/grouped?includeArchived=true', token)
+      expect(all.json().uncategorized).toEqual(expect.arrayContaining([
+        expect.objectContaining({ name: 'Shelved', isArchived: true, chapterCount: 0, publishedCount: 0 })
+      ]))
+    })
+  })
+
+  describe('GET /api/users/me/recent-activity — narrowed to chapters', () => {
+    it('returns the last-edited manuscript chapter, skipping newer records, archived chapters and archived projects', async () => {
+      const user = await createTestUser()
+      const token = await createTestToken(user.id)
+      const project = await createTestProject(user.id)
+      const shelved = await createTestProject(user.id)
+      await db.update(projects).set({ isArchived: true }).where(eq(projects.id, shelved.id))
+      const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute))
+
+      const chapter = await createEntity(project.id, { lastEditedAt: at(1) })
+      const archived = await createEntity(project.id, { lastEditedAt: at(2) })
+      await db.update(entities).set({ archivedAt: at(2) }).where(eq(entities.id, archived.id))
+      await createEntity(shelved.id, { lastEditedAt: at(3) })
+      await createEntity(project.id, { collectionName: 'characters', lastEditedAt: at(4) })
+
+      const res = await inject(
+        'GET', '/api/users/me/recent-activity?bobbinId=manuscript&collection=content&limit=1', token)
+      expect(res.statusCode).toBe(200)
+      expect(res.json().activity.map((a: any) => a.entity.id)).toEqual([chapter.id])
+    })
+  })
 
   describe('GET /api/users/me/recent-activity', () => {
     it('returns 401 without a token', async () => {

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { apiFetch } from '@/lib/api'
+import { buttonPrimary, field, focusRing } from '@/lib/ui'
 
 interface Tag {
   id: string
@@ -106,10 +107,10 @@ export function TagsEditor({ projectId, tags, onTagsChange }: TagsEditorProps) {
   return (
     <section>
       <div className="flex items-center justify-between mb-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Tags</h2>
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Tags</h2>
         <button
           onClick={() => { setEditing(v => !v); setError(null) }}
-          className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors cursor-pointer"
+          className={`min-h-10 sm:min-h-8 px-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors cursor-pointer rounded-md ${focusRing}`}
         >
           {editing ? 'Done' : 'Edit'}
         </button>
@@ -131,7 +132,7 @@ export function TagsEditor({ projectId, tags, onTagsChange }: TagsEditorProps) {
               {editing && (
                 <button
                   onClick={() => handleRemove(tag.id)}
-                  className="ml-0.5 -mr-0.5 hover:opacity-70 transition-opacity cursor-pointer"
+                  className={`-my-0.5 -mr-1.5 inline-flex h-10 w-8 sm:h-5 sm:w-5 items-center justify-center rounded-full hover:opacity-70 transition-opacity cursor-pointer ${focusRing}`}
                   title="Remove tag"
                   aria-label={`Remove ${tag.tagName}`}
                 >
@@ -149,7 +150,7 @@ export function TagsEditor({ projectId, tags, onTagsChange }: TagsEditorProps) {
             <select
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
-              className="shrink-0 px-2 py-1.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-md text-xs focus:ring-2 focus:ring-blue-500/40 outline-none"
+              className={`shrink-0 ${field}`}
               aria-label="Tag category"
             >
               {CATEGORIES.map(cat => (
@@ -163,12 +164,12 @@ export function TagsEditor({ projectId, tags, onTagsChange }: TagsEditorProps) {
               onKeyDown={(e) => { if (e.key === 'Enter') handleAdd() }}
               placeholder="Add a tag…"
               aria-label="Tag name"
-              className="min-w-0 flex-1 px-2 py-1.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-md text-xs focus:ring-2 focus:ring-blue-500/40 outline-none"
+              className={`min-w-0 flex-1 ${field}`}
             />
             <button
               onClick={handleAdd}
               disabled={adding || !newName.trim()}
-              className="shrink-0 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-md text-xs font-medium disabled:opacity-50 transition-colors cursor-pointer"
+              className={`shrink-0 ${buttonPrimary}`}
             >
               Add
             </button>

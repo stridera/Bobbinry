@@ -49,7 +49,7 @@ export function ReaderNav({ crumbs = [], themed }: ReaderNavProps) {
         <div className="flex items-center gap-2 min-w-0 overflow-hidden">
           <Link
             href={session ? '/dashboard' : '/'}
-            className={`font-display text-base font-bold ${text} tracking-tight flex-shrink-0`}
+            className={`font-story text-base font-bold ${text} tracking-tight flex-shrink-0`}
           >
             Bobbinry
           </Link>

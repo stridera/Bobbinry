@@ -11,6 +11,8 @@ import PublishManagerPanel from '@bobbinry/web-publisher/panels/publish-manager'
 import ReleaseConfig from '@bobbinry/web-publisher/views/release-config'
 import { ChapterReleaseTable } from './components/ChapterReleaseTable'
 import { DisplaySettingsSummary } from './components/DisplaySettingsSummary'
+import { publishProject } from '../publishing'
+import { buttonPrimary, buttonQuiet, field, focusRing, textLink } from '@/lib/ui'
 
 interface User {
   id: string
@@ -99,7 +101,9 @@ export function ProjectPublisherDashboard({
         setProfileLoaded(true)
       }
 
-      if (configRes.ok) {
+      // Without the saved settings the switches below would show defaults.
+      if (!configRes.ok) throw new Error(`Publish settings failed (${configRes.status})`)
+      {
         const configData = await configRes.json()
         setPublishConfig(configData.config || null)
         setHasBetaAudience(!!configData.hasBetaAudience)
@@ -109,7 +113,7 @@ export function ProjectPublisherDashboard({
       }
     } catch (err) {
       console.error('Failed to load publisher data:', err)
-      setError('Failed to load publisher data.')
+      setError('The publisher didn’t load. Check your connection and reload the page.')
     } finally {
       setLoading(false)
     }
@@ -148,29 +152,31 @@ export function ProjectPublisherDashboard({
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        setMessage({ type: 'error', text: data.error || 'Failed to update access.' })
+        setMessage({ type: 'error', text: data.error || 'Access was not changed. Try again.' })
         return
       }
       setMessage(null)
       setPublishConfig((c) => c ? { ...c, ...body } : c)
     } catch {
-      setMessage({ type: 'error', text: 'Failed to update access.' })
+      setMessage({ type: 'error', text: 'Access was not changed. Try again.' })
     }
   }
 
   const listing: 'public' | 'unlisted' = publishConfig?.projectVisibility === 'unlisted' ? 'unlisted' : 'public'
   const betaReaderLabel = `${betaReaderCount} beta reader${betaReaderCount === 1 ? '' : 's'}`
 
-  const updateReaderExperience = async (field: string, value: boolean | string) => {
+  const updateReaderExperience = async (key: string, value: boolean | string) => {
     try {
-      await apiFetch(`/api/projects/${projectId}/publish-config`, apiToken, {
+      const res = await apiFetch(`/api/projects/${projectId}/publish-config`, apiToken, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ [field]: value }),
+        body: JSON.stringify({ [key]: value }),
       })
-      setPublishConfig((c) => c ? { ...c, [field]: value } as PublishConfig : c)
+      if (!res.ok) throw new Error(`Save failed (${res.status})`)
+      setMessage(null)
+      setPublishConfig((c) => c ? { ...c, [key]: value } as PublishConfig : c)
     } catch {
-      setMessage({ type: 'error', text: 'Failed to update reader experience.' })
+      setMessage({ type: 'error', text: 'That setting was not saved. Try again.' })
     }
   }
 
@@ -197,7 +203,7 @@ export function ProjectPublisherDashboard({
         <SiteNav />
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 text-center">
           <p className="text-gray-600 dark:text-gray-400 mb-4">{error || 'Project not found.'}</p>
-          <Link href="/publish" className="text-blue-600 hover:underline dark:text-blue-400">
+          <Link href="/publish" className={textLink}>
             Back to Publisher
           </Link>
         </div>
@@ -211,17 +217,17 @@ export function ProjectPublisherDashboard({
 
       {/* Header */}
       <header className="border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-          <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
-            <Link href="/publish" className="hover:text-gray-700 dark:hover:text-gray-200 transition-colors">
+        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6">
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm text-gray-500 dark:text-gray-400 sm:mb-2">
+            <Link href="/publish" className={`inline-flex min-h-10 sm:min-h-0 items-center rounded-sm hover:text-gray-900 dark:hover:text-gray-100 ${focusRing}`}>
               Publisher
             </Link>
-            <span>/</span>
-            <span className="text-gray-900 dark:text-gray-100">{project.name}</span>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">
+            <span aria-hidden="true">/</span>
+            <span className="truncate font-story text-gray-900 dark:text-gray-100">{project.name}</span>
+          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="font-story text-2xl font-semibold leading-tight text-gray-900 dark:text-gray-100 break-words">
                 {project.name}
               </h1>
               {isLive ? (
@@ -234,41 +240,22 @@ export function ProjectPublisherDashboard({
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="-ml-2.5 flex flex-wrap items-center sm:ml-0">
               {readerBaseUrl && (
-                <Link
-                  href={readerBaseUrl}
-                  target="_blank"
-                  className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                >
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                  View Reader
+                <Link href={readerBaseUrl} target="_blank" className={buttonQuiet}>
+                  View reader
                 </Link>
               )}
-              <Link
-                href={`/projects/${projectId}`}
-                className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-              >
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                Project Dashboard
+              <Link href={`/projects/${projectId}`} className={buttonQuiet}>
+                Project dashboard
               </Link>
-              <Link
-                href="/settings/monetization"
-                className="flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-              >
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+              <Link href="/settings/monetization" className={buttonQuiet}>
                 Monetization
               </Link>
             </div>
           </div>
           {readerBaseUrl && (
-            <p className="mt-2 font-mono text-xs text-gray-500 dark:text-gray-400">
+            <p className="mt-1 break-all font-mono text-xs text-gray-500 dark:text-gray-400">
               {readerBaseUrl}
             </p>
           )}
@@ -278,7 +265,7 @@ export function ProjectPublisherDashboard({
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {profileLoaded && !username && <UsernameNudge className="mb-6" />}
         {message && (
-          <div className={`mb-6 rounded-lg border p-4 text-sm ${
+          <div role={message.type === 'error' ? 'alert' : 'status'} className={`mb-6 rounded-lg border p-3 text-sm ${
             message.type === 'success'
               ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300'
               : 'border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300'
@@ -298,15 +285,11 @@ export function ProjectPublisherDashboard({
             }}
           />
         ) : (
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_360px]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_360px]">
             {/* Left column: stats + chapters */}
-            <div className="space-y-6">
-              <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-                <div className="border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-                  <h3 className="font-display text-base font-semibold text-gray-900 dark:text-gray-100">
-                    Publishing overview
-                  </h3>
-                </div>
+            <div className="min-w-0 space-y-6">
+              {/* The panel has its own heading and stat cards, so no card around it. */}
+              <section aria-label="Publishing overview" className="[&>div]:!px-0 [&>div]:!py-0">
                 <PublishManagerPanel
                   projectId={projectId}
                   apiToken={apiToken}
@@ -315,7 +298,7 @@ export function ProjectPublisherDashboard({
                 />
               </section>
 
-              <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+              <section className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
                 <ChapterReleaseTable
                   projectId={projectId}
                   apiToken={apiToken}
@@ -329,14 +312,14 @@ export function ProjectPublisherDashboard({
             </div>
 
             {/* Right column: settings */}
-            <div className="space-y-6">
-              <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+            <div className="min-w-0 space-y-6">
+              <section className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
                 <ReleaseConfig sdk={sdk} projectId={projectId} />
               </section>
 
-              <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 p-5">
+              <section className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800 p-5">
                 <h3 className="font-display text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                  Reader Experience
+                  Reader experience
                 </h3>
                 <div className="space-y-3">
                   <fieldset>
@@ -354,13 +337,13 @@ export function ProjectPublisherDashboard({
                       </p>
                     )}
                     <div className="space-y-2.5">
-                      <label className="flex items-start gap-2.5 cursor-pointer">
+                      <label className="flex min-h-10 items-start gap-2.5 cursor-pointer">
                         <input
                           type="radio"
                           name="project-access"
                           checked={currentAccess === 'public'}
                           onChange={() => void saveAccess('public', listing)}
-                          className="mt-0.5 border-gray-300"
+                          className={`mt-0.5 h-4 w-4 shrink-0 accent-blue-600 ${focusRing}`}
                         />
                         <span>
                           <span className="block text-sm text-gray-900 dark:text-gray-100">Public</span>
@@ -375,7 +358,7 @@ export function ProjectPublisherDashboard({
                           checked={currentAccess === 'subscribers'}
                           disabled={!acceptsSubscriptions && currentAccess !== 'subscribers'}
                           onChange={() => void saveAccess('subscribers', listing)}
-                          className="mt-0.5 border-gray-300"
+                          className={`mt-0.5 h-4 w-4 shrink-0 accent-blue-600 ${focusRing}`}
                         />
                         <span>
                           <span className="block text-sm text-gray-900 dark:text-gray-100">Subscribers</span>
@@ -387,19 +370,19 @@ export function ProjectPublisherDashboard({
                       {!acceptsSubscriptions && (
                         <p className="pl-6 text-xs text-gray-500 dark:text-gray-400">
                           Subscribers needs Stripe connected and at least one active tier.{' '}
-                          <Link href="/settings/monetization" className="text-blue-600 hover:underline dark:text-blue-400">
+                          <Link href="/settings/monetization" className={textLink}>
                             Set up monetization
                           </Link>
                         </p>
                       )}
 
-                      <label className="flex items-start gap-2.5 cursor-pointer">
+                      <label className="flex min-h-10 items-start gap-2.5 cursor-pointer">
                         <input
                           type="radio"
                           name="project-access"
                           checked={currentAccess === 'beta'}
                           onChange={() => void saveAccess('beta', listing)}
-                          className="mt-0.5 border-gray-300"
+                          className={`mt-0.5 h-4 w-4 shrink-0 accent-blue-600 ${focusRing}`}
                         />
                         <span>
                           <span className="block text-sm text-gray-900 dark:text-gray-100">Beta readers only</span>
@@ -419,7 +402,7 @@ export function ProjectPublisherDashboard({
                         ) : (
                           <>Only you will have access (no beta readers yet). Author-wide beta readers are included once you add them.{' '}</>
                         )}
-                        <Link href="/settings/beta-readers" className="text-blue-600 hover:underline dark:text-blue-400">
+                        <Link href="/settings/beta-readers" className={textLink}>
                           Manage beta readers
                         </Link>
                       </p>
@@ -430,9 +413,10 @@ export function ProjectPublisherDashboard({
                         <div className="flex items-center justify-between">
                           <span className="text-sm text-gray-700 dark:text-gray-300">Discovery</span>
                           <select
+                            aria-label="Discovery"
                             value={listing}
                             onChange={(e) => void saveAccess(currentAccess, e.target.value as 'public' | 'unlisted')}
-                            className="rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                            className={`${field} cursor-pointer`}
                           >
                             <option value="public">Listed</option>
                             <option value="unlisted">Unlisted</option>
@@ -446,40 +430,41 @@ export function ProjectPublisherDashboard({
                       </div>
                     )}
                   </fieldset>
-                  <label className="flex items-center justify-between cursor-pointer">
+                  <label className="flex min-h-10 sm:min-h-8 items-center justify-between cursor-pointer">
                     <span className="text-sm text-gray-700 dark:text-gray-300">Comments</span>
                     <input
                       type="checkbox"
                       checked={publishConfig?.enableComments ?? true}
                       onChange={(e) => void updateReaderExperience('enableComments', e.target.checked)}
-                      className="rounded border-gray-300 dark:border-gray-600"
+                      className={`h-4 w-4 rounded accent-blue-600 ${focusRing}`}
                     />
                   </label>
-                  <label className="flex items-center justify-between cursor-pointer">
+                  <label className="flex min-h-10 sm:min-h-8 items-center justify-between cursor-pointer">
                     <span className="text-sm text-gray-700 dark:text-gray-300">Reactions</span>
                     <input
                       type="checkbox"
                       checked={publishConfig?.enableReactions ?? true}
                       onChange={(e) => void updateReaderExperience('enableReactions', e.target.checked)}
-                      className="rounded border-gray-300 dark:border-gray-600"
+                      className={`h-4 w-4 rounded accent-blue-600 ${focusRing}`}
                     />
                   </label>
-                  <label className="flex items-center justify-between cursor-pointer">
+                  <label className="flex min-h-10 sm:min-h-8 items-center justify-between cursor-pointer">
                     <span className="text-sm text-gray-700 dark:text-gray-300">Feedback</span>
                     <input
                       type="checkbox"
                       checked={publishConfig?.enableAnnotations ?? false}
                       onChange={(e) => void updateReaderExperience('enableAnnotations', e.target.checked)}
-                      className="rounded border-gray-300 dark:border-gray-600"
+                      className={`h-4 w-4 rounded accent-blue-600 ${focusRing}`}
                     />
                   </label>
                   {publishConfig?.enableAnnotations && (
-                    <div className="flex items-center justify-between pl-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pl-4">
                       <span className="text-xs text-gray-500 dark:text-gray-400">Who can give feedback</span>
                       <select
+                        aria-label="Who can give feedback"
                         value={publishConfig?.annotationAccess || 'beta_only'}
                         onChange={(e) => void updateReaderExperience('annotationAccess', e.target.value)}
-                        className="rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                        className={`${field} cursor-pointer`}
                       >
                         <option value="beta_only">Beta readers only</option>
                         <option value="subscribers">Subscribers</option>
@@ -554,27 +539,10 @@ function SetupPublishing({
     setEnabling(true)
     setError(null)
     try {
-      const urlRes = await apiFetch(`/api/projects/${projectId}/short-url`, apiToken, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customUrl: slug }),
-      })
-      if (!urlRes.ok) {
-        const errData = await urlRes.json().catch(() => ({}))
-        throw new Error(errData.error || 'Failed to claim publishing URL')
-      }
-      await apiFetch(`/api/projects/${projectId}/publish-config`, apiToken, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          publishingMode: 'live',
-          defaultVisibility: 'public',
-          projectVisibility: visibility,
-        }),
-      })
+      await publishProject(projectId, apiToken, slug, visibility)
       onEnabled()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to enable publishing')
+      setError(err instanceof Error ? err.message : 'The project was not published. Try again.')
     } finally {
       setEnabling(false)
     }
@@ -582,29 +550,30 @@ function SetupPublishing({
 
   return (
     <div className="mx-auto max-w-lg">
-      <div className="rounded-xl border border-gray-200 bg-white p-8 dark:border-gray-800 dark:bg-gray-900">
+      <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-8 dark:border-gray-700 dark:bg-gray-800">
         <h2 className="font-display text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
           Set up publishing
         </h2>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-          Claim a reader URL to start publishing chapters from this project.
+          Claim a reader address to start publishing chapters from this project.
         </p>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+          <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
             {error}
           </div>
         )}
 
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Reader URL
+          <label htmlFor="reader-slug" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Reader address
           </label>
-          <div className="flex items-center gap-2">
-            <span className="flex-shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">
+          <div className="flex flex-wrap items-center gap-x-2">
+            <span className="break-all font-mono text-xs text-gray-500 dark:text-gray-400">
               /read/{authorId}/
             </span>
             <input
+              id="reader-slug"
               type="text"
               value={slug}
               onChange={(e) => {
@@ -612,22 +581,18 @@ function SetupPublishing({
                 setSlug(next)
               }}
               onBlur={() => void checkAvailability(slug)}
-              className="max-w-xs flex-1 rounded border border-gray-200 bg-gray-50 px-2.5 py-1.5 font-mono text-xs text-gray-900 focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              className={`${field} min-w-[12rem] flex-1 font-mono`}
             />
-            {checking && <span className="text-xs text-gray-500 dark:text-gray-400">checking...</span>}
-            {!checking && availability === true && (
-              <span className="text-xs text-green-600 dark:text-green-400">available</span>
-            )}
-            {!checking && availability === false && (
-              <span className="text-xs text-red-600 dark:text-red-400">taken</span>
-            )}
           </div>
+          <p role="status" className={`text-xs ${availability === false ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
+            {checking ? 'Checking…' : availability === true ? 'Available' : availability === false ? 'Taken. Choose another address.' : ''}
+          </p>
         </div>
 
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <fieldset className="mb-6">
+          <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Visibility
-          </label>
+          </legend>
           <div className="space-y-2">
             {[
               { value: 'private', label: 'Beta readers only', hint: 'Only you, beta readers, and people you grant access can open the reader page.' },
@@ -641,7 +606,7 @@ function SetupPublishing({
                   value={option.value}
                   checked={visibility === option.value}
                   onChange={() => setVisibility(option.value)}
-                  className="mt-0.5 border-gray-300"
+                  className={`mt-0.5 h-4 w-4 shrink-0 accent-blue-600 ${focusRing}`}
                 />
                 <span>
                   <span className="block text-sm text-gray-900 dark:text-gray-100">{option.label}</span>
@@ -653,14 +618,15 @@ function SetupPublishing({
           <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
             You can change this any time from the publisher dashboard.
           </p>
-        </div>
+        </fieldset>
 
         <button
+          type="button"
           onClick={() => void enable()}
           disabled={enabling || availability === false}
-          className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+          className={buttonPrimary}
         >
-          {enabling ? 'Enabling...' : 'Enable publishing'}
+          {enabling ? 'Publishing…' : 'Publish project'}
         </button>
       </div>
     </div>

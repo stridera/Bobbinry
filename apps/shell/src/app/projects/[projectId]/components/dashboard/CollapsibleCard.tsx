@@ -57,7 +57,7 @@ export function CollapsibleCard({ title, defaultExpanded = false, collapsible = 
   )
 
   return (
-    <div ref={cardRef} id={id} className="scroll-mt-20 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 animate-fade-in">
+    <div ref={cardRef} id={id} className="scroll-mt-20 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
       {collapsible ? (
         <button
           onClick={() => setExpanded(v => !v)}

@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { SiteNav } from '@/components/SiteNav'
 import { apiFetch } from '@/lib/api'
+import { buttonPrimary } from '@/lib/ui'
 import { ProjectMasthead } from './components/dashboard/ProjectMasthead'
 import { ProjectTabs } from '@/components/project/ProjectTabs'
 import { DashboardRail } from './components/dashboard/DashboardRail'
@@ -173,7 +174,7 @@ export default function ProjectDashboardPage() {
             <div className="mt-6 h-10 w-80 rounded-t bg-gray-100 dark:bg-gray-700" />
           </div>
         </header>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div className="space-y-6">
             <div className="animate-pulse h-80 bg-gray-200 dark:bg-gray-700 rounded-lg" />
             <div className="animate-pulse h-40 bg-gray-200 dark:bg-gray-700 rounded-lg" />
@@ -193,13 +194,14 @@ export default function ProjectDashboardPage() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
         <SiteNav />
         <div className="flex items-center justify-center py-32">
-          <div className="text-center">
-            <p className="text-red-600 dark:text-red-400 mb-4">{error || 'Something went wrong'}</p>
+          <div role="alert" className="px-4 text-center">
+            <p className="text-red-700 dark:text-red-400 mb-4">This project didn’t load. Check your connection and try again.</p>
             <button
+              type="button"
               onClick={() => { setError(null); setLoading(true); loadDashboard() }}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
+              className={buttonPrimary}
             >
-              Retry
+              Try again
             </button>
           </div>
         </div>
@@ -251,7 +253,7 @@ export default function ProjectDashboardPage() {
         />
       </ProjectMasthead>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
         {/* Main column: the work */}
         <div className="min-w-0 space-y-6">
           <ChapterOverview

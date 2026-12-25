@@ -152,9 +152,9 @@ export function TrashContent({ apiToken }: { apiToken: string }) {
                     </div>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                       Deleted {new Date(item.deletedAt).toLocaleDateString()}
-                      {' · '}
+                      {', '}
                       <span className={days <= 7 ? 'text-red-600 dark:text-red-400 font-medium' : ''}>
-                        Auto-deletes in {days} day{days !== 1 ? 's' : ''}
+                        auto-deletes in {days} day{days !== 1 ? 's' : ''}
                       </span>
                     </p>
                   </div>

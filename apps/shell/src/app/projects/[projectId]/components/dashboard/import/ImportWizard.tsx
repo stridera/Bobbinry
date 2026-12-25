@@ -435,7 +435,7 @@ export function ImportWizard({ projectId, sdk, onClose, onComplete }: ImportWiza
               )}
               {phase.kind === 'uploading' && 'Uploading source file…'}
               {phase.kind === 'parsing' && 'Splitting into chapters…'}
-              {phase.kind === 'preview' && `${editedSegments.length} chapters detected · ${totalWords.toLocaleString()} words`}
+              {phase.kind === 'preview' && `${editedSegments.length} chapters detected, ${totalWords.toLocaleString()} words`}
               {phase.kind === 'committing' && 'Saving chapters…'}
               {phase.kind === 'done' && `Imported ${phase.createdCount} chapter${phase.createdCount === 1 ? '' : 's'}`}
               {phase.kind === 'error' && 'Something went wrong'}
@@ -612,12 +612,12 @@ function PickStep({
         />
       </label>
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-        Up to 25 MB on the free tier · 50 MB for supporters
+        Up to 25 MB on the free tier, 50 MB for supporters
       </p>
 
       {sources.length > 0 && (
         <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-3">
             Or import from
           </p>
           <div className="flex flex-wrap justify-center gap-2">

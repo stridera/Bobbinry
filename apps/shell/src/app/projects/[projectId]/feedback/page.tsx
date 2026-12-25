@@ -8,6 +8,7 @@ import { SiteNav } from '@/components/SiteNav'
 import { ProjectPageHeader } from '@/components/project/ProjectPageHeader'
 import { useProjectSummary } from '@/components/project/useProjectSummary'
 import { apiFetch } from '@/lib/api'
+import { focusRing, textLink } from '@/lib/ui'
 
 interface Annotation {
   id: string
@@ -49,11 +50,18 @@ const STATUS_STYLES: Record<string, { bg: string; dot: string; label: string }> 
   dismissed: { bg: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400', dot: 'bg-gray-400', label: 'Dismissed' }
 }
 
-const TYPE_STYLES: Record<string, { bg: string; icon: string }> = {
-  error: { bg: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/15 dark:text-red-300 dark:border-red-800', icon: '\u26A0' },
-  suggestion: { bg: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/15 dark:text-blue-300 dark:border-blue-800', icon: '\uD83D\uDCA1' },
-  feedback: { bg: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/15 dark:text-amber-300 dark:border-amber-800', icon: '\uD83D\uDCAC' }
+const TYPE_STYLES: Record<string, { bg: string; label: string }> = {
+  error: { bg: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/15 dark:text-red-300 dark:border-red-800', label: 'Error' },
+  suggestion: { bg: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/15 dark:text-blue-300 dark:border-blue-800', label: 'Suggestion' },
+  feedback: { bg: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/15 dark:text-amber-300 dark:border-amber-800', label: 'Feedback' }
 }
+
+// Card actions are text buttons, tinted by what they do.
+const ACTION =
+  `inline-flex min-h-10 sm:min-h-8 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${focusRing}`
+const ACTION_BLUE = `${ACTION} text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40`
+const ACTION_GREEN = `${ACTION} text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/40`
+const ACTION_GRAY = `${ACTION} text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800`
 
 export default function FeedbackDashboardPage() {
   return (
@@ -200,7 +208,7 @@ function FeedbackDashboardContent() {
 
         {/* Stats row */}
         {stats && (
-          <div className="grid grid-cols-4 gap-2 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
             {(['open', 'acknowledged', 'resolved', 'dismissed'] as const).map(status => {
               const s = STATUS_STYLES[status]!
               const c = getStatCount(status, stats.byStatus)
@@ -209,7 +217,8 @@ function FeedbackDashboardContent() {
                 <button
                   key={status}
                   onClick={() => setStatusFilter(active ? '' : status)}
-                  className={`relative p-3 rounded-lg border text-left transition-all ${
+                  aria-pressed={active}
+                  className={`relative p-3 rounded-lg border text-left transition-colors cursor-pointer ${focusRing} ${
                     active
                       ? 'border-blue-400 ring-1 ring-blue-400/30 dark:border-blue-500'
                       : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'
@@ -217,7 +226,7 @@ function FeedbackDashboardContent() {
                 >
                   <div className="flex items-center gap-1.5 mb-1">
                     <span className={`w-2 h-2 rounded-full ${s.dot}`} />
-                    <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{s.label}</span>
+                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{s.label}</span>
                   </div>
                   <div className="text-xl font-bold text-gray-900 dark:text-gray-100">{c}</div>
                 </button>
@@ -236,7 +245,8 @@ function FeedbackDashboardContent() {
             <select
               value={chapterFilter}
               onChange={e => setChapterFilter(e.target.value)}
-              className="text-xs bg-transparent border-none text-gray-700 dark:text-gray-300 cursor-pointer focus:ring-0 pr-6"
+              aria-label="Filter by chapter"
+              className={`min-h-10 sm:min-h-8 max-w-full rounded-md text-xs bg-transparent border-none text-gray-700 dark:text-gray-300 cursor-pointer pr-6 ${focusRing}`}
             >
               <option value="">All chapters</option>
               {chapters.map(ch => (
@@ -247,21 +257,20 @@ function FeedbackDashboardContent() {
             </select>
           </div>
 
-          <span className="text-gray-300 dark:text-gray-700">|</span>
-
           {/* Type filter */}
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {(['', 'error', 'suggestion', 'feedback'] as const).map(type => (
               <button
                 key={type}
                 onClick={() => setTypeFilter(typeFilter === type ? '' : type)}
-                className={`px-2 py-1 text-xs rounded-md transition-colors ${
+                aria-pressed={typeFilter === type}
+                className={`min-h-10 sm:min-h-8 px-2.5 text-xs rounded-md transition-colors cursor-pointer ${focusRing} ${
                   typeFilter === type
                     ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900'
                     : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
                 }`}
               >
-                {type ? `${TYPE_STYLES[type]?.icon || ''} ${type}` : 'All types'}
+                {type ? TYPE_STYLES[type]?.label : 'All types'}
               </button>
             ))}
           </div>
@@ -271,7 +280,7 @@ function FeedbackDashboardContent() {
             {activeFilterCount > 0 && (
               <button
                 onClick={() => { setStatusFilter(''); setTypeFilter(''); setChapterFilter('') }}
-                className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 flex items-center gap-1"
+                className={ACTION_GRAY}
               >
                 Clear filters
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -287,7 +296,7 @@ function FeedbackDashboardContent() {
         {acceptError && (
           <div className="mb-4 px-4 py-2.5 rounded-lg border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20 flex items-center justify-between">
             <span className="text-sm text-red-700 dark:text-red-300">{acceptError}</span>
-            <button onClick={() => setAcceptError(null)} className="text-red-400 hover:text-red-600 dark:hover:text-red-200">
+            <button onClick={() => setAcceptError(null)} aria-label="Dismiss" className={`inline-flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md text-red-600 dark:text-red-300 cursor-pointer ${focusRing}`}>
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -308,9 +317,6 @@ function FeedbackDashboardContent() {
           </div>
         ) : annotations.length === 0 ? (
           <div className="text-center py-16 px-4">
-            <div className="text-3xl mb-3">
-              {activeFilterCount > 0 ? '\uD83D\uDD0D' : '\uD83D\uDCAC'}
-            </div>
             <p className="text-gray-600 dark:text-gray-400 font-medium">
               {activeFilterCount > 0 ? 'No feedback matches your filters' : 'No feedback yet'}
             </p>
@@ -322,7 +328,7 @@ function FeedbackDashboardContent() {
             {activeFilterCount > 0 && (
               <button
                 onClick={() => { setStatusFilter(''); setTypeFilter(''); setChapterFilter('') }}
-                className="mt-3 text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                className={`mt-3 min-h-10 text-sm cursor-pointer ${textLink}`}
               >
                 Clear all filters
               </button>
@@ -346,7 +352,7 @@ function FeedbackDashboardContent() {
                   }`}
                 >
                   {/* Card header: chapter + meta */}
-                  <div className="flex items-center justify-between px-4 pt-3 pb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-3 pb-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {/* Chapter name as link */}
                       {readerUrl ? (
@@ -354,7 +360,7 @@ function FeedbackDashboardContent() {
                           href={readerUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate flex items-center gap-1"
+                          className={`font-story min-h-10 sm:min-h-0 rounded-sm text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-blue-700 dark:hover:text-blue-400 transition-colors flex items-center gap-1 ${focusRing}`}
                           title={`View "${ann.chapterTitle}" on reader page`}
                         >
                           <svg className="w-3 h-3 flex-shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -371,13 +377,13 @@ function FeedbackDashboardContent() {
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded ${statusStyle?.bg || ''}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${statusStyle?.dot || ''}`} />
                         {statusStyle?.label || ann.status}
                       </span>
                       <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                        {ann.authorName} &middot; {new Date(ann.createdAt).toLocaleDateString()}
+                        {ann.authorName}, {new Date(ann.createdAt).toLocaleDateString()}
                       </span>
                     </div>
                   </div>
@@ -386,10 +392,9 @@ function FeedbackDashboardContent() {
                   <div className="px-4 pb-3">
                     {/* Type badge + context with highlighted quote */}
                     <div className={`flex items-start gap-2 p-2.5 rounded-md border mb-2.5 ${typeStyle?.bg || 'bg-gray-50 border-gray-200 dark:bg-gray-800 dark:border-gray-700'}`}>
-                      <span className="text-sm flex-shrink-0 mt-0.5">{typeStyle?.icon || ''}</span>
                       <div className="min-w-0">
-                        <div className="text-[11px] font-medium uppercase tracking-wide mb-0.5 opacity-70">
-                          {ann.annotationType}{ann.errorCategory ? ` / ${ann.errorCategory}` : ''}
+                        <div className="text-xs font-semibold mb-0.5">
+                          {typeStyle?.label ?? ann.annotationType}{ann.errorCategory ? `, ${ann.errorCategory}` : ''}
                         </div>
                         <div className="text-sm leading-snug">
                           {ann.anchorContext ? (() => {
@@ -449,11 +454,11 @@ function FeedbackDashboardContent() {
                     )}
 
                     {/* Actions */}
-                    <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-gray-100 dark:border-gray-800">
+                    <div className="flex flex-wrap items-center gap-x-1 mt-3 pt-2 border-t border-gray-100 dark:border-gray-800">
                       {ann.status === 'open' && (
                         <button
                           onClick={() => updateStatus(ann.id, 'acknowledged')}
-                          className="text-xs px-2.5 py-1 rounded-md font-medium bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 transition-colors"
+                          className={ACTION_BLUE}
                         >
                           Acknowledge
                         </button>
@@ -462,13 +467,13 @@ function FeedbackDashboardContent() {
                         <>
                           <button
                             onClick={() => updateStatus(ann.id, 'resolved')}
-                            className="text-xs px-2.5 py-1 rounded-md font-medium bg-green-50 text-green-600 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50 transition-colors"
+                            className={ACTION_GREEN}
                           >
                             Resolve
                           </button>
                           <button
                             onClick={() => updateStatus(ann.id, 'dismissed')}
-                            className="text-xs px-2.5 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                            className={ACTION_GRAY}
                           >
                             Dismiss
                           </button>
@@ -477,7 +482,7 @@ function FeedbackDashboardContent() {
                               setRespondingTo(respondingTo === ann.id ? null : ann.id)
                               setResponseText(ann.authorResponse || '')
                             }}
-                            className="text-xs px-2.5 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                            className={ACTION_GRAY}
                           >
                             Reply
                           </button>
@@ -487,7 +492,7 @@ function FeedbackDashboardContent() {
                       {ann.suggestedText && (ann.status === 'open' || ann.status === 'acknowledged') && (
                         <button
                           onClick={() => setConfirmingAccept(confirmingAccept === ann.id ? null : ann.id)}
-                          className="text-xs px-2.5 py-1 rounded-md font-medium bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50 transition-colors flex items-center gap-1"
+                          className={ACTION_GREEN}
                         >
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -499,7 +504,7 @@ function FeedbackDashboardContent() {
                       {(ann.status === 'resolved' || ann.status === 'dismissed') && (
                         <button
                           onClick={() => updateStatus(ann.id, 'open')}
-                          className="text-xs px-2.5 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                          className={ACTION_GRAY}
                         >
                           Re-open
                         </button>
@@ -509,7 +514,7 @@ function FeedbackDashboardContent() {
                       <div className="flex items-center gap-1 ml-auto">
                         <Link
                           href={`/projects/${projectId}/manuscript/content/${ann.chapterId}`}
-                          className="text-xs px-2 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center gap-1"
+                          className={ACTION_GRAY}
                           title="Open this chapter in the manuscript editor"
                         >
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -522,7 +527,7 @@ function FeedbackDashboardContent() {
                             href={readerUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs px-2 py-1 rounded-md text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center gap-1"
+                            className={ACTION_GRAY}
                           >
                             Reader
                             <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -550,13 +555,13 @@ function FeedbackDashboardContent() {
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => { acceptSuggestion(ann.id); setConfirmingAccept(null) }}
-                            className="text-xs px-3 py-1.5 rounded-md font-medium bg-green-600 text-white hover:bg-green-700 transition-colors"
+                            className={`${ACTION} bg-green-600 text-white hover:bg-green-700`}
                           >
                             Apply change
                           </button>
                           <button
                             onClick={() => setConfirmingAccept(null)}
-                            className="text-xs px-3 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                            className={ACTION_GRAY}
                           >
                             Cancel
                           </button>
@@ -570,7 +575,8 @@ function FeedbackDashboardContent() {
                         <textarea
                           value={responseText}
                           onChange={e => setResponseText(e.target.value)}
-                          placeholder="Write a response to this feedback..."
+                          placeholder="Write a response to this feedback"
+                          aria-label="Your response"
                           rows={2}
                           autoFocus
                           className="w-full text-sm px-3 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 rounded-md resize-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
@@ -578,16 +584,16 @@ function FeedbackDashboardContent() {
                         <div className="flex justify-end gap-2 mt-2">
                           <button
                             onClick={() => { setRespondingTo(null); setResponseText('') }}
-                            className="text-xs px-3 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                            className={ACTION_GRAY}
                           >
                             Cancel
                           </button>
                           <button
                             onClick={() => updateStatus(ann.id, ann.status === 'open' ? 'acknowledged' : ann.status, responseText)}
                             disabled={!responseText.trim()}
-                            className="text-xs px-3 py-1.5 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                            className={`${ACTION} bg-blue-600 text-white hover:bg-blue-700`}
                           >
-                            Send Response
+                            Send response
                           </button>
                         </div>
                       </div>

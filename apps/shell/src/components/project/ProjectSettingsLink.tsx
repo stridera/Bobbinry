@@ -1,11 +1,12 @@
 import Link from 'next/link'
+import { focusRing } from '@/lib/ui'
 
 /** Gear icon-button that opens a project's settings page. Sits in the action row of the project bands. */
 export function ProjectSettingsLink({ projectId }: { projectId: string }) {
   return (
     <Link
       href={`/projects/${projectId}/settings`}
-      className="inline-flex items-center p-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
+      className={`inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors ${focusRing}`}
       title="Project settings"
       aria-label="Project settings"
     >

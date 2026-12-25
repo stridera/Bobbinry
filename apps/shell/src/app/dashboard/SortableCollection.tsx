@@ -1,12 +1,11 @@
 'use client'
 
 /**
- * Sortable Collection Component
- *
- * Allows drag & drop reordering of projects within a collection
+ * A collection on the dashboard: its projects as a shelf that can be reordered
+ * by dragging. The order lives in the parent, which saves and rolls it back.
  */
 
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { ConfirmModal } from '@bobbinry/sdk'
 import {
@@ -22,49 +21,25 @@ import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
+  rectSortingStrategy,
 } from '@dnd-kit/sortable'
+import { OverflowMenu, menuItemClass, menuDangerClass } from '@/components/OverflowMenu'
 import { SortableProjectCard } from './SortableProjectCard'
-
-interface Project {
-  id: string
-  name: string
-  description: string | null
-  coverImage: string | null
-  shortUrl: string | null
-  isArchived: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-interface Collection {
-  id: string
-  name: string
-  description: string | null
-  coverImage: string | null
-  colorTheme: string | null
-  projects: Project[]
-}
+import { shelfGrid } from './shelf'
+import type { Collection } from './types'
 
 interface SortableCollectionProps {
   collection: Collection
   searchQuery?: string | undefined
-  onReorder: (collectionId: string, projectIds: string[]) => Promise<void>
+  onReorder: (collectionId: string, projectIds: string[]) => void
   onDeleteCollection?: (collectionId: string) => void
   onRemoveFromCollection?: (collectionId: string, projectId: string) => void
 }
 
 export function SortableCollection({ collection, searchQuery, onReorder, onDeleteCollection, onRemoveFromCollection }: SortableCollectionProps) {
-  const [projects, setProjects] = useState(collection.projects)
-  const [isDragging, setIsDragging] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync local drag state with parent prop
-    setProjects(collection.projects)
-  }, [collection.projects])
-  const menuRef = useRef<HTMLDivElement>(null)
+  const { projects } = collection
+  const headingId = `collection-${collection.id}`
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -77,115 +52,52 @@ export function SortableCollection({ collection, searchQuery, onReorder, onDelet
     })
   )
 
-  useEffect(() => {
-    if (!menuOpen) return
-    const handleClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [menuOpen])
-
-  const handleDragStart = () => {
-    setIsDragging(true)
-  }
-
-  const handleDragEnd = async (event: DragEndEvent) => {
-    setIsDragging(false)
-    const { active, over } = event
-
-    if (over && active.id !== over.id) {
-      const oldIndex = projects.findIndex((p) => p.id === active.id)
-      const newIndex = projects.findIndex((p) => p.id === over.id)
-
-      const newProjects = arrayMove(projects, oldIndex, newIndex)
-      setProjects(newProjects)
-
-      // Optimistically update UI, then call API
-      try {
-        await onReorder(
-          collection.id,
-          newProjects.map((p) => p.id)
-        )
-      } catch (error) {
-        // Revert on error
-        setProjects(projects)
-        console.error('Failed to reorder projects:', error)
-      }
-    }
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    const oldIndex = projects.findIndex((p) => p.id === active.id)
+    const newIndex = projects.findIndex((p) => p.id === over.id)
+    onReorder(collection.id, arrayMove(projects, oldIndex, newIndex).map((p) => p.id))
   }
 
   return (
-    <>
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">{collection.name}</h2>
+    <section aria-labelledby={headingId}>
+      <div className="mb-4 flex items-start justify-between gap-3 border-b border-gray-200 dark:border-gray-700 pb-2">
+        <div className="min-w-0">
+          <h3 id={headingId} className="font-story text-lg font-semibold text-gray-900 dark:text-gray-100 break-words">{collection.name}</h3>
           {collection.description && (
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{collection.description}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{collection.description}</p>
           )}
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
             {projects.length} project{projects.length !== 1 ? 's' : ''}
-          </span>
-          <span className="text-xs text-gray-500 dark:text-gray-400">• Drag to reorder</span>
-
-          {onDeleteCollection && (
-            <div className="relative" ref={menuRef}>
-              <button
-                onClick={() => setMenuOpen(!menuOpen)}
-                className="p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                aria-label="Collection actions"
-              >
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                  <circle cx="12" cy="5" r="1.5" />
-                  <circle cx="12" cy="12" r="1.5" />
-                  <circle cx="12" cy="19" r="1.5" />
-                </svg>
-              </button>
-
-              {menuOpen && (
-                <div className="absolute right-0 top-full mt-1 w-44 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-20 py-1">
-                  <Link
-                    href={`/projects/new?collectionId=${collection.id}`}
-                    className="block px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    New Project
-                  </Link>
-                  <div className="border-t border-gray-100 dark:border-gray-700 my-1" />
-                  <button
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setShowDeleteConfirm(true)
-                    }}
-                    className="w-full text-left px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
-                  >
-                    Move to Trash
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+          </p>
         </div>
+        {onDeleteCollection && (
+          <OverflowMenu label={`Actions for ${collection.name}`}>
+            {close => (
+              <>
+                <Link href={`/projects/new?collectionId=${collection.id}`} className={menuItemClass}>
+                  New project
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => { close(); setShowDeleteConfirm(true) }}
+                  className={menuDangerClass}
+                >
+                  Move to trash
+                </button>
+              </>
+            )}
+          </OverflowMenu>
+        )}
       </div>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-      >
-        <SortableContext items={projects.map((p) => p.id)} strategy={verticalListSortingStrategy}>
-          <div className="space-y-3">
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={projects.map((p) => p.id)} strategy={rectSortingStrategy}>
+          <div className={shelfGrid}>
             {projects.map((project) => (
               <SortableProjectCard
                 key={project.id}
                 project={project}
-                isDragging={isDragging}
                 searchQuery={searchQuery}
                 {...(onRemoveFromCollection && {
                   onRemoveFromCollection: (projectId: string) => onRemoveFromCollection(collection.id, projectId)
@@ -195,22 +107,21 @@ export function SortableCollection({ collection, searchQuery, onReorder, onDelet
           </div>
         </SortableContext>
       </DndContext>
-    </div>
 
-    {onDeleteCollection && (
-      <ConfirmModal
-        open={showDeleteConfirm}
-        title="Move to Trash"
-        description={`"${collection.name}" will be moved to trash. Projects inside will not be deleted. Auto-deletes after 30 days.`}
-        confirmLabel="Move to Trash"
-        variant="danger"
-        onConfirm={() => {
-          setShowDeleteConfirm(false)
-          onDeleteCollection(collection.id)
-        }}
-        onCancel={() => setShowDeleteConfirm(false)}
-      />
-    )}
-    </>
+      {onDeleteCollection && (
+        <ConfirmModal
+          open={showDeleteConfirm}
+          title="Move to trash"
+          description={`"${collection.name}" will be moved to the trash. The projects inside are not deleted. It is removed for good after 30 days.`}
+          confirmLabel="Move to trash"
+          variant="danger"
+          onConfirm={() => {
+            setShowDeleteConfirm(false)
+            onDeleteCollection(collection.id)
+          }}
+          onCancel={() => setShowDeleteConfirm(false)}
+        />
+      )}
+    </section>
   )
 }

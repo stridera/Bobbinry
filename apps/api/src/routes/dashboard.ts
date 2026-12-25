@@ -9,6 +9,7 @@ import { db } from '../db/connection'
 import {
   projects,
   entities,
+  chapterPublications,
   projectCollections,
   projectCollectionMemberships,
   userProfiles
@@ -17,6 +18,7 @@ import { eq, and, ne, desc, sql, inArray, isNull, isNotNull } from 'drizzle-orm'
 import { randomBytes } from 'crypto'
 import { requireAuth, requireDeletedProjectOwnership, requireScope, ownsProject } from '../middleware/auth'
 import { autoDeleteAt, notDeleted } from '../lib/entity-scope'
+import { narrativeContent } from '../lib/word-totals'
 
 const dashboardPlugin: FastifyPluginAsync = async (fastify) => {
   /**
@@ -69,11 +71,13 @@ const dashboardPlugin: FastifyPluginAsync = async (fastify) => {
   })
 
   /**
-   * Get user's projects grouped by collection
-   * GET /users/me/projects/grouped
+   * Get user's projects grouped by collection, each with its chapter counts
+   * GET /users/me/projects/grouped?includeArchived=true
    */
   fastify.get<{
-    Querystring: Record<string, never>
+    Querystring: {
+      includeArchived?: string
+    }
   }>('/users/me/projects/grouped', {
     preHandler: [requireAuth, requireScope('stats:read')]
   }, async (request, reply) => {
@@ -100,13 +104,44 @@ const dashboardPlugin: FastifyPluginAsync = async (fastify) => {
           )
           .where(and(
             eq(projects.ownerId, userId),
-            eq(projects.isArchived, false),
+            request.query.includeArchived === 'true' ? undefined : eq(projects.isArchived, false),
             isNull(projects.deletedAt),
             request.apiKeyAuth && request.apiKeyProjectId
               ? eq(projects.id, request.apiKeyProjectId)
               : undefined
           ))
       ])
+
+      // Chapter and published counts for every project, in one query.
+      const ids = [...new Set(projectsWithCollections.map(p => p.project.id))]
+      const counts = ids.length === 0 ? [] : await db
+        .select({
+          projectId: entities.projectId,
+          chapterCount: sql<number>`COUNT(DISTINCT ${entities.id})::int`,
+          publishedCount: sql<number>`COUNT(DISTINCT ${chapterPublications.chapterId})::int`
+        })
+        .from(entities)
+        .leftJoin(
+          chapterPublications,
+          and(
+            eq(chapterPublications.chapterId, entities.id),
+            eq(chapterPublications.publishStatus, 'published')
+          )
+        )
+        .where(and(
+          inArray(entities.projectId, ids),
+          eq(entities.collectionName, 'content'),
+          isNull(entities.archivedAt),
+          narrativeContent(),
+          notDeleted()
+        ))
+        .groupBy(entities.projectId)
+      const countsByProject = new Map(counts.map(c => [c.projectId, c]))
+      const withCounts = ({ project }: (typeof projectsWithCollections)[number]) => ({
+        ...project,
+        chapterCount: countsByProject.get(project.id)?.chapterCount ?? 0,
+        publishedCount: countsByProject.get(project.id)?.publishedCount ?? 0
+      })
 
       // Group projects by collection
       const grouped: any = {
@@ -115,11 +150,11 @@ const dashboardPlugin: FastifyPluginAsync = async (fastify) => {
           projects: projectsWithCollections
             .filter(p => p.collectionId === col.id)
             .sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0))
-            .map(p => p.project)
+            .map(withCounts)
         })),
         uncategorized: projectsWithCollections
           .filter(p => !p.collectionId)
-          .map(p => p.project)
+          .map(withCounts)
       }
 
       return reply.send(grouped)
@@ -132,17 +167,24 @@ const dashboardPlugin: FastifyPluginAsync = async (fastify) => {
   /**
    * Get recent activity across all user's projects
    * GET /users/me/recent-activity
+   *
+   * `bobbinId` and `collection` narrow the feed to one kind of row. A narrowed
+   * feed is a list of things to go back to, so it also skips what the author
+   * has archived.
    */
   fastify.get<{
     Querystring: {
       limit?: string
+      bobbinId?: string
+      collection?: string
     }
   }>('/users/me/recent-activity', {
     preHandler: [requireAuth, requireScope('stats:read')]
   }, async (request, reply) => {
     try {
       const userId = request.user!.id
-      const { limit = '50' } = request.query
+      const { limit = '50', bobbinId, collection } = request.query
+      const narrowed = !!(bobbinId || collection)
 
       // Get user's project IDs (exclude trashed). Project-scoped API keys
       // see activity from their one project only.
@@ -152,6 +194,7 @@ const dashboardPlugin: FastifyPluginAsync = async (fastify) => {
         .where(and(
           eq(projects.ownerId, userId),
           isNull(projects.deletedAt),
+          narrowed ? eq(projects.isArchived, false) : undefined,
           request.apiKeyAuth && request.apiKeyProjectId
             ? eq(projects.id, request.apiKeyProjectId)
             : undefined
@@ -175,6 +218,9 @@ const dashboardPlugin: FastifyPluginAsync = async (fastify) => {
         .where(and(
           inArray(entities.projectId, projectIds),
           ne(entities.collectionName, 'entity_type_definitions'),
+          bobbinId ? eq(entities.bobbinId, bobbinId) : undefined,
+          collection ? eq(entities.collectionName, collection) : undefined,
+          narrowed ? isNull(entities.archivedAt) : undefined,
           notDeleted()
         ))
         .orderBy(desc(entities.lastEditedAt))

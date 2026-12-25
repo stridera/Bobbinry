@@ -7,7 +7,7 @@ interface ProjectWelcomeProps {
 export function ProjectWelcome({ onInstallBobbins }: ProjectWelcomeProps) {
   return (
     <div className="flex-1 flex items-center justify-center p-8">
-      <div className="max-w-2xl w-full text-center animate-fade-in">
+      <div className="max-w-2xl w-full text-center">
         <div className="mb-8">
           <svg
             className="mx-auto h-20 w-20 text-blue-400/60 dark:text-blue-400/40"

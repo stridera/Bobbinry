@@ -172,7 +172,7 @@ export function ExportProject({ projectId, projectName, totalChapters }: ExportP
                 <button
                   key={opt.id}
                   onClick={() => setMode(opt.id)}
-                  className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
+                  className={`max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
                     mode === opt.id
                       ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm'
                       : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
@@ -198,7 +198,7 @@ export function ExportProject({ projectId, projectName, totalChapters }: ExportP
                     key={fmt.id}
                     onClick={() => handleExport(fmt.id)}
                     disabled={!!downloading}
-                    className={`group relative flex items-start gap-4 rounded-lg border p-4 text-left transition-all cursor-pointer ${
+                    className={`max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 group relative flex items-start gap-4 rounded-lg border p-4 text-left transition-all cursor-pointer ${
                       isActive
                         ? 'border-blue-400 dark:border-blue-500 bg-blue-50/50 dark:bg-blue-900/10'
                         : 'border-gray-100 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-900/30 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-900/50'

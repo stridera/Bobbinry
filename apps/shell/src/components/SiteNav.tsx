@@ -31,7 +31,7 @@ export function SiteNav() {
         {/* Wordmark */}
         <Link
           href={session ? '/dashboard' : '/'}
-          className="font-display text-xl font-bold text-gray-900 dark:text-gray-100 tracking-tight flex-shrink-0"
+          className="font-story text-xl font-bold text-gray-900 dark:text-gray-100 tracking-tight flex-shrink-0"
         >
           Bobbinry
         </Link>

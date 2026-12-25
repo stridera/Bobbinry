@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { relativeTime } from '@/lib/relative-time'
+import { focusRing, textLink } from '@/lib/ui'
 
 interface ActivityChapter {
   id: string
@@ -94,13 +95,13 @@ export function ReaderActivity({
   }
 
   return (
-    <section className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 animate-fade-in">
+    <section className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Reader activity</h2>
         {showInboxLink && (
           <Link
             href={inboxHref}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+            className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 text-xs font-medium ${textLink}`}
           >
             Feedback inbox
             {openFeedback > 0 && (
@@ -115,7 +116,7 @@ export function ReaderActivity({
       {!isLive ? (
         <EmptyLine>
           Publish this project to start hearing from readers.{' '}
-          <Link href={`/publish/${projectId}`} className="text-blue-600 dark:text-blue-400 hover:underline">Open Publisher &rarr;</Link>
+          <Link href={`/publish/${projectId}`} className={textLink}>Open Publisher</Link>
         </EmptyLine>
       ) : feed.length === 0 ? (
         <EmptyLine>
@@ -123,13 +124,13 @@ export function ReaderActivity({
           {!enableAnnotations && (
             <>
               Let readers mark errors and leave notes on your chapters.{' '}
-              <Link href={`/publish/${projectId}`} className="text-blue-600 dark:text-blue-400 hover:underline">Enable feedback &rarr;</Link>
+              <Link href={`/publish/${projectId}`} className={textLink}>Enable feedback</Link>
             </>
           )}
           {enableAnnotations && !hasAnnotationInbox && (
             <>
               Install the Reader Feedback bobbin to triage annotations in the editor.{' '}
-              <Link href={`/projects/${projectId}/bobbins`} className="text-blue-600 dark:text-blue-400 hover:underline">Browse bobbins &rarr;</Link>
+              <Link href={`/projects/${projectId}/bobbins`} className={textLink}>Browse bobbins</Link>
             </>
           )}
         </EmptyLine>
@@ -196,7 +197,7 @@ export function ReaderActivity({
             {totalComments.toLocaleString()} {totalComments === 1 ? 'comment' : 'comments'} across {commentedChapters} {commentedChapters === 1 ? 'chapter' : 'chapters'}
             {enableAnnotations && (
               <>
-                {' '}&middot; {openFeedback.toLocaleString()} open feedback &middot; {resolvedFeedback.toLocaleString()} resolved
+                {', '}{openFeedback.toLocaleString()} open feedback, {resolvedFeedback.toLocaleString()} resolved
               </>
             )}
           </p>
@@ -255,7 +256,7 @@ function FeedRow({
   return (
     <li>
       {href ? (
-        <Link href={href} className={`${className} hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors`}>
+        <Link href={href} className={`${className} hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors focus-visible:ring-inset ${focusRing}`}>
           {body}
         </Link>
       ) : (
@@ -270,7 +271,7 @@ function Name({ children }: { children: string | null }) {
 }
 
 function ChapterName({ children }: { children: string | undefined }) {
-  return <span className="text-gray-900 dark:text-gray-100">{children || 'a chapter'}</span>
+  return <span className="font-story text-gray-900 dark:text-gray-100">{children || 'a chapter'}</span>
 }
 
 function EmptyLine({ children }: { children: React.ReactNode }) {

@@ -216,7 +216,7 @@ export function ManuscriptDisplaySettings({ projectId }: { projectId: string }) 
             <button
               type="button"
               onClick={clearOverrides}
-              className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
             >
               Reset
             </button>
@@ -367,7 +367,7 @@ export function ManuscriptDisplaySettings({ projectId }: { projectId: string }) 
                 onClick={() => applyPreset(preset.id)}
                 title={preset.description}
                 aria-pressed={active}
-                className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
+                className={`max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
                   active
                     ? 'border-blue-400 dark:border-blue-600 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
                     : preset.id === 'inherit'

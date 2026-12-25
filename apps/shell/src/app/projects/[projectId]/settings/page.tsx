@@ -82,7 +82,7 @@ export default function ProjectSettingsPage() {
             <p className="text-red-600 dark:text-red-400 mb-4">{error || 'Something went wrong'}</p>
             <button
               onClick={() => { setError(null); setLoading(true); load() }}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
+              className="max-sm:min-h-10 focus-visible:ring-2 focus-visible:ring-blue-500 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
             >
               Retry
             </button>

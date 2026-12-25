@@ -4,7 +4,7 @@ Known work that is understood but not yet done. Each item says what is wrong,
 why it matters, and what the fix looks like, so it can be picked up cold.
 Items leave this file when they land; history is in git.
 
-Last reviewed: 2026-09-10 (added the Codex Sync design review findings).
+Last reviewed: 2026-12-25 (code review, dependency refresh and design pass).
 
 ## D. Verify / housekeeping
 
@@ -12,6 +12,19 @@ Last reviewed: 2026-09-10 (added the Codex Sync design review findings).
 No v10 typings on DefinitelyTyped yet; compiles because the API is
 compatible. Check `npm view @types/html-to-text version` occasionally and
 bump `apps/api/package.json` when 10.x appears.
+
+### D4. Major dependency upgrades held back
+Each of these changes behaviour, so each needs its own pass:
+- `postgres` 4: date handling and parameter types differ. Check every raw `sql`
+  query that passes a date or an array.
+- `stripe` 23: moves the default API version. Test checkout, renewals, refunds
+  and webhooks against a sandbox first.
+- `diff` 10: check the revision diff view once release notes exist.
+- `pdfkit` 0.21: compare exported PDFs by eye.
+
+`bun audit` still lists `domutils` (`cheerio`, `html-to-text`, `html-to-docx`) and
+`minimatch` (`archiver`, `epub-gen-memory`, dev tools). The patched majors are
+outside the ranges their parents accept; re-check when those release.
 
 ## E. Power Progressions follow-ups
 
@@ -83,6 +96,24 @@ profile (`users/public-profile.ts`), `reader/lookup.ts` and `reader/collections.
 list projects without it. Migration 0051 clears existing cases, but an author who
 later deactivates their last tier leaves a subscribers-only project in place.
 Decide whether losing the last tier should also flip the project to beta only.
+
+### G2. A single-chapter grant and the Following list
+Someone granted one chapter of a project they also follow sees that project as
+unavailable in Following, although their chapter opens. Show it with a link to
+the chapter instead.
+
+### G3. The sitemap includes unlisted projects
+Projects that Explore leaves out still appear in the sitemap. Decide whether
+"unlisted" should also mean "not offered to search engines", then filter it in
+the same place.
+
+## H. Editor
+
+### H1. Possible false conflict after a panel save
+If a bobbin panel saves the open chapter and its response arrives before the
+editor's own pending save resolves, the editor can hold the older version number
+and report a conflict nobody caused. Seen by reading the code, not reproduced.
+The `bobbinry:version-debug` trail in localStorage records these decisions.
 
 ## Test coverage log
 

@@ -15,6 +15,7 @@
    ============================================= */
 
 @theme {
+  --font-sans: var(--font-dm-sans, "DM Sans"), system-ui, -apple-system, sans-serif;
   /* --- Neutrals: undyed cotton. 500 and up are text on light surfaces, 400 and down on dark --- */
   --color-gray-50: #f5f7f5;
   --color-gray-100: #ebefec;

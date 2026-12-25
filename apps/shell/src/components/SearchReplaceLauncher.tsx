@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { SearchReplaceModal } from './SearchReplaceModal'
+import { focusRing } from '@/lib/ui'
 
 interface ActiveChapter {
   id: string
@@ -65,7 +66,7 @@ export function SearchReplaceLauncher({
       <button
         type="button"
         onClick={openModal}
-        className={`inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer ${iconOnly ? 'p-2' : 'px-3 py-2'}`}
+        className={`inline-flex items-center justify-center gap-2 min-h-10 sm:min-h-9 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer ${focusRing} ${iconOnly ? 'w-10 sm:w-9' : 'px-3'}`}
         title="Search & Replace (Ctrl+Shift+H)"
         aria-label={iconOnly ? 'Search & Replace' : undefined}
       >

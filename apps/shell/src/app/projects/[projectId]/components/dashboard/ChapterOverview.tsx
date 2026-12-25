@@ -29,6 +29,8 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { OverflowMenu, menuItemClass } from '@/components/OverflowMenu'
+import { field, focusRing, textLink } from '@/lib/ui'
 
 interface Chapter {
   id: string
@@ -103,7 +105,11 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  complete: 'ready',
+  draft: 'Draft',
+  complete: 'Ready',
+  scheduled: 'Scheduled',
+  published: 'Published',
+  archived: 'Archived',
 }
 
 const ROW_TINTS: Record<string, string> = {
@@ -111,54 +117,42 @@ const ROW_TINTS: Record<string, string> = {
   published: 'bg-green-50/30 dark:bg-green-950/10',
 }
 
-const TYPE_COLORS: Record<ContentType, string> = {
-  chapter: 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-800',
-  scene: 'bg-woad-50 text-woad-700 ring-woad-200 dark:bg-woad-900/30 dark:text-woad-300 dark:ring-woad-800',
-  prologue: 'bg-purple-50 text-purple-700 ring-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:ring-purple-800',
-  epilogue: 'bg-pink-50 text-pink-700 ring-pink-200 dark:bg-pink-900/30 dark:text-pink-300 dark:ring-pink-800',
-  interlude: 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-800',
-  outline: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-800',
-  supporting_doc: 'bg-stone-100 text-stone-700 ring-stone-200 dark:bg-stone-800/40 dark:text-stone-300 dark:ring-stone-700',
-}
-
 // Author-facing copy for header hints. Centralised so the inline legend and
 // per-column tooltips stay in sync.
 const TYPE_HINT =
-  'Manuscript: Chapter · Scene · Prologue · Epilogue · Interlude. ' +
+  'Manuscript is chapters, scenes, prologues, epilogues and interludes. ' +
   'Outline collects planning notes; Supporting Doc holds reference material. ' +
-  'Click a row’s badge to change the type.'
+  'Choose a row’s type to change it.'
 
 const WORDS_HINT =
   'Project word total counts narrative types only — Chapter, Scene, Prologue, ' +
   'Epilogue, Interlude. Outline and Supporting Doc are tracked but excluded.'
 
+// The table turns into a stacked list when its card is narrower than its
+// columns (phones, and narrow desktops beside the rail). Same rows either way,
+// so selection and drag-reorder work in both.
+const WIDE = {
+  table: 'block @min-[46rem]:table',
+  body: 'block @min-[46rem]:table-row-group',
+  row: 'relative flex flex-wrap items-center gap-x-3 py-2 px-10 @min-[46rem]:table-row @min-[46rem]:p-0',
+  check: 'absolute left-0 top-2 w-10 @min-[46rem]:static @min-[46rem]:w-px',
+  cell: 'block @min-[46rem]:table-cell @min-[46rem]:py-2.5 @min-[46rem]:border-b @min-[46rem]:border-gray-100 dark:@min-[46rem]:border-gray-700/50',
+}
+
 // Header cell: vertical rhythm and the rule under the head. Horizontal padding
 // is set per column.
-const TH = 'py-3 align-middle border-b border-gray-200 dark:border-gray-700'
+const TH = 'py-2.5 align-middle border-b border-gray-200 dark:border-gray-700 font-medium'
 
-// Row buttons sit quiet until the row is hovered or the button is focused, so a
-// long list doesn't read as a wall of outlined pairs. Hover on the button itself
-// adds the fill. They stay visible at rest for touch screens.
+// Row actions read as text until hovered, so a long list stays calm.
 const ROW_BUTTON_BASE =
-  'whitespace-nowrap text-xs px-2 py-0.5 rounded-md border transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50'
+  `inline-flex min-h-10 @min-[46rem]:min-h-6 items-center whitespace-nowrap rounded-md px-2 text-xs font-medium transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${focusRing}`
 
-const ROW_BUTTON_VIOLET =
-  'border-plum-200 text-plum-600 dark:border-plum-400/30 dark:text-plum-400 ' +
-  'group-hover:border-plum-300 group-hover:text-plum-600 focus-visible:border-plum-300 focus-visible:text-plum-600 ' +
-  'dark:group-hover:border-plum-600 dark:group-hover:text-plum-400 dark:focus-visible:border-plum-600 dark:focus-visible:text-plum-400 ' +
-  'hover:bg-plum-100 hover:border-plum-400 dark:hover:bg-plum-900/50 dark:hover:border-plum-600 dark:hover:text-plum-200'
+const ROW_BUTTON_VIOLET = 'text-plum-600 dark:text-plum-400 hover:bg-plum-100 dark:hover:bg-plum-900/40'
+const ROW_BUTTON_BLUE = 'text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40'
+const ROW_BUTTON_GRAY = 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
 
-const ROW_BUTTON_BLUE =
-  'border-blue-200 text-blue-600 dark:border-blue-400/30 dark:text-blue-400 ' +
-  'group-hover:border-blue-300 group-hover:text-blue-600 focus-visible:border-blue-300 focus-visible:text-blue-600 ' +
-  'dark:group-hover:border-blue-600 dark:group-hover:text-blue-400 dark:focus-visible:border-blue-600 dark:focus-visible:text-blue-400 ' +
-  'hover:bg-blue-100 hover:border-blue-400 dark:hover:bg-blue-900/50 dark:hover:border-blue-600 dark:hover:text-blue-200'
-
-const ROW_BUTTON_GRAY =
-  'border-gray-200 text-gray-500 dark:border-gray-500/40 dark:text-gray-400/80 ' +
-  'group-hover:border-gray-300 group-hover:text-gray-600 focus-visible:border-gray-300 focus-visible:text-gray-600 ' +
-  'dark:group-hover:border-gray-600 dark:group-hover:text-gray-400 dark:focus-visible:border-gray-600 dark:focus-visible:text-gray-400 ' +
-  'hover:bg-gray-100 hover:border-gray-400 dark:hover:bg-gray-700 dark:hover:border-gray-600 dark:hover:text-gray-200'
+const BULK_BUTTON =
+  `inline-flex min-h-10 sm:min-h-8 items-center rounded-md px-3 text-xs font-medium cursor-pointer disabled:cursor-default disabled:opacity-50 ${focusRing}`
 
 const ICON_PROPS = {
   className: 'w-3.5 h-3.5',
@@ -298,8 +292,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
   const [confirmPurge, setConfirmPurge] = useState(false)
   const [trashItems, setTrashItems] = useState<TrashedItem[] | null>(null)
   const [trashLoading, setTrashLoading] = useState(false)
-  const [openTypeMenu, setOpenTypeMenu] = useState<string | null>(null)
-  const [betaError, setBetaError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [betaResult, setBetaResult] = useState<string | null>(null)
   const [bulkBeta, setBulkBeta] = useState<'share' | 'unshare' | null>(null)
 
@@ -437,11 +430,14 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
       ? `/api/projects/${projectId}/chapters/${chapterId}/complete`
       : `/api/projects/${projectId}/chapters/${chapterId}/revert-to-draft`
     setActionInProgress(chapterId)
+    setActionError(null)
     try {
       const res = await apiFetch(endpoint, token, { method: 'POST' })
-      if (res.ok) onStatusChange?.()
+      if (!res.ok) throw new Error(`Status change failed (${res.status})`)
+      onStatusChange?.()
     } catch (err) {
       console.error('Failed to update chapter status:', err)
+      setActionError('The status was not changed. Try again.')
     } finally {
       setActionInProgress(null)
     }
@@ -450,7 +446,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
   const toggleBetaShare = async (chapterId: string, shared: boolean) => {
     if (!token) return
     setActionInProgress(chapterId)
-    setBetaError(null)
+    setActionError(null)
     setBetaResult(null)
     try {
       const res = await apiFetch(`/api/projects/${projectId}/chapters/${chapterId}/beta-share`, token, {
@@ -462,7 +458,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
       onStatusChange?.()
     } catch (err) {
       console.error('Failed to update beta sharing:', err)
-      setBetaError('Failed to update beta sharing. Try again.')
+      setActionError('Beta sharing was not changed. Try again.')
     } finally {
       setActionInProgress(null)
     }
@@ -481,7 +477,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
   const runBulkBeta = async (shared: boolean, all = false) => {
     if (!token || (!all && selectedIds.size === 0)) return
     setBulkBeta(shared ? 'share' : 'unshare')
-    setBetaError(null)
+    setActionError(null)
     setBetaResult(null)
     try {
       const res = await apiFetch(`/api/projects/${projectId}/chapters/beta-share`, token, {
@@ -499,7 +495,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
       onStatusChange?.()
     } catch (err) {
       console.error('Failed to update beta sharing:', err)
-      setBetaError('Failed to update beta sharing. Try again.')
+      setActionError('Beta sharing was not changed. Try again.')
     } finally {
       setBulkBeta(null)
     }
@@ -517,13 +513,15 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
   const runBulk = async (action: NonNullable<typeof bulkAction>) => {
     if (!token || selectedIds.size === 0) return
     setBulkAction(action)
+    setActionError(null)
     try {
       const res = await apiFetch(BULK_PATHS[action], token, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ projectId, ids: Array.from(selectedIds) }),
       })
-      if (res.ok) {
+      if (!res.ok) throw new Error(await res.text())
+      {
         setSelectedIds(new Set())
         setConfirmDelete(false)
         setConfirmPurge(false)
@@ -531,11 +529,10 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
         // list has to be re-read rather than patched locally.
         if (action === 'untrash' || action === 'purge') await loadTrash()
         onStatusChange?.()
-      } else {
-        console.error('Bulk action failed', action, await res.text())
       }
     } catch (err) {
       console.error('Bulk action error', action, err)
+      setActionError('That didn’t work, and nothing was changed. Try again.')
     } finally {
       setBulkAction(null)
     }
@@ -554,13 +551,12 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
           body: JSON.stringify({ contentType }),
         },
       )
-      if (res.ok) {
-        setLocalChapters(prev => prev.map(c => c.id === chapterId ? { ...c, contentType } : c))
-        setOpenTypeMenu(null)
-        onStatusChange?.()
-      }
+      if (!res.ok) throw new Error(`Type change failed (${res.status})`)
+      setLocalChapters(prev => prev.map(c => c.id === chapterId ? { ...c, contentType } : c))
+      onStatusChange?.()
     } catch (err) {
       console.error('Failed to change content type', err)
+      setActionError('The type was not changed. Try again.')
     } finally {
       setActionInProgress(null)
     }
@@ -598,15 +594,12 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
           orderedIds,
         }),
       })
-      if (!res.ok) {
-        console.error('Reorder failed', await res.text())
-        setLocalChapters(chapters)
-      } else {
-        onStatusChange?.()
-      }
+      if (!res.ok) throw new Error(await res.text())
+      onStatusChange?.()
     } catch (err) {
       console.error('Reorder error', err)
       setLocalChapters(chapters)
+      setActionError('The new order was not saved. Try again.')
     }
   }, [filtered, dndEnabled, homogeneousType, token, projectId, chapters, onStatusChange])
 
@@ -615,9 +608,9 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
   // moment you need it.
   if (chapters.length === 0 && trashedCount === 0) {
     return (
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 animate-fade-in">
+      <div className="@container bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
         <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Content</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 italic">Nothing here yet. Start writing to see chapters, outlines, and supporting docs.</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Nothing here yet. Start writing to see chapters, outlines, and supporting docs.</p>
       </div>
     )
   }
@@ -634,19 +627,20 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
       // them, so the default dashboard load never pays for them.
       if (key === 'trash') void loadTrash()
     }}
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+      aria-pressed={filter === key}
+      className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 px-3 rounded-md text-xs font-medium transition-colors cursor-pointer ${focusRing} ${
         filter === key
           ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900'
           : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
       }`}
     >
       <span>{label}</span>
-      <span className={`tabular-nums ${filter === key ? 'opacity-80' : 'opacity-60'}`}>{count}</span>
+      <span className="tabular-nums">{count}</span>
     </button>
   )
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 animate-fade-in">
+    <div className="@container bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
         <h2 className="font-display text-lg font-semibold text-gray-900 dark:text-gray-100">Content</h2>
         <div className="flex items-center gap-2 flex-wrap">
@@ -659,19 +653,10 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
         </div>
       </div>
 
-      {/* Always-visible legend. Anchors the column hints in plain prose so the
-          info icons in the table head are reinforcement, not the only signal. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 mb-3 -mt-1">
-      <p className="text-[12px] leading-relaxed text-gray-500 dark:text-gray-400">
-        <span className="text-gray-700 dark:text-gray-300 font-medium">Manuscript</span>
-        <span className="text-gray-500 dark:text-gray-400"> (counts toward word total)</span>
-        <span className="mx-1.5 text-gray-300 dark:text-gray-400">·</span>
-        <span className="text-gray-700 dark:text-gray-300 font-medium">Outlines</span>
-        <span className="mx-1.5 text-gray-300 dark:text-gray-400">·</span>
-        <span className="text-gray-700 dark:text-gray-300 font-medium">Reference</span>
-        <span className="text-gray-500 dark:text-gray-400"> — change a row’s type from the </span>
-        <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded-full text-[10px] ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-800">Chapter</span>
-        <span className="text-gray-500 dark:text-gray-400"> badge.</span>
+      {/* Always-visible legend, so the column hints aren't the only explanation. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3">
+      <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+        Manuscript counts toward the word total; outlines and reference don’t.
       </p>
       {hasBetaAudience && !showingArchived && shareableUnreleased.length > 0 && (
         <button
@@ -680,7 +665,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
           title={allShared
             ? 'Stop sharing unpublished chapters with beta readers.'
             : "Share every unpublished chapter with your beta readers. Everyone else still can't see them."}
-          className="whitespace-nowrap text-xs px-2 py-0.5 rounded-md border transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 border-plum-300 text-plum-600 hover:bg-plum-100 hover:border-plum-400 dark:border-plum-600 dark:text-plum-400 dark:hover:bg-plum-900/50 dark:hover:text-plum-200"
+          className={`${ROW_BUTTON_BASE} ${ROW_BUTTON_VIOLET} !min-h-10 sm:!min-h-8 -mr-2`}
         >
           {bulkBeta !== null
             ? (bulkBeta === 'share' ? 'Sharing…' : 'Stopping…')
@@ -690,41 +675,41 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
       </div>
 
       {!dndEnabled && filtered.length > 1 && !showingArchived && !showingTrash && (
-        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 italic">
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
           {inBookSort
             ? 'Filter to a single content type to drag-reorder.'
             : 'Sorting only changes this view. Sort by # to drag-reorder.'}
         </p>
       )}
 
-      {betaError && (
-        <p className="text-xs text-red-600 dark:text-red-400 mb-2">{betaError}</p>
+      {actionError && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400 mb-2">{actionError}</p>
       )}
       {betaResult && (
         <p className="text-xs text-plum-700 dark:text-plum-300 mb-2">{betaResult}</p>
       )}
 
       {!showingTrash && filtered.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400 italic py-4">
+        <p className="text-sm text-gray-500 dark:text-gray-400 py-4">
           {trashedCount > 0
-            ? 'Nothing here — open Trash to restore deleted content.'
+            ? 'Nothing here. Open Trash to restore deleted content.'
             : 'Nothing matches this filter.'}
         </p>
       ) : showingTrash ? (
-        <div className="overflow-x-auto -mx-6 px-6">
-          <p className="text-[12px] text-gray-500 dark:text-gray-400 mb-3">
+        <div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
             Deleted content is kept for 30 days, then removed permanently. Restoring
             an act or folder also restores everything that was inside it.
           </p>
           {trashLoading && trashRows.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400 italic py-4">Loading trash…</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 py-4">Loading trash…</p>
           ) : trashRows.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400 italic py-4">Trash is empty.</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 py-4">Trash is empty.</p>
           ) : (
-            <table className="w-full text-sm border-separate border-spacing-0">
-              <thead>
-                <tr className="border-b border-gray-200 dark:border-gray-700 text-[11px] uppercase tracking-wider text-gray-500 dark:text-gray-400 font-medium">
-                  <th className="py-2.5 pl-1 pr-1 w-9 align-middle border-b border-gray-200 dark:border-gray-700">
+            <table className={`w-full text-sm border-separate border-spacing-0 ${WIDE.table}`}>
+              <thead className="block @min-[46rem]:table-header-group">
+                <tr className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 @min-[46rem]:table-row">
+                  <th className="block @min-[46rem]:table-cell py-2.5 pr-1 w-10 align-middle @min-[46rem]:border-b border-gray-200 dark:border-gray-700">
                     <span className="flex items-center justify-center">
                       <Checkbox
                         checked={allFilteredSelected}
@@ -734,19 +719,23 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                       />
                     </span>
                   </th>
-                  <th className="py-2.5 pr-4 text-left align-middle border-b border-gray-200 dark:border-gray-700">Title</th>
-                  <th className="py-2.5 pr-4 text-left align-middle border-b border-gray-200 dark:border-gray-700">Type</th>
-                  <th className="py-2.5 pr-4 text-right align-middle border-b border-gray-200 dark:border-gray-700">Words</th>
-                  <th className="py-2.5 pr-4 text-left align-middle border-b border-gray-200 dark:border-gray-700">Deleted</th>
-                  <th className="py-2.5 text-right align-middle border-b border-gray-200 dark:border-gray-700">Purges in</th>
+                  <th className={`${TH} hidden @min-[46rem]:table-cell pr-4 text-left`}>Title</th>
+                  <th className={`${TH} hidden @min-[46rem]:table-cell pr-4 text-left`}>Type</th>
+                  <th className={`${TH} hidden @min-[46rem]:table-cell pr-4 text-right`}>Words</th>
+                  <th className={`${TH} hidden @min-[46rem]:table-cell pr-4 text-left`}>Deleted</th>
+                  <th className={`${TH} hidden @min-[46rem]:table-cell text-right`}>Purges in</th>
+                  <th aria-hidden="true" className="block @min-[46rem]:hidden font-medium">Select all</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={WIDE.body}>
                 {trashRows.map(item => {
                   const days = daysUntil(item.autoDeleteAt)
+                  const type = item.collection === 'containers'
+                    ? 'Folder'
+                    : CONTENT_TYPE_LABELS[item.contentType as ContentType] ?? item.collection
                   return (
-                    <tr key={item.id} className="border-b border-gray-100 dark:border-gray-700/50">
-                      <td className="py-2.5 pl-1 pr-1 align-middle">
+                    <tr key={item.id} className={`${WIDE.row} border-b border-gray-100 dark:border-gray-700/50`}>
+                      <td className={`${WIDE.cell} ${WIDE.check} @min-[46rem]:pr-1 align-middle`}>
                         <span className="flex items-center justify-center">
                           <Checkbox
                             checked={selectedIds.has(item.id)}
@@ -755,19 +744,20 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                           />
                         </span>
                       </td>
-                      <td className="py-2.5 pr-4 align-middle text-gray-700 dark:text-gray-300">{item.title}</td>
-                      <td className="py-2.5 pr-4 align-middle text-gray-500 dark:text-gray-400 text-xs">
-                        {item.collection === 'containers' ? 'Folder' : (item.contentType ?? item.collection)}
-                      </td>
-                      <td className="py-2.5 pr-4 align-middle text-right tabular-nums text-gray-500 dark:text-gray-400">
+                      <td className={`${WIDE.cell} basis-full @min-[46rem]:pr-4 align-middle font-story text-gray-800 dark:text-gray-200 break-words`}>{item.title}</td>
+                      <td className={`${WIDE.cell} @min-[46rem]:pr-4 align-middle text-gray-500 dark:text-gray-400 text-xs`}>{type}</td>
+                      <td className={`${WIDE.cell} @min-[46rem]:pr-4 align-middle text-right text-xs @min-[46rem]:text-sm tabular-nums text-gray-500 dark:text-gray-400`}>
                         {item.wordCount.toLocaleString()}
+                        <span className="@min-[46rem]:hidden"> words</span>
                       </td>
-                      <td className="py-2.5 pr-4 align-middle text-gray-500 dark:text-gray-400 text-xs">
-                        {item.deletedAt ? new Date(item.deletedAt).toLocaleDateString() : '—'}
+                      <td className={`${WIDE.cell} @min-[46rem]:pr-4 align-middle text-gray-500 dark:text-gray-400 text-xs`}>
+                        <span className="@min-[46rem]:hidden">Deleted </span>
+                        {item.deletedAt ? new Date(item.deletedAt).toLocaleDateString() : ''}
                       </td>
-                      <td className={`py-2.5 align-middle text-right tabular-nums text-xs ${
+                      <td className={`${WIDE.cell} align-middle text-right tabular-nums text-xs ${
                         days <= 3 ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-500 dark:text-gray-400'
                       }`}>
+                        <span className="@min-[46rem]:hidden">Purges in </span>
                         {days === 0 ? 'today' : `${days}d`}
                       </td>
                     </tr>
@@ -779,13 +769,41 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
         </div>
       ) : (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        {/* Status and Actions always fit; only the engagement columns, which come
-            last, scroll off to the right when the card is narrow. */}
-        <div className="overflow-x-auto -mx-6 px-6">
-          <table className="w-full text-sm border-separate border-spacing-0">
-            <thead>
-              <tr className="text-[11px] uppercase tracking-wider text-gray-500 dark:text-gray-400 font-medium">
-                <th className={`${TH} w-px pl-1 pr-0.5`}>
+        {/* The list view has no column heads, so select all and sorting get a row of their own. */}
+        <div className="flex items-center justify-between gap-3 border-b border-gray-200 dark:border-gray-700 pb-2 @min-[46rem]:hidden">
+          <span className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+            <span className="flex w-10 justify-center">
+              <Checkbox
+                checked={allFilteredSelected}
+                indeterminate={!allFilteredSelected && someFilteredSelected}
+                onChange={toggleSelectAll}
+                ariaLabel="Select all visible"
+              />
+            </span>
+            <span aria-hidden="true">Select all</span>
+          </span>
+          <select
+            value={activeSort.key}
+            onChange={(e) => {
+              const key = e.target.value as SortKey
+              setSort({ key, dir: DEFAULT_SORT_DIR[key] })
+            }}
+            aria-label="Sort content"
+            className={`${field} cursor-pointer`}
+          >
+            <option value="position">Book order</option>
+            <option value="title">Title</option>
+            <option value="type">Type</option>
+            <option value="words">Most words</option>
+            <option value="status">Status</option>
+            {engagementVisible && <option value="published">Recently published</option>}
+          </select>
+        </div>
+        <div className="overflow-x-auto">
+          <table className={`w-full text-sm border-separate border-spacing-0 ${WIDE.table}`}>
+            <thead className="hidden @min-[46rem]:table-header-group">
+              <tr className="text-xs text-gray-500 dark:text-gray-400">
+                <th className={`${TH} w-px pr-0.5`}>
                   <span className="flex items-center justify-center">
                     <Checkbox
                       checked={allFilteredSelected}
@@ -795,46 +813,48 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                     />
                   </span>
                 </th>
-                <th className={`${TH} w-px px-1`} aria-hidden="true" />
-                <th className={`${TH} w-px px-2 text-right`} aria-sort={ariaSort('position')}>
+                <th className={`${TH} w-px px-0.5`}>
+                  <span className="sr-only">Reorder</span>
+                </th>
+                <th className={`${TH} w-px px-1.5 text-right`} aria-sort={ariaSort('position')}>
                   <SortHeader label="#" title="Sort by writing-tab order" alignRight {...sortProps('position')} />
                 </th>
-                <th className={`${TH} w-full min-w-[180px] max-w-0 px-2 text-left`} aria-sort={ariaSort('title')}>
+                <th className={`${TH} w-full min-w-[150px] max-w-0 px-1.5 text-left`} aria-sort={ariaSort('title')}>
                   <SortHeader label="Title" {...sortProps('title')} />
                 </th>
-                <th className={`${TH} w-px whitespace-nowrap px-2 text-left`} aria-sort={ariaSort('type')}>
+                <th className={`${TH} w-px whitespace-nowrap px-1.5 text-left`} aria-sort={ariaSort('type')}>
                   <SortHeader label="Type" hint={TYPE_HINT} {...sortProps('type')} />
                 </th>
-                <th className={`${TH} w-px whitespace-nowrap px-2 text-right`} aria-sort={ariaSort('words')}>
+                <th className={`${TH} w-px whitespace-nowrap px-1.5 text-right`} aria-sort={ariaSort('words')}>
                   <SortHeader label="Words" hint={WORDS_HINT} alignRight {...sortProps('words')} />
                 </th>
                 <th className={`${TH} w-px whitespace-nowrap pl-4 pr-1 text-left`} aria-sort={ariaSort('status')}>
                   <SortHeader label="Status" {...sortProps('status')} />
                 </th>
-                {showActions && (
-                  <th className={`${TH} w-px pl-1 pr-2`}>
-                    <span className="sr-only">Actions</span>
-                  </th>
-                )}
                 {engagementVisible && (
                   <>
-                    <th className={`${TH} w-px whitespace-nowrap px-2 text-left`} aria-sort={ariaSort('published')}>
+                    <th className={`${TH} w-px whitespace-nowrap px-1.5 text-left`} aria-sort={ariaSort('published')}>
                       <SortHeader label="Published" {...sortProps('published')} />
                     </th>
-                    <th className={`${TH} w-px whitespace-nowrap px-2 text-right`} aria-sort={ariaSort('reactions')}>
+                    <th className={`${TH} w-px whitespace-nowrap px-1.5 text-right`} aria-sort={ariaSort('reactions')}>
                       <SortHeader label="Reactions" icon={REACTIONS_ICON} alignRight {...sortProps('reactions')} />
                     </th>
-                    <th className={`${TH} w-px whitespace-nowrap px-2 text-right`} aria-sort={ariaSort('comments')}>
+                    <th className={`${TH} w-px whitespace-nowrap px-1.5 text-right`} aria-sort={ariaSort('comments')}>
                       <SortHeader label="Comments" icon={COMMENTS_ICON} alignRight {...sortProps('comments')} />
                     </th>
-                    <th className={`${TH} w-px whitespace-nowrap px-2 text-right`} aria-sort={ariaSort('feedback')}>
+                    <th className={`${TH} w-px whitespace-nowrap px-1.5 text-right`} aria-sort={ariaSort('feedback')}>
                       <SortHeader label="Feedback" icon={FEEDBACK_ICON} alignRight {...sortProps('feedback')} />
                     </th>
                   </>
                 )}
+                {showActions && (
+                  <th className={`${TH} w-px pl-1`}>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                )}
               </tr>
             </thead>
-            <tbody>
+            <tbody className={WIDE.body}>
               <SortableContext items={filtered.map(c => c.id)} strategy={verticalListSortingStrategy}>
                 {filtered.map(chapter => (
                   <ChapterRow
@@ -853,9 +873,6 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                     canShareBeta={hasBetaAudience}
                     onToggleBeta={toggleBetaShare}
                     dndEnabled={dndEnabled}
-                    typeMenuOpen={openTypeMenu === chapter.id}
-                    onOpenTypeMenu={() => setOpenTypeMenu(prev => prev === chapter.id ? null : chapter.id)}
-                    onCloseTypeMenu={() => setOpenTypeMenu(null)}
                     onChangeContentType={(t) => changeContentType(chapter.id, t)}
                   />
                 ))}
@@ -872,7 +889,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               onClick={() => { setSelectedIds(new Set()); setConfirmDelete(false); setConfirmPurge(false) }}
-              className="text-xs text-gray-300 hover:text-white px-2 py-1 rounded"
+              className={`${BULK_BUTTON} text-gray-300 hover:text-white`}
             >
               Clear
             </button>
@@ -881,7 +898,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                 <button
                   onClick={() => runBulk('untrash')}
                   disabled={bulkAction !== null}
-                  className="text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
+                  className={`${BULK_BUTTON} bg-blue-600 hover:bg-blue-500`}
                 >
                   {bulkAction === 'untrash' ? 'Restoring…' : `Restore (${selectedIds.size})`}
                 </button>
@@ -891,7 +908,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                   <button
                     onClick={() => runBulk('purge')}
                     disabled={bulkAction !== null}
-                    className="text-xs bg-red-600 hover:bg-red-500 disabled:opacity-50 px-3 py-1 rounded-md font-medium ring-2 ring-red-300"
+                    className={`${BULK_BUTTON} bg-red-600 hover:bg-red-500 ring-2 ring-red-300`}
                   >
                     {bulkAction === 'purge' ? 'Deleting…' : `Permanently delete ${selectedIds.size}? This cannot be undone`}
                   </button>
@@ -899,7 +916,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                   <button
                     onClick={() => setConfirmPurge(true)}
                     disabled={bulkAction !== null}
-                    className="text-xs bg-red-700/80 hover:bg-red-600 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
+                    className={`${BULK_BUTTON} bg-red-700/80 hover:bg-red-600`}
                   >
                     Delete forever
                   </button>
@@ -913,14 +930,14 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                       onClick={() => runBulkBeta(true)}
                       disabled={bulkAction !== null || bulkBeta !== null}
                       title="Beta readers can read these chapters before they're published. Everyone else can't see them."
-                      className="cursor-pointer disabled:cursor-default text-xs bg-plum-600 hover:bg-plum-500 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
+                      className={`${BULK_BUTTON} bg-plum-600 hover:bg-plum-500`}
                     >
                       {bulkBeta === 'share' ? 'Sharing…' : 'Share with beta'}
                     </button>
                     <button
                       onClick={() => runBulkBeta(false)}
                       disabled={bulkAction !== null || bulkBeta !== null}
-                      className="cursor-pointer disabled:cursor-default text-xs bg-plum-700/70 hover:bg-plum-600 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
+                      className={`${BULK_BUTTON} bg-plum-700/70 hover:bg-plum-600`}
                     >
                       {bulkBeta === 'unshare' ? 'Stopping…' : 'Stop beta sharing'}
                     </button>
@@ -930,7 +947,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                   <button
                     onClick={() => runBulk('restore')}
                     disabled={bulkAction !== null}
-                    className="text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
+                    className={`${BULK_BUTTON} bg-blue-600 hover:bg-blue-500`}
                   >
                     {bulkAction === 'restore' ? 'Restoring…' : `Unarchive (${selectedIds.size})`}
                   </button>
@@ -938,7 +955,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                   <button
                     onClick={() => runBulk('archive')}
                     disabled={bulkAction !== null}
-                    className="text-xs bg-amber-600 hover:bg-amber-500 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
+                    className={`${BULK_BUTTON} bg-amber-600 hover:bg-amber-500`}
                   >
                     {bulkAction === 'archive' ? 'Archiving…' : `Archive (${selectedIds.size})`}
                   </button>
@@ -947,7 +964,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                   <button
                     onClick={() => runBulk('delete')}
                     disabled={bulkAction !== null}
-                    className="text-xs bg-red-600 hover:bg-red-500 disabled:opacity-50 px-3 py-1 rounded-md font-medium ring-2 ring-red-300"
+                    className={`${BULK_BUTTON} bg-red-600 hover:bg-red-500 ring-2 ring-red-300`}
                   >
                     {bulkAction === 'delete' ? 'Deleting…' : `Move ${selectedIds.size} to trash?`}
                   </button>
@@ -955,7 +972,7 @@ export function ChapterOverview({ chapters, trashedCount, projectId, readerBaseU
                   <button
                     onClick={() => setConfirmDelete(true)}
                     disabled={bulkAction !== null}
-                    className="text-xs bg-red-700/80 hover:bg-red-600 disabled:opacity-50 px-3 py-1 rounded-md font-medium"
+                    className={`${BULK_BUTTON} bg-red-700/80 hover:bg-red-600`}
                   >
                     Delete
                   </button>
@@ -986,16 +1003,13 @@ interface ChapterRowProps {
   canShareBeta: boolean
   onToggleBeta: (id: string, shared: boolean) => void
   dndEnabled: boolean
-  typeMenuOpen: boolean
-  onOpenTypeMenu: () => void
-  onCloseTypeMenu: () => void
   onChangeContentType: (t: ContentType) => void
 }
 
 function ChapterRow({
   chapter, bookNumber, projectId, readerBaseUrl, selected, onToggleSelect,
   showingArchived, showEngagement, showActions, actionLoading, onToggleStatus, canShareBeta, onToggleBeta, dndEnabled,
-  typeMenuOpen, onOpenTypeMenu, onCloseTypeMenu, onChangeContentType,
+  onChangeContentType,
 }: ChapterRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: chapter.id, disabled: !dndEnabled })
@@ -1018,13 +1032,16 @@ function ChapterRow({
   const countsForWords = countsTowardWordCount(chapter.contentType)
   const publishedAt = chapter.publication?.publishedAt
 
+  const statusBadge = `inline-block px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[status] || STATUS_COLORS.draft}`
+  const hasBadges = readerUrl || chapter.commentCount > 0 || chapter.annotationCount > 0 || chapter.reactionCount > 0
+
   return (
     <tr
       ref={setNodeRef}
       style={style}
-      className={`group border-b border-gray-100 dark:border-gray-700/50 last:border-0 hover:bg-gray-50/70 dark:hover:bg-gray-800/50 transition-colors ${rowTint}`}
+      className={`${WIDE.row} border-b border-gray-100 dark:border-gray-700/50 last:border-0 hover:bg-gray-50/70 dark:hover:bg-gray-700/30 transition-colors ${rowTint}`}
     >
-      <td className="py-3 pl-1 pr-0.5 align-middle w-px">
+      <td className={`${WIDE.cell} ${WIDE.check} @min-[46rem]:pr-0.5 align-middle`}>
         <span className="flex items-center justify-center">
           <Checkbox
             checked={selected}
@@ -1033,14 +1050,14 @@ function ChapterRow({
           />
         </span>
       </td>
-      <td className="py-3 px-1 align-middle w-px">
+      <td className={`${WIDE.cell} absolute right-0 top-2 w-10 @min-[46rem]:static @min-[46rem]:w-px @min-[46rem]:px-0.5 align-middle`}>
         <button
           {...attributes}
           {...listeners}
           disabled={!dndEnabled}
-          aria-label="Drag to reorder"
+          aria-label={`Reorder ${chapter.title}`}
           title={dndEnabled ? 'Drag to reorder' : 'Sort by # and filter to a single content type to enable reordering'}
-          className={`flex items-center justify-center p-0.5 -m-0.5 rounded text-gray-300 dark:text-gray-400 transition-all ${dndEnabled ? 'cursor-grab opacity-50 group-hover:opacity-100 hover:text-gray-800 dark:hover:text-gray-200 active:cursor-grabbing' : 'opacity-20 cursor-not-allowed'}`}
+          className={`flex h-10 w-10 @min-[46rem]:h-6 @min-[46rem]:w-5 items-center justify-center rounded touch-none text-gray-400 ${focusRing} ${dndEnabled ? 'cursor-grab hover:text-gray-800 dark:hover:text-gray-200 active:cursor-grabbing' : 'opacity-30 cursor-not-allowed'}`}
         >
           <svg className="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <circle cx="5" cy="3" r="1.3" />
@@ -1052,78 +1069,70 @@ function ChapterRow({
           </svg>
         </button>
       </td>
-      <td className="py-3 px-2 align-middle w-px text-right text-gray-500 dark:text-gray-400 tabular-nums">{bookNumber}</td>
-      <td className="py-3 px-2 align-middle w-full min-w-[180px] max-w-0 font-medium">
+      <td className={`${WIDE.cell} !hidden @min-[46rem]:!table-cell w-px px-1.5 align-middle text-right text-gray-500 dark:text-gray-400 tabular-nums`}>{bookNumber}</td>
+      <td className={`${WIDE.cell} order-2 min-w-0 basis-full @min-[46rem]:w-full @min-[46rem]:min-w-[150px] @min-[46rem]:max-w-0 @min-[46rem]:px-1.5 align-middle font-story`}>
         <Link
           href={`/projects/${projectId}/manuscript/content/${chapter.id}`}
           title={chapter.title}
-          className="block truncate text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline transition-colors"
+          className={`block pt-2 pb-1 max-sm:pt-3 max-sm:pb-2 @min-[46rem]:py-0 break-words @min-[46rem]:truncate font-medium text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 hover:underline rounded-sm ${focusRing}`}
         >
           {chapter.title}
         </Link>
         {chapter.folderPath && (
-          <div className="truncate text-[11px] font-normal text-gray-500 dark:text-gray-400" title={chapter.folderPath}>{chapter.folderPath}</div>
+          <div className="truncate text-xs text-gray-500 dark:text-gray-400" title={chapter.folderPath}>{chapter.folderPath}</div>
         )}
       </td>
-      <td className="py-3 px-2 align-middle w-px whitespace-nowrap relative">
-        <button
-          onClick={onOpenTypeMenu}
-          disabled={actionLoading}
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset transition-colors disabled:opacity-50 ${TYPE_COLORS[chapter.contentType]}`}
-          title="Change content type"
+      <td className={`${WIDE.cell} order-4 @min-[46rem]:w-px @min-[46rem]:px-1.5 align-middle whitespace-nowrap`}>
+        <OverflowMenu
+          label={`Type: ${CONTENT_TYPE_LABELS[chapter.contentType]}. Change type of ${chapter.title}`}
+          triggerClassName={`${ROW_BUTTON_BASE} ${ROW_BUTTON_GRAY} -ml-2 gap-1`}
+          trigger={
+            <>
+              {CONTENT_TYPE_LABELS[chapter.contentType]}
+              <svg className="w-3 h-3" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                <path d="M2 4l4 4 4-4z" />
+              </svg>
+            </>
+          }
         >
-          {CONTENT_TYPE_LABELS[chapter.contentType]}
-          <svg className="w-3 h-3 opacity-60" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-            <path d="M2 4l4 4 4-4z" />
-          </svg>
-        </button>
-        {typeMenuOpen && (
-          <>
-            <div className="fixed inset-0 z-10" onClick={onCloseTypeMenu} aria-hidden="true" />
-            <div className="absolute left-0 top-full mt-1 z-20 w-44 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg py-1">
-              {CONTENT_TYPES.map(t => (
-                <button
-                  key={t}
-                  onClick={() => onChangeContentType(t)}
-                  disabled={t === chapter.contentType}
-                  className={`block w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-default ${t === chapter.contentType ? 'font-semibold text-gray-900 dark:text-gray-100' : 'text-gray-700 dark:text-gray-300'}`}
-                >
-                  {CONTENT_TYPE_LABELS[t]}
-                  {t === chapter.contentType && <span className="ml-1 text-blue-600">✓</span>}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+          {close => CONTENT_TYPES.map(t => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => { onChangeContentType(t); close() }}
+              disabled={t === chapter.contentType || actionLoading}
+              aria-current={t === chapter.contentType ? 'true' : undefined}
+              className={`${menuItemClass} justify-between`}
+            >
+              {CONTENT_TYPE_LABELS[t]}
+              {t === chapter.contentType && <span className="text-xs">Current</span>}
+            </button>
+          ))}
+        </OverflowMenu>
       </td>
-      <td className="py-3 px-2 align-middle w-px whitespace-nowrap text-right tabular-nums">
-        {chapter.wordCount > 0 ? (
-          <span
-            className={countsForWords ? 'text-gray-700 dark:text-gray-300' : 'text-gray-500 dark:text-gray-400 italic'}
-            title={countsForWords ? undefined : 'Not in manuscript total'}
-          >
-            {chapter.wordCount.toLocaleString()}
-          </span>
-        ) : (
-          <span className="text-gray-300 dark:text-gray-400">·</span>
-        )}
+      <td className={`${WIDE.cell} order-5 @min-[46rem]:px-1.5 @min-[46rem]:w-px align-middle whitespace-nowrap text-right text-xs @min-[46rem]:text-sm tabular-nums`}>
+        <span
+          className={countsForWords ? 'text-gray-600 dark:text-gray-300' : 'text-gray-500 dark:text-gray-400 italic'}
+          title={countsForWords ? undefined : 'Not in manuscript total'}
+        >
+          {chapter.wordCount.toLocaleString()}
+        </span>
+        <span className="@min-[46rem]:hidden text-gray-500 dark:text-gray-400"> words</span>
       </td>
-      <td className="py-3 pl-4 pr-1 align-middle w-px whitespace-nowrap">
+      <td className={`${WIDE.cell} order-6 @min-[46rem]:w-px @min-[46rem]:pl-4 @min-[46rem]:pr-1 align-middle whitespace-nowrap`}>
         <div className="flex items-center gap-1.5">
           {readerUrl ? (
             <a
               href={readerUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium hover:ring-2 hover:ring-green-300 dark:hover:ring-green-600 transition-all ${STATUS_COLORS[status] || STATUS_COLORS.draft}`}
+              className={`${statusBadge} relative max-sm:after:absolute max-sm:after:-inset-2.5 underline-offset-2 hover:underline ${focusRing}`}
               title="View published chapter"
             >
-              {STATUS_LABELS[status] || status} ↗
+              {STATUS_LABELS[status] || status}
             </a>
           ) : (
-            <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[status] || STATUS_COLORS.draft}`}>
-              {STATUS_LABELS[status] || status}
-            </span>
+            <span className={statusBadge}>{STATUS_LABELS[status] || status}</span>
           )}
           {betaShared && (
             <span
@@ -1135,62 +1144,68 @@ function ChapterRow({
           )}
         </div>
       </td>
-      {showActions && (
-        <td className="py-3 pl-1 pr-2 align-middle w-px whitespace-nowrap">
-          <div className="flex items-center gap-1.5">
-            {!showingArchived && canToggle && canShareBeta && (
-              <button
-                onClick={() => onToggleBeta(chapter.id, !betaShared)}
-                disabled={actionLoading}
-                title={betaShared
-                  ? 'Stop sharing this chapter with beta readers.'
-                  : "Beta readers can read this chapter before it's published. Everyone else can't see it."}
-                className={`${ROW_BUTTON_BASE} ${ROW_BUTTON_VIOLET}`}
-              >
-                {betaShared ? 'Unshare' : 'Share with beta'}
-              </button>
+      {showEngagement && (
+        <>
+          <td className={`${WIDE.cell} order-7 ${hasBadges && publishedAt ? '' : '!hidden @min-[46rem]:!table-cell'} @min-[46rem]:w-px @min-[46rem]:px-1.5 align-middle text-xs text-gray-500 dark:text-gray-400 tabular-nums whitespace-nowrap`}>
+            {publishedAt ? new Date(publishedAt).toLocaleDateString() : <span className="sr-only">Not published</span>}
+          </td>
+          <td className={`${WIDE.cell} order-7 ${chapter.reactionCount > 0 ? '' : '!hidden @min-[46rem]:!table-cell'} @min-[46rem]:w-px @min-[46rem]:px-1.5 align-middle text-right text-xs @min-[46rem]:text-sm text-gray-600 dark:text-gray-400 tabular-nums`}>
+            <span className={chapter.reactionCount > 0 ? '' : 'sr-only'}>{chapter.reactionCount.toLocaleString()}</span>
+            <span className="@min-[46rem]:sr-only"> {chapter.reactionCount === 1 ? 'reaction' : 'reactions'}</span>
+          </td>
+          <td className={`${WIDE.cell} order-7 ${chapter.commentCount > 0 ? '' : '!hidden @min-[46rem]:!table-cell'} @min-[46rem]:w-px @min-[46rem]:px-1.5 align-middle text-right text-xs @min-[46rem]:text-sm text-gray-600 dark:text-gray-400 tabular-nums`}>
+            {chapter.commentCount > 0 && readerUrl ? (
+              <a href={`${readerUrl}#comments`} target="_blank" rel="noopener noreferrer" className={`${textLink} relative max-sm:after:absolute max-sm:after:-inset-3`}>
+                {chapter.commentCount.toLocaleString()}
+                <span className="@min-[46rem]:sr-only"> {chapter.commentCount === 1 ? 'comment' : 'comments'}</span>
+              </a>
+            ) : (
+              <span className={chapter.commentCount > 0 ? '' : 'sr-only'}>
+                {chapter.commentCount.toLocaleString()}
+                <span className="@min-[46rem]:sr-only"> {chapter.commentCount === 1 ? 'comment' : 'comments'}</span>
+              </span>
             )}
-            {!showingArchived && canToggle && (
+          </td>
+          <td className={`${WIDE.cell} order-7 ${chapter.annotationCount > 0 ? '' : '!hidden @min-[46rem]:!table-cell'} @min-[46rem]:w-px @min-[46rem]:px-1.5 align-middle text-right text-xs @min-[46rem]:text-sm text-gray-600 dark:text-gray-400 tabular-nums`}>
+            {chapter.annotationCount > 0 ? (
+              <Link href={`/projects/${projectId}/feedback?chapterId=${chapter.id}`} className={`${textLink} relative max-sm:after:absolute max-sm:after:-inset-3`}>
+                {chapter.annotationCount.toLocaleString()}
+                <span className="@min-[46rem]:sr-only"> feedback</span>
+              </Link>
+            ) : (
+              <span className="sr-only">0 feedback</span>
+            )}
+          </td>
+        </>
+      )}
+      {showActions && (
+        <td className={`${WIDE.cell} order-8 basis-full @min-[46rem]:w-px @min-[46rem]:pl-1 align-middle whitespace-nowrap ${!showingArchived && canToggle ? '' : '!hidden @min-[46rem]:!table-cell'}`}>
+          {!showingArchived && canToggle && (
+            <div className="-ml-2 flex flex-wrap items-center gap-1 @min-[46rem]:ml-0 @min-[46rem]:flex-col @min-[46rem]:items-end @min-[46rem]:gap-0">
               <button
+                type="button"
                 onClick={() => onToggleStatus(chapter.id, status)}
                 disabled={actionLoading}
                 className={`${ROW_BUTTON_BASE} ${status === 'draft' ? ROW_BUTTON_BLUE : ROW_BUTTON_GRAY}`}
               >
-                {actionLoading ? '...' : status === 'draft' ? 'Mark Ready' : 'Revert to Draft'}
+                {actionLoading ? 'Saving…' : status === 'draft' ? 'Mark ready' : 'Revert to draft'}
               </button>
-            )}
-          </div>
+              {canShareBeta && (
+                <button
+                  type="button"
+                  onClick={() => onToggleBeta(chapter.id, !betaShared)}
+                  disabled={actionLoading}
+                  title={betaShared
+                    ? 'Stop sharing this chapter with beta readers.'
+                    : "Beta readers can read this chapter before it's published. Everyone else can't see it."}
+                  className={`${ROW_BUTTON_BASE} ${ROW_BUTTON_VIOLET}`}
+                >
+                  {betaShared ? 'Stop sharing' : 'Share with beta'}
+                </button>
+              )}
+            </div>
+          )}
         </td>
-      )}
-      {showEngagement && (
-        <>
-          <td className="py-3 px-2 align-middle w-px text-xs text-gray-500 dark:text-gray-400 tabular-nums whitespace-nowrap">
-            {publishedAt ? new Date(publishedAt).toLocaleDateString() : <span className="text-gray-300 dark:text-gray-400">·</span>}
-          </td>
-          <td className="py-3 px-2 align-middle w-px text-right text-gray-600 dark:text-gray-400 tabular-nums">
-            {chapter.reactionCount > 0 ? chapter.reactionCount.toLocaleString() : <span className="text-gray-300 dark:text-gray-400">·</span>}
-          </td>
-          <td className="py-3 px-2 align-middle w-px text-right tabular-nums">
-            {chapter.commentCount > 0 && readerUrl ? (
-              <a href={`${readerUrl}#comments`} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">
-                {chapter.commentCount.toLocaleString()}
-              </a>
-            ) : chapter.commentCount > 0 ? (
-              <span className="text-gray-600 dark:text-gray-400">{chapter.commentCount.toLocaleString()}</span>
-            ) : (
-              <span className="text-gray-300 dark:text-gray-400">·</span>
-            )}
-          </td>
-          <td className="py-3 px-2 align-middle w-px text-right tabular-nums">
-            {chapter.annotationCount > 0 ? (
-              <Link href={`/projects/${projectId}/feedback?chapterId=${chapter.id}`} className="text-blue-600 dark:text-blue-400 hover:underline">
-                {chapter.annotationCount.toLocaleString()}
-              </Link>
-            ) : (
-              <span className="text-gray-300 dark:text-gray-400">·</span>
-            )}
-          </td>
-        </>
       )}
     </tr>
   )
@@ -1214,7 +1229,7 @@ function Checkbox({
 }) {
   const filled = checked || !!indeterminate
   return (
-    <label className="relative inline-flex items-center justify-center cursor-pointer align-middle leading-none">
+    <label className="relative inline-flex h-10 w-10 @min-[46rem]:h-5 @min-[46rem]:w-5 items-center justify-center cursor-pointer align-middle leading-none">
       <input
         type="checkbox"
         checked={checked}
@@ -1290,7 +1305,7 @@ function SortHeader({
       type="button"
       onClick={onSort}
       title={title ?? `Sort by ${label.toLowerCase()}`}
-      className={`group/sort relative inline-flex items-center gap-1 uppercase tracking-wider font-medium transition-colors hover:text-gray-700 dark:hover:text-gray-200 ${
+      className={`group/sort relative inline-flex items-center gap-1 rounded-sm font-medium transition-colors hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer ${focusRing} ${
         active ? 'text-gray-700 dark:text-gray-200' : ''
       }`}
     >

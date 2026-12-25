@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { NARRATIVE_TYPES, type ContentType } from '@bobbinry/types'
 import { apiFetch } from '@/lib/api'
+import { buttonPrimary, buttonQuiet, buttonSecondary, field, focusRing, textLink } from '@/lib/ui'
 
 interface ChapterReleaseTableProps {
   projectId: string
@@ -60,8 +61,16 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  complete: 'ready',
+  draft: 'Draft',
+  complete: 'Ready',
+  scheduled: 'Scheduled',
+  published: 'Published',
+  archived: 'Archived',
 }
+
+// A table where there's room for one, a stacked list where there isn't.
+const CELL = 'block @min-[40rem]:table-cell @min-[40rem]:py-2.5 @min-[40rem]:border-b @min-[40rem]:border-gray-100 dark:@min-[40rem]:border-gray-700/50'
+const HEAD = 'py-2 pr-3 font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700'
 
 const ROW_TINTS: Record<string, string> = {
   complete: 'bg-blue-50/30 dark:bg-blue-950/10',
@@ -123,11 +132,15 @@ export function ChapterReleaseTable({
       let publications: ChapterPublication[] = []
       let readerOrder: string[] = []
 
-      if (chapRes.ok) {
+      // A failed request must not read as "no chapters" or "all drafts".
+      if (!chapRes.ok || !pubRes.ok) {
+        throw new Error(`Chapters failed (${chapRes.status}, ${pubRes.status})`)
+      }
+      {
         const data = await chapRes.json()
         entities = data.entities || []
       }
-      if (pubRes.ok) {
+      {
         const data = await pubRes.json()
         publications = data.publications || []
         readerOrder = data.readerOrder || []
@@ -159,7 +172,7 @@ export function ChapterReleaseTable({
       setChapters(merged)
     } catch (err) {
       console.error('ChapterReleaseTable: Failed to load data', err)
-      setError('Failed to load chapters.')
+      setError('Chapters didn’t load. Check your connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -184,12 +197,12 @@ export function ChapterReleaseTable({
       })
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}))
-        throw new Error(errData.error || 'Action failed')
+        throw new Error(errData.error || 'That didn’t work. Try again.')
       }
       await loadData()
       onRefresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed')
+      setError(err instanceof Error ? err.message : 'That didn’t work. Try again.')
     } finally {
       setActionInProgress(null)
     }
@@ -213,7 +226,7 @@ export function ChapterReleaseTable({
       })
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}))
-        throw new Error(errData.error || 'Failed to update beta sharing')
+        throw new Error(errData.error || 'Beta sharing was not changed. Try again.')
       }
       const { updated, skipped } = (await res.json()) as { updated: number; skipped: number }
       const noun = `${updated} ${updated === 1 ? 'chapter' : 'chapters'}`
@@ -224,7 +237,7 @@ export function ChapterReleaseTable({
       await loadData()
       onRefresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update beta sharing')
+      setError(err instanceof Error ? err.message : 'Beta sharing was not changed. Try again.')
     } finally {
       setBetaBulkBusy(false)
     }
@@ -309,10 +322,21 @@ export function ChapterReleaseTable({
     )
   }
 
+  if (chapters.length === 0 && error) {
+    return (
+      <div role="alert" className="px-5 py-8 text-center">
+        <p className="mb-3 text-sm text-red-700 dark:text-red-400">{error}</p>
+        <button type="button" onClick={() => { setLoading(true); void loadData() }} className={buttonSecondary}>
+          Try again
+        </button>
+      </div>
+    )
+  }
+
   if (chapters.length === 0) {
     return (
       <div className="px-5 py-8 text-center">
-        <p className="text-sm text-gray-500 dark:text-gray-400 italic">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
           No chapters yet. Start writing to see them here.
         </p>
       </div>
@@ -320,42 +344,43 @@ export function ChapterReleaseTable({
   }
 
   return (
-    <div>
+    <div className="@container">
       {/* Header with filter tabs */}
-      <div className="border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-        <div className="flex items-center justify-between gap-4">
+      <div className="border-b border-gray-200 px-4 sm:px-5 py-4 dark:border-gray-700">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h3 className="font-display text-base font-semibold text-gray-900 dark:text-gray-100">
             Chapters
           </h3>
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex flex-wrap items-center gap-3">
           {hasBetaAudience && shareableUnreleased.length > 0 && (
             <button
+              type="button"
               onClick={() => shareAllWithBeta(!allShared)}
               disabled={betaBulkBusy}
               title="Beta readers can read these chapters before they're published. Everyone else can't see them."
-              className="whitespace-nowrap rounded-md border border-plum-300 px-2.5 py-1 text-xs font-medium text-plum-600 transition-colors cursor-pointer hover:bg-plum-100 hover:border-plum-400 disabled:cursor-default disabled:opacity-50 dark:border-plum-600 dark:text-plum-400 dark:hover:bg-plum-900/50 dark:hover:text-plum-200"
+              className={`${buttonQuiet} -ml-2.5 !text-plum-600 dark:!text-plum-400`}
             >
               {betaBulkBusy ? 'Updating…' : allShared ? 'Stop sharing all' : 'Share all with beta'}
             </button>
           )}
-          <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 p-0.5 dark:border-gray-700 dark:bg-gray-800">
+          <div role="group" aria-label="Filter by status" className="flex flex-wrap items-center gap-1">
             {FILTER_TABS.map((tab) => {
               const count = tab.value === 'all' ? chapters.length : (statusCounts[tab.value] || 0)
               if (tab.value !== 'all' && count === 0) return null
               return (
                 <button
                   key={tab.value}
+                  type="button"
+                  aria-pressed={filter === tab.value}
                   onClick={() => setFilter(tab.value)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer ${focusRing} ${
                     filter === tab.value
-                      ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                      : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                      ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900'
+                      : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700'
                   }`}
                 >
                   {tab.label}
-                  {count > 0 && (
-                    <span className="ml-1 text-gray-500 dark:text-gray-400">{count}</span>
-                  )}
+                  <span className="tabular-nums">{count}</span>
                 </button>
               )
             })}
@@ -363,146 +388,142 @@ export function ChapterReleaseTable({
           </div>
         </div>
         {betaResult && (
-          <p className="mt-2 text-xs text-plum-700 dark:text-plum-300">{betaResult}</p>
+          <p role="status" className="mt-2 text-xs text-plum-700 dark:text-plum-300">{betaResult}</p>
         )}
       </div>
 
       {error && (
-        <div className="mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+        <div role="alert" className="mx-4 sm:mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
           {error}
         </div>
       )}
 
       {autoReleaseEnabled && (filter === 'all' || filter === 'draft' || filter === 'complete') && (
-        <div className="mx-5 mt-4 rounded-lg border border-blue-100 bg-blue-50/50 p-3 text-xs text-blue-700 dark:border-blue-800/30 dark:bg-blue-900/10 dark:text-blue-300">
+        <p className="mx-4 sm:mx-5 mt-3 text-xs text-blue-700 dark:text-blue-300">
           Auto-scheduling is active. Chapters are scheduled in manuscript order when marked ready.
-        </div>
+        </p>
       )}
 
-      {/* Title is the only column allowed to shrink (w-full + max-w-0 lets it
-          truncate); every other cell is nowrap so the table always fits the
-          card instead of scrolling the Actions column out of view. */}
-      <div className="px-1">
-        <table className="w-full table-auto text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 dark:border-gray-700">
-              <th className="text-left py-2 pr-3 text-gray-500 dark:text-gray-400 font-medium pl-4">#</th>
-              <th className="w-full text-left py-2 pr-3 text-gray-500 dark:text-gray-400 font-medium">Title</th>
-              <th className="text-left py-2 pr-3 text-gray-500 dark:text-gray-400 font-medium">Status</th>
-              <th className="text-left py-2 pr-3 text-gray-500 dark:text-gray-400 font-medium">Date</th>
-              <th className="text-right py-2 pr-3 text-gray-500 dark:text-gray-400 font-medium">Views</th>
-              <th className="text-right py-2 pr-4 text-gray-500 dark:text-gray-400 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredChapters.map((chapter, idx) => {
-              const isLoading = actionInProgress === chapter.id
-              return (
-                <React.Fragment key={chapter.id}>
-                  <tr className={`border-b border-gray-100 dark:border-gray-700/50 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${ROW_TINTS[chapter.status] || ''}`}>
-                    <td className="py-2.5 pr-3 text-gray-500 dark:text-gray-400 tabular-nums pl-4 whitespace-nowrap">
-                      {idx + 1}
-                    </td>
-                    <td className="w-full max-w-0 py-2.5 pr-3 font-medium">
-                      <div className="flex items-center gap-2">
-                        <span className="min-w-0 truncate text-gray-900 dark:text-gray-100" title={chapter.title}>
-                          {chapter.title}
-                        </span>
-                        {chapter.status === 'published' && readerBaseUrl && (
-                          <a
-                            href={`${readerBaseUrl}/${chapter.slug ?? chapter.id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex-shrink-0 text-gray-500 hover:text-blue-500 dark:text-gray-400 dark:hover:text-blue-400 transition-colors"
-                            title="View in reader"
-                          >
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                          </a>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap">
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[chapter.status] || STATUS_COLORS.draft}`}>
-                        {STATUS_LABELS[chapter.status] || chapter.status}
+      {/* Title is the column that gives way: it truncates, and the actions wrap. */}
+      <table className="block w-full text-sm border-separate border-spacing-0 @min-[40rem]:table">
+        <thead className="hidden @min-[40rem]:table-header-group">
+          <tr>
+            <th className={`${HEAD} pl-5 text-left`}>#</th>
+            <th className={`${HEAD} w-full text-left`}>Title</th>
+            <th className={`${HEAD} text-left`}>Status</th>
+            <th className={`${HEAD} text-left`}>Date</th>
+            <th className={`${HEAD} text-right`}>Views</th>
+            <th className={`${HEAD} !pr-5 text-right`}>Actions</th>
+          </tr>
+        </thead>
+        <tbody className="block @min-[40rem]:table-row-group">
+          {filteredChapters.map((chapter, idx) => {
+            const isLoading = actionInProgress === chapter.id
+            return (
+              <React.Fragment key={chapter.id}>
+                <tr className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-100 px-4 py-3 last:border-0 dark:border-gray-700/50 @min-[40rem]:table-row @min-[40rem]:p-0 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors ${ROW_TINTS[chapter.status] || ''}`}>
+                  <td className={`${CELL} !hidden @min-[40rem]:!table-cell pl-5 pr-3 text-gray-500 dark:text-gray-400 tabular-nums whitespace-nowrap`}>
+                    {idx + 1}
+                  </td>
+                  <td className={`${CELL} basis-full min-w-0 @min-[40rem]:w-full @min-[40rem]:min-w-[140px] @min-[40rem]:max-w-0 @min-[40rem]:pr-3 font-story font-medium`}>
+                    <div className="flex items-center gap-2">
+                      <span className="min-w-0 break-words @min-[40rem]:truncate text-gray-900 dark:text-gray-100" title={chapter.title}>
+                        {chapter.title}
                       </span>
-                      {chapter.betaOnly && (
-                        <span
-                          className="ml-1.5 inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-plum-100 text-plum-700 dark:bg-plum-900/40 dark:text-plum-300"
-                          title="Shared with beta readers"
-                        >
-                          Beta
-                        </span>
+                    </div>
+                    {chapter.status === 'published' && readerBaseUrl && (
+                      <a
+                        href={`${readerBaseUrl}/${chapter.slug ?? chapter.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`View ${chapter.title} in the reader`}
+                        className={`inline-flex min-h-10 @min-[40rem]:min-h-0 items-center font-sans text-xs font-normal ${textLink}`}
+                      >
+                        View in reader
+                      </a>
+                    )}
+                  </td>
+                  <td className={`${CELL} @min-[40rem]:pr-3 whitespace-nowrap`}>
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[chapter.status] || STATUS_COLORS.draft}`}>
+                      {STATUS_LABELS[chapter.status] || chapter.status}
+                    </span>
+                    {chapter.betaOnly && (
+                      <span
+                        className="ml-1.5 inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-plum-100 text-plum-700 dark:bg-plum-900/40 dark:text-plum-300"
+                        title="Shared with beta readers"
+                      >
+                        Beta
+                      </span>
+                    )}
+                  </td>
+                  <td className={`${CELL} @min-[40rem]:pr-3 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap leading-snug ${chapter.publishedAt ? '' : '!hidden @min-[40rem]:!table-cell'}`}>
+                    {chapter.publishedAt ? formatDate(chapter.publishedAt) : ''}
+                  </td>
+                  <td className={`${CELL} @min-[40rem]:pr-3 text-right text-gray-600 dark:text-gray-400 tabular-nums text-xs whitespace-nowrap ${chapter.status === 'published' && chapter.viewCount > 0 ? '' : '!hidden @min-[40rem]:!table-cell'}`}>
+                    {chapter.status === 'published' && chapter.viewCount > 0 ? (
+                      <>
+                        {chapter.viewCount.toLocaleString()}
+                        <span className="@min-[40rem]:sr-only"> views</span>
+                      </>
+                    ) : ''}
+                  </td>
+                  <td className={`${CELL} basis-full @min-[40rem]:min-w-[13rem] @min-[40rem]:pr-3`}>
+                    <div className="-ml-2 flex flex-wrap items-center gap-1 @min-[40rem]:ml-0 @min-[40rem]:justify-end">
+                      {isLoading ? (
+                        <span role="status" className="px-2 text-xs text-gray-500 dark:text-gray-400">Saving…</span>
+                      ) : (
+                        <ChapterActions
+                          chapter={chapter}
+                          canShareBeta={hasBetaAudience}
+                          onToggleBeta={() => setBetaShared(chapter.id, !chapter.betaOnly)}
+                          onMarkReady={() => markReady(chapter.id)}
+                          onRevertToDraft={() => revertToDraft(chapter.id)}
+                          onPublishNow={() => publishNow(chapter.id)}
+                          onReleaseNow={() => releaseNow(chapter.id)}
+                          onSchedule={() => startScheduling(chapter.id)}
+                          onReschedule={() => startScheduling(chapter.id, chapter.publishedAt)}
+                          onUnschedule={() => unpublish(chapter.id)}
+                          onUnpublish={() => unpublish(chapter.id)}
+                        />
                       )}
-                    </td>
-                    <td className="py-2.5 pr-3 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap leading-snug">
-                      {chapter.publishedAt ? formatDate(chapter.publishedAt) : ''}
-                    </td>
-                    <td className="py-2.5 pr-3 text-right text-gray-600 dark:text-gray-400 tabular-nums text-xs whitespace-nowrap">
-                      {chapter.status === 'published' && chapter.viewCount > 0
-                        ? chapter.viewCount.toLocaleString()
-                        : chapter.status === 'published' ? '-' : ''}
-                    </td>
-                    <td className="py-2.5 pr-4 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1">
-                        {isLoading ? (
-                          <span className="text-xs text-gray-500 dark:text-gray-400">...</span>
-                        ) : (
-                          <ChapterActions
-                            chapter={chapter}
-                            canShareBeta={hasBetaAudience}
-                            onToggleBeta={() => setBetaShared(chapter.id, !chapter.betaOnly)}
-                            onMarkReady={() => markReady(chapter.id)}
-                            onRevertToDraft={() => revertToDraft(chapter.id)}
-                            onPublishNow={() => publishNow(chapter.id)}
-                            onReleaseNow={() => releaseNow(chapter.id)}
-                            onSchedule={() => startScheduling(chapter.id)}
-                            onReschedule={() => startScheduling(chapter.id, chapter.publishedAt)}
-                            onUnschedule={() => unpublish(chapter.id)}
-                            onUnpublish={() => unpublish(chapter.id)}
-                          />
-                        )}
+                    </div>
+                  </td>
+                </tr>
+                {schedulingChapterId === chapter.id && (
+                  <tr className="block bg-gray-50/80 @min-[40rem]:table-row dark:bg-gray-700/30">
+                    <td colSpan={6} className="block px-4 py-3 @min-[40rem]:table-cell">
+                      <div className="flex flex-wrap items-center gap-2 @min-[40rem]:ml-8">
+                        <input
+                          type="datetime-local"
+                          aria-label={`Publish date and time for ${chapter.title}`}
+                          value={scheduledDate}
+                          onChange={(e) => setScheduledDate(e.target.value)}
+                          className={field}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void scheduleChapter(chapter.id)}
+                          disabled={!scheduledDate || actionInProgress === chapter.id}
+                          className={buttonPrimary}
+                        >
+                          Schedule
+                        </button>
+                        <button type="button" onClick={cancelScheduling} className={buttonQuiet}>
+                          Cancel
+                        </button>
                       </div>
                     </td>
                   </tr>
-                  {schedulingChapterId === chapter.id && (
-                    <tr className="bg-gray-50/80 dark:bg-gray-800/30">
-                      <td colSpan={6} className="px-4 py-3">
-                        <div className="flex items-center gap-3 ml-8">
-                          <input
-                            type="datetime-local"
-                            value={scheduledDate}
-                            onChange={(e) => setScheduledDate(e.target.value)}
-                            className="rounded border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-900 focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-                          />
-                          <button
-                            onClick={() => void scheduleChapter(chapter.id)}
-                            disabled={!scheduledDate || actionInProgress === chapter.id}
-                            className="rounded px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-colors"
-                          >
-                            {actionInProgress === chapter.id ? '...' : 'Confirm'}
-                          </button>
-                          <button
-                            onClick={cancelScheduling}
-                            className="rounded px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </React.Fragment>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+                )}
+              </React.Fragment>
+            )
+          })}
+        </tbody>
+      </table>
 
       {filteredChapters.length === 0 && (
         <div className="px-5 py-8 text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400 italic">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
             No {filter === 'complete' ? 'ready' : filter} chapters.
           </p>
         </div>
@@ -539,7 +560,7 @@ function ChapterActions({
   onUnpublish: () => void
 }) {
   const btnClass = (color: string) =>
-    `cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-colors disabled:cursor-default ${color}`
+    `inline-flex min-h-10 @min-[40rem]:min-h-7 items-center whitespace-nowrap rounded-md px-2 text-xs font-medium transition-colors cursor-pointer disabled:cursor-default ${focusRing} ${color}`
 
   // Draft and Ready chapters can be shared with beta readers ahead of release
   const betaButton = canShareBeta ? (
@@ -548,7 +569,7 @@ function ChapterActions({
       title="Beta readers can read this chapter before it's published. Everyone else can't see it."
       className={btnClass('text-plum-600 hover:bg-plum-50 dark:text-plum-400 dark:hover:bg-plum-900/20')}
     >
-      {chapter.betaOnly ? 'Stop beta sharing' : 'Share with beta'}
+      {chapter.betaOnly ? 'Stop sharing' : 'Share with beta'}
     </button>
   ) : null
 
@@ -558,7 +579,7 @@ function ChapterActions({
         <>
           {betaButton}
           <button onClick={onMarkReady} className={btnClass('text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20')}>
-            Mark Ready
+            Mark ready
           </button>
         </>
       )
@@ -569,19 +590,19 @@ function ChapterActions({
           <button onClick={onSchedule} className={btnClass('text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20')}>
             Schedule
           </button>
-          <button onClick={onPublishNow} className={btnClass('text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20')}>
-            Publish Now
+          <button onClick={onPublishNow} className={btnClass('text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20')}>
+            Publish now
           </button>
           <button onClick={onRevertToDraft} className={btnClass('text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800')}>
-            Revert
+            Revert to draft
           </button>
         </>
       )
     case 'scheduled':
       return (
         <>
-          <button onClick={onReleaseNow} className={btnClass('text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20')}>
-            Release Now
+          <button onClick={onReleaseNow} className={btnClass('text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20')}>
+            Publish now
           </button>
           <button onClick={onReschedule} className={btnClass('text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/20')}>
             Reschedule

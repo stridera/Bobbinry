@@ -252,7 +252,7 @@ function BobbinsContent() {
           <div>
             <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">Bobbins</h1>
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-              {availableBobbins.length} available &middot; {installedBobbins.length} installed
+              {availableBobbins.length} available, {installedBobbins.length} installed
             </p>
           </div>
         </div>
