@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, Suspense } from 'react'
+import { ModalFrame } from '@bobbinry/ui-components'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { BobbinrySDK } from '@bobbinry/sdk'
@@ -388,7 +389,7 @@ function BobbinsContent() {
 
       {/* Scope Picker Modal */}
       {scopePickerBobbin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <ModalFrame onClose={() => setScopePickerBobbin(null)} ariaLabel={`Install ${scopePickerBobbin.name}`}>
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4 overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -476,7 +477,7 @@ function BobbinsContent() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalFrame>
       )}
     </div>
   )

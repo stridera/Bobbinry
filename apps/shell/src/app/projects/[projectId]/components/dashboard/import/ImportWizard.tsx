@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ModalFrame } from '@bobbinry/ui-components'
 import { useSession } from 'next-auth/react'
 import type { BobbinrySDK } from '@bobbinry/sdk'
 import { apiFetch } from '@/lib/api'
@@ -418,8 +419,13 @@ export function ImportWizard({ projectId, sdk, onClose, onComplete }: ImportWiza
     [editedSegments]
   )
 
+  // Escape or a stray click must not throw away chapters being reviewed.
+  const dismiss = () => {
+    if (phase.kind === 'pick' || phase.kind === 'done') onClose()
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 dark:bg-black/70">
+    <ModalFrame onClose={dismiss} ariaLabel="Import manuscript">
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 w-full max-w-3xl max-h-[90vh] flex flex-col">
 
         {/* Header */}
@@ -566,7 +572,7 @@ export function ImportWizard({ projectId, sdk, onClose, onComplete }: ImportWiza
           </div>
         )}
       </div>
-    </div>
+    </ModalFrame>
   )
 }
 

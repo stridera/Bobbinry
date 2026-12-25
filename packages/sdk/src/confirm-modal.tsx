@@ -46,12 +46,22 @@ export function ConfirmModal({
     }
   }, [loading, onCancel])
 
+  // Separate from the listener below, which is replaced whenever a parent
+  // re-renders; focus must move only when the dialog opens and closes.
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement as HTMLElement | null
+    // Cancel is the safer default for destructive actions.
+    cancelRef.current?.focus()
+    return () => {
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+    }
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     document.addEventListener('keydown', handleKeyDown)
     document.body.style.overflow = 'hidden'
-    // Focus the cancel button by default (safer default for destructive actions)
-    cancelRef.current?.focus()
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       document.body.style.overflow = ''

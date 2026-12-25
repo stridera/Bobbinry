@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { ModalFrame } from '@bobbinry/ui-components'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { apiFetch } from '@/lib/api'
@@ -597,11 +598,11 @@ export default function AdminPromoCodesPage() {
 
         {/* Redemptions modal */}
         {redemptionsFor && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setRedemptionsFor(null)}>
-            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 max-w-lg w-full max-h-[70vh] overflow-y-auto mx-4" onClick={(e) => e.stopPropagation()}>
+          <ModalFrame onClose={() => setRedemptionsFor(null)} ariaLabel="Redemptions">
+            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 max-w-lg w-full max-h-[70vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-medium text-gray-900 dark:text-gray-100">Redemptions</h3>
-                <button onClick={() => setRedemptionsFor(null)} className="text-gray-500 dark:text-gray-400 hover:text-gray-800">&times;</button>
+                <button onClick={() => setRedemptionsFor(null)} aria-label="Close" className="text-gray-500 dark:text-gray-400 hover:text-gray-800">&times;</button>
               </div>
               {redemptionsLoading ? (
                 <p className="text-sm text-gray-500 dark:text-gray-400">Loading...</p>
@@ -621,7 +622,7 @@ export default function AdminPromoCodesPage() {
                 </div>
               )}
             </div>
-          </div>
+          </ModalFrame>
         )}
       </div>
     </div>
