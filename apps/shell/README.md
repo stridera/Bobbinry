@@ -34,7 +34,7 @@ The shell is the central hub of the Bobbinry experience. It provides:
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22.18+
 - Bun 1.0+
 - PostgreSQL 14+ (native)
 

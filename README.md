@@ -7,7 +7,7 @@ A modular, open-source platform for writers and worldbuilders. Create projects, 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 20+
+- Node.js 22.18+
 - Bun 1.0+
 - PostgreSQL 14+ (native, via systemctl)
 - Docker & Docker Compose (optional, for MinIO object storage)
@@ -318,7 +318,7 @@ CSP_ENABLE_STRICT=true
 ### Infrastructure Requirements
 
 - PostgreSQL 14+ (native, via systemctl)
-- Node.js 20+ / Bun 1.0+ runtime
+- Node.js 22.18+ / Bun 1.0+ runtime
 - 512MB+ RAM recommended
 - Optional: S3-compatible object storage for file uploads (MinIO via Docker)
 - Optional: Redis for session store (future enhancement)
