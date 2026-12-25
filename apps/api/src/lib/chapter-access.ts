@@ -14,6 +14,7 @@ import {
   accessGrants,
   betaReaderInvites,
   projects,
+  projectPublishConfig,
   subscriptions,
   subscriptionTiers,
 } from '../db/schema'
@@ -24,6 +25,7 @@ import { eq, and, or, isNull, inArray, sql, desc } from 'drizzle-orm'
  * lookups. Only ever downgrades — non-owners cannot invoke it.
  */
 export type ViewSimulation =
+  | { kind: 'visitor' }
   | { kind: 'beta' }
   // Chapter embargo reads earlyAccessDays; the codex gates on tier level.
   | { kind: 'tier'; earlyAccessDays: number; tierLevel: number }
@@ -211,16 +213,23 @@ export async function checkChaptersAccess(
   }
 
   const chapterGrants = new Set<string>()
+  // Private or not live: only what a grant names, for anyone not let in above.
+  let closed = false
   let subscription: { earlyAccessDays: number | null } | null = null
 
   if (simulate) {
     if (simulate.kind === 'beta') return allowAll()
-    subscription = { earlyAccessDays: simulate.earlyAccessDays }
+    if (simulate.kind === 'tier') subscription = { earlyAccessDays: simulate.earlyAccessDays }
   } else if (userId) {
     // Owner: full access. Checked first so the remaining lookups are skipped.
     const [project] = await db
-      .select({ ownerId: projects.ownerId })
+      .select({
+        ownerId: projects.ownerId,
+        publishingMode: projectPublishConfig.publishingMode,
+        projectVisibility: projectPublishConfig.projectVisibility,
+      })
       .from(projects)
+      .leftJoin(projectPublishConfig, eq(projectPublishConfig.projectId, projects.id))
       .where(eq(projects.id, projectId))
       .limit(1)
     if (project?.ownerId === userId) return allowAll()
@@ -229,10 +238,12 @@ export async function checkChaptersAccess(
     if (await isActiveBetaReader(projectId, userId)) return allowAll()
 
     // Access grants: project-wide (NULL chapter) or per chapter; unexpired only.
-    const grants = await db
+    // A grant covers only its author's projects, so no project means no grants.
+    const grants = !project ? [] : await db
       .select({ chapterId: accessGrants.chapterId })
       .from(accessGrants)
       .where(and(
+        eq(accessGrants.authorId, project.ownerId),
         or(eq(accessGrants.projectId, projectId), isNull(accessGrants.projectId)),
         eq(accessGrants.grantedTo, userId),
         eq(accessGrants.isActive, true),
@@ -244,13 +255,19 @@ export async function checkChaptersAccess(
       chapterGrants.add(g.chapterId)
     }
 
+    // Past this point a project-wide grant has already returned, so on a closed
+    // project neither a subscription nor a public release widens the grant.
+    closed = !!project && (project.publishingMode !== 'live' || project.projectVisibility === 'private')
+
     // Active subscription to the project's author.
-    if (project) subscription = await findActiveSubscription(userId, project.ownerId)
+    if (project && !closed) subscription = await findActiveSubscription(userId, project.ownerId)
   }
 
   for (const ch of chapters) {
     if (chapterGrants.has(ch.chapterId)) {
       results.set(ch.chapterId, { canAccess: true })
+    } else if (closed) {
+      results.set(ch.chapterId, { canAccess: false, reason: 'Chapter not shared with you' })
     } else if (subscription) {
       results.set(ch.chapterId, tierAccess(ch.publishedAt, subscription.earlyAccessDays, now))
     } else if (defaultVisibility === 'subscribers_only') {

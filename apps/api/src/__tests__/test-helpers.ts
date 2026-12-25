@@ -3,7 +3,7 @@ import { scrypt, randomBytes } from 'crypto'
 import { promisify } from 'util'
 import { build } from '../server'
 import { db } from '../db/connection'
-import { users, projects } from '../db/schema'
+import { users, projects, projectPublishConfig } from '../db/schema'
 import { getJwtSecret } from '../middleware/auth'
 import { sql } from 'drizzle-orm'
 
@@ -71,6 +71,13 @@ export async function createTestProject(ownerId: string, overrides: { name?: str
     description: overrides.description ?? 'Test Description',
   }).returning()
   return project!
+}
+
+/** A test project readers can open: public and live. */
+export async function createLiveTestProject(ownerId: string, overrides: { name?: string; description?: string } = {}) {
+  const project = await createTestProject(ownerId, overrides)
+  await db.insert(projectPublishConfig).values({ projectId: project.id, publishingMode: 'live' })
+  return project
 }
 
 // All table names from schema.ts — TRUNCATE CASCADE handles FK ordering

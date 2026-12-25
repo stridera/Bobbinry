@@ -8,7 +8,7 @@ import { optionalAuth } from '../../middleware/auth'
 import { hashRssToken } from '../rss-tokens'
 import { escapeXml, htmlToPlainText } from '../../lib/text'
 import { notDeleted } from '../../lib/entity-scope'
-import { checkChaptersAccess } from '../../lib/chapter-access'
+import { checkChapterAccess, checkChaptersAccess } from '../../lib/chapter-access'
 import { resolveSlug, getSlugsForEntities } from '../../lib/slugs'
 import { buildPublishedChapterTitler } from '../../lib/chapter-numbering'
 import { sortInReaderOrder, canViewProject, getReaderProjectBase } from './shared'
@@ -176,6 +176,7 @@ const seoRoutes: FastifyPluginAsync = async (fastify) => {
       const [project] = await db
         .select({
           name: projects.name,
+          description: projects.description,
           coverImage: projects.coverImage,
           shortUrl: projects.shortUrl,
           ownerName: users.name,
@@ -200,11 +201,23 @@ const seoRoutes: FastifyPluginAsync = async (fastify) => {
         ? `${baseUrl}/read/${authorSegment}/${project.shortUrl}/${resolved.currentSlug ?? chapterId}`
         : `${baseUrl}/projects/${projectId}/chapters/${chapterId}`
 
-      // Excerpt from the prose, not the stored HTML.
-      const excerpt = htmlToPlainText(chapter.content).replace(/\s+/g, ' ').trim().substring(0, 200) + '...'
-
       // Same numbering the public TOC shows (see buildPublishedChapterTitler).
       const chapterTitle = (await buildPublishedChapterTitler(projectId)).titleOf(chapter.id, chapter.title)
+
+      // A locked chapter keeps its title (the TOC lists it too), but nothing
+      // taken from its body: the description falls back to the project's.
+      const [publishConfig] = await db
+        .select({ defaultVisibility: projectPublishConfig.defaultVisibility })
+        .from(projectPublishConfig)
+        .where(eq(projectPublishConfig.projectId, projectId))
+        .limit(1)
+      const access = await checkChapterAccess(
+        chapter.id, projectId, request.user?.id, publishConfig?.defaultVisibility || 'public'
+      )
+      // Excerpt from the prose, not the stored HTML.
+      const excerpt = access.canAccess
+        ? htmlToPlainText(chapter.content).replace(/\s+/g, ' ').trim().substring(0, 200) + '...'
+        : project?.description || `Read ${chapterTitle} on Bobbinry`
 
       const metadata = {
         title: `${chapterTitle} - ${projectData?.title || 'Untitled Project'}`,

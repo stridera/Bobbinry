@@ -5,12 +5,34 @@ import { entities, projects, chapterAnnotations } from '../../db/schema'
 import { eq, and, asc } from 'drizzle-orm'
 import { optionalAuth } from '../../middleware/auth'
 import { liveProjectEntity } from '../../lib/entity-scope'
-import { canUserAnnotate } from './shared'
+import { canUserAnnotate, resolveReadableChapter } from './shared'
 
 // API keys with manuscript:read reach these routes: the sync bots file their
 // proofing notes here. Annotations never change prose; accepting a suggestion
 // into the chapter is manuscript:write (annotations-author.ts).
 const annotatorKeys = { apiKey: { scope: 'manuscript:read' } }
+
+/**
+ * Why a user may not file or edit a note on a chapter, or null when they may.
+ * The project owner always may; anyone else needs annotation access and must
+ * be able to read the chapter.
+ */
+async function annotationDenial(userId: string, projectId: string, chapterId: string) {
+  const [project] = await db
+    .select({ ownerId: projects.ownerId })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .limit(1)
+  if (project?.ownerId === userId) return null
+
+  if (!(await canUserAnnotate(userId, projectId))) {
+    return { status: 403, error: 'You do not have permission to annotate this project' }
+  }
+  if (!(await resolveReadableChapter(chapterId, userId, projectId))) {
+    return { status: 404, error: 'Chapter not found' }
+  }
+  return null
+}
 
 const annotationsRoutes: FastifyPluginAsync = async (fastify) => {
   // ============================================
@@ -152,19 +174,9 @@ const annotationsRoutes: FastifyPluginAsync = async (fastify) => {
         }
       }
 
-      // Check project owner (always allowed) or annotation access
-      const [project] = await db
-        .select({ ownerId: projects.ownerId })
-        .from(projects)
-        .where(eq(projects.id, body.projectId))
-        .limit(1)
-
-      const isOwner = project?.ownerId === request.user.id
-      if (!isOwner) {
-        const allowed = await canUserAnnotate(request.user.id, body.projectId)
-        if (!allowed) {
-          return reply.status(403).send({ error: 'You do not have permission to annotate this project', correlationId })
-        }
+      const denial = await annotationDenial(request.user.id, body.projectId, chapterId)
+      if (denial) {
+        return reply.status(denial.status).send({ error: denial.error, correlationId })
       }
 
       // The chapter must be a live content entity of the project the caller was
@@ -230,7 +242,11 @@ const annotationsRoutes: FastifyPluginAsync = async (fastify) => {
 
       // Verify ownership
       const [existing] = await db
-        .select({ authorId: chapterAnnotations.authorId })
+        .select({
+          authorId: chapterAnnotations.authorId,
+          projectId: chapterAnnotations.projectId,
+          chapterId: chapterAnnotations.chapterId,
+        })
         .from(chapterAnnotations)
         .where(eq(chapterAnnotations.id, annotationId))
         .limit(1)
@@ -240,6 +256,11 @@ const annotationsRoutes: FastifyPluginAsync = async (fastify) => {
       }
       if (existing.authorId !== request.user.id) {
         return reply.status(403).send({ error: 'You can only edit your own annotations', correlationId })
+      }
+      // Editing takes the same access as filing; retracting (DELETE) does not.
+      const denial = await annotationDenial(request.user.id, existing.projectId, existing.chapterId)
+      if (denial) {
+        return reply.status(denial.status).send({ error: denial.error, correlationId })
       }
 
       const updates: Record<string, unknown> = { updatedAt: new Date() }

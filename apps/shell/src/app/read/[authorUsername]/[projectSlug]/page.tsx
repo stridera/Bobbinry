@@ -313,6 +313,7 @@ function ProjectReadingContent() {
     // reader would briefly (or permanently) see a 404/locked view.
     if (sessionStatus === 'loading') return
     setLoading(true)
+    setError(null)
     try {
       const authHeaders: Record<string, string> = {}
       if (apiToken) authHeaders['Authorization'] = `Bearer ${apiToken}`
@@ -872,7 +873,9 @@ function ProjectReadingContent() {
                     })
                   : null
 
+                // A chapter outside the reader's grant is not something a tier opens.
                 const showSubscribeCta = !subscribedTierId && !isOwnProject && cheapestTier
+                  && chapter.lockReason !== 'not_shared'
 
                 return (
                   <div key={chapter.id} className="relative flex items-center justify-between px-4 py-3 rounded-lg bg-gray-50/80 dark:bg-gray-900/20 border border-gray-200/60 dark:border-gray-800/40">

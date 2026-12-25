@@ -4,6 +4,7 @@ import { db } from '../../db/connection'
 import { userProfiles, userFollowers, projects, projectPublishConfig, users, chapterPublications, entities } from '../../db/schema'
 import { eq, and, desc, isNull, sql, count, inArray } from 'drizzle-orm'
 import { notDeleted } from '../../lib/entity-scope'
+import { narrativeContent } from '../../lib/word-totals'
 import { isUuid as isValidUUID } from '../../lib/slugs'
 
 const publicProfileRoutes: FastifyPluginAsync = async (fastify) => {
@@ -120,7 +121,7 @@ const publicProfileRoutes: FastifyPluginAsync = async (fastify) => {
         const stats = await db
           .select({
             projectId: chapterPublications.projectId,
-            wordCount: sql<number>`COALESCE(SUM(COALESCE((${entities.entityData}->>'word_count')::int, 0)), 0)::int`,
+            wordCount: sql<number>`COALESCE(SUM(COALESCE((${entities.entityData}->>'word_count')::int, 0)) FILTER (WHERE ${narrativeContent()}), 0)::int`,
             chapterCount: sql<number>`COUNT(*)::int`,
           })
           .from(chapterPublications)

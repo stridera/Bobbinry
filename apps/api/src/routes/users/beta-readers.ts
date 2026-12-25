@@ -312,7 +312,8 @@ const betaReadersRoutes: FastifyPluginAsync = async (fastify) => {
           .from(chapterPublications)
           .where(and(
             inArray(chapterPublications.projectId, projectIds),
-            eq(chapterPublications.isPublished, true)
+            // What a beta reader can open: published, or shared with them.
+            or(eq(chapterPublications.isPublished, true), eq(chapterPublications.betaShared, true))
           ))
           .groupBy(chapterPublications.projectId),
         db.select({
